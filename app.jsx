@@ -13838,7 +13838,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             const phoneStr = String(myInfo?.phone || auth?.phone || auth?.Phone || '+880 1700 000000').replace(/^'/, '');
             const emailStr = myInfo?.email || auth?.email || 'student@faridpurit.com';
             const dobStr = dob ? moment(dob).format('DD MMM YYYY') : 'Not Provided';
-            const qrData = `https://faridpurit.com/verify?id=${studentId}`;
+            const qrData = 'https://www.faridpurit.com';
 
             return (
                 <div className="space-y-6 pb-10 flex flex-col items-center">
@@ -13848,18 +13848,19 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         
                         .classic-id-card { width: 250px; height: 410px; background: #ffffff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: relative; display: flex; flex-direction: column; flex-shrink: 0; }
                         
-                        .classic-front-header { background: linear-gradient(135deg, #1e73be, #0b3d91); color: #ffffff; text-align: center; padding: 15px 10px 60px 10px; position: relative; clip-path: polygon(0 0, 100% 0, 100% 80%, 0% 100%); }
-                        .classic-front-header h2 { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 2px; line-height: 1.2; margin-top: 0;}
-                        /* 🟢 Tagline Updated */
-                        .classic-front-header p { font-size: 7px; font-weight: 600; letter-spacing: 0.5px; opacity: 0.95; margin: 0; text-transform: uppercase; }
-                        
-                        .classic-profile-section { display: flex; flex-direction: column; align-items: center; margin-top: -45px; position: relative; z-index: 2; }
-                        .classic-profile-img-container { width: 95px; height: 95px; border-radius: 50%; background: #ffffff; padding: 4px; border: 2px solid #1e73be; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-                        .classic-profile-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background-color: #ddd; }
-                        
-                        .classic-student-name { font-size: 16px; font-weight: 800; color: #111827; margin-top: 25px; text-align: center; line-height: 1.2; width: 90%; word-break: break-word; }
+                        .classic-front-header { background: transparent; text-align: center; padding: 14px 16px 8px 16px; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; }
+                        .classic-header-logo { max-width: 195px; max-height: 44px; width: auto; height: auto; object-fit: contain; display: block; pointer-events: none; user-select: none; }
 
-                        .classic-student-info { padding: 15px 20px; flex-grow: 1; display: flex; flex-direction: column; justify-content: flex-start; }
+                        .classic-bg-watermark { position: absolute; right: -34px; bottom: 56px; width: 175px; height: 175px; opacity: 0.08; object-fit: contain; pointer-events: none; user-select: none; z-index: 1; }
+
+                        .classic-profile-section { display: flex; flex-direction: column; align-items: center; margin-top: 4px; position: relative; z-index: 2; }
+                        .classic-profile-img-container { width: 94px; height: 112px; border-radius: 8px; background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 100%); padding: 0; border: 1.5px solid #1e4b8f; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 3px 8px rgba(15,23,42,0.10); }
+                        .classic-profile-img { width: 100%; height: 100%; border-radius: 6px; object-fit: cover; display: block; background-color: #e2e8f0; }
+
+                        .classic-student-name { font-size: 15px; font-weight: 800; color: #111827; margin-top: 10px; text-align: center; line-height: 1.2; width: 90%; word-break: break-word; }
+
+                        .classic-student-info { padding: 10px 20px; flex-grow: 1; display: flex; flex-direction: column; justify-content: flex-start; position: relative; z-index: 2; }
+                        .classic-card-footer { position: relative; z-index: 2; }
                         .classic-info-row { display: flex; margin-bottom: 5px; font-size: 10px; line-height: 1.4; }
                         .classic-info-label { font-weight: 600; color: #4b5563; width: 60px; flex-shrink: 0; }
                         .classic-info-colon { width: 10px; color: #4b5563; font-weight: 600; }
@@ -13903,11 +13904,27 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             
                             {/* --- FRONT SIDE --- */}
                             <div className="classic-id-card shadow-md">
+                                {/* Background Low-Opacity Brand Icon Watermark (Image 02) */}
+                                <img
+                                    src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="classic-bg-watermark"
+                                    crossOrigin="anonymous"
+                                    referrerPolicy="no-referrer"
+                                />
+
+                                {/* Clean Top Logo Only (Image 01 — No Blue Shape, No Extra Text) */}
                                 <div className="classic-front-header">
-                                    <h2>FARIDPUR IT</h2>
-                                    <p>IT TRAINING • FREELANCING • DIGITAL SERVICES</p>
+                                    <img
+                                        src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png"
+                                        alt="Faridpur IT Institute Logo"
+                                        className="classic-header-logo"
+                                        crossOrigin="anonymous"
+                                        referrerPolicy="no-referrer"
+                                    />
                                 </div>
-                                
+
                                 <div className="classic-profile-section">
                                     <div className="classic-profile-img-container">
                                         <img
