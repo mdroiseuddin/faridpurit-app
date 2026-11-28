@@ -14053,10 +14053,643 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             );
         };
 
-     // ==========================================
+    // ==========================================
+        // 📄 OFFICIAL A4 OFFICE PAD / NOTICE GENERATOR (NARROW MARGIN + ULTRA HD PNG & PDF)
+        // ==========================================
+        const OfficePadWidget = ({ auth, addToast }) => {
+            const playAudio = (t) => { if (typeof window.playSound === 'function') window.playSound(t); };
+            const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
+            const LOGO_ICON = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp';
+
+            const [pad, setPad] = useState({
+                refNo: `FIT/${moment().format('YYYY')}/${moment().format('MMDD')}`,
+                date: moment().format('YYYY-MM-DD'),
+                title: 'জরুরি বিজ্ঞপ্তি',
+                body: 'এতদ্বারা ফরিদপুর আইটি ইনস্টিটিউটের সকল ব্যাচের শিক্ষার্থীদের অবগতির জন্য জানানো যাচ্ছে যে,\n\nআপনার নোটিশ বা বিজ্ঞপ্তির মূল বক্তব্য এখানে লিখুন। ন্যারো মার্জিন (0.5 ইঞ্চি) অনুযায়ী প্রতিটি লাইন সুন্দরভাবে A4 প্যাডের ভেতরে বসে যাবে।\n\nধন্যবাদান্তে,\nকর্তৃপক্ষ, ফরিদপুর আইটি ইনস্টিটিউট।',
+                signerName: auth?.name || 'Md. Roise Uddin',
+                signerTitle: 'Director, Faridpur IT Institute',
+                fontSize: 15,
+                align: 'left',
+                showSignature: true
+            });
+            const [exporting, setExporting] = useState(''); // '' | 'png' | 'pdf'
+            const previewHostRef = useRef(null);
+            const [previewScale, setPreviewScale] = useState(0.75);
+
+            // 📱 মোবাইল, ট্যাব ও পিসিতে A4 (794x1123) প্রিভিউ অটো-ফিট করা (জিরো হরিজন্টাল স্ক্রল)
+            useEffect(() => {
+                const updateScale = () => {
+                    if (!previewHostRef.current) return;
+                    const availW = previewHostRef.current.clientWidth - 16;
+                    if (availW > 100) {
+                        setPreviewScale(Math.min(1, Math.max(0.32, availW / 794)));
+                    }
+                };
+                updateScale();
+                let ro = null;
+                if (typeof ResizeObserver !== 'undefined' && previewHostRef.current) {
+                    ro = new ResizeObserver(updateScale);
+                    ro.observe(previewHostRef.current);
+                }
+                window.addEventListener('resize', updateScale);
+                return () => {
+                    if (ro) ro.disconnect();
+                    window.removeEventListener('resize', updateScale);
+                };
+            }, []);
+
+            // ⚡ Ultra HD Unscaled A4 Canvas Capture (300–400 DPI, Zero Broken Shapes)
+            const captureOfficePadCanvas = async () => {
+                const el = document.getElementById('fitOfficePadA4');
+                if (!el) throw new Error('Office Pad canvas not found');
+
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+                const imgs = Array.from(el.querySelectorAll('img'));
+                await Promise.all(imgs.map(im => {
+                    if (im.complete && im.naturalWidth > 0) return Promise.resolve();
+                    return new Promise(res => {
+                        im.addEventListener('load', res, { once: true });
+                        im.addEventListener('error', res, { once: true });
+                        setTimeout(res, 4000);
+                    });
+                }));
+
+                const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+                const scaleCandidates = isMobile ? [3, 2.5, 2] : [4, 3, 2.5];
+
+                for (const sc of scaleCandidates) {
+                    try {
+                        const canvas = await html2canvas(el, {
+                            scale: sc,
+                            width: 794,
+                            height: 1123,
+                            windowWidth: 1200,
+                            windowHeight: 1400,
+                            useCORS: true,
+                            allowTaint: false,
+                            backgroundColor: '#ffffff',
+                            logging: false,
+                            scrollX: 0,
+                            scrollY: 0,
+                            onclone: (clonedDoc) => {
+                                const clonedPad = clonedDoc.getElementById('fitOfficePadA4');
+                                const clonedShell = clonedDoc.getElementById('fitOfficePadScaleShell');
+                                if (clonedShell) {
+                                    clonedShell.style.width = '794px';
+                                    clonedShell.style.height = '1123px';
+                                    clonedShell.style.overflow = 'visible';
+                                }
+                                if (clonedPad) {
+                                    clonedPad.style.transform = 'none';
+                                    clonedPad.style.boxShadow = 'none';
+                                    clonedPad.style.border = 'none';
+                                    clonedPad.style.margin = '0';
+                                }
+                            }
+                        });
+                        if (canvas && canvas.width > 0 && canvas.height > 0) return canvas;
+                    } catch (e) {}
+                }
+                throw new Error('Capture failed');
+            };
+
+            const handleDownloadPadPNG = async () => {
+                if (exporting) return;
+                playAudio('action');
+                setExporting('png');
+                try {
+                    addToast('Ultra HD PNG তৈরি হচ্ছে...', 'info');
+                    const canvas = await captureOfficePadCanvas();
+                    const dataUrl = canvas.toDataURL('image/png', 1.0);
+                    const fileName = `FaridpurIT_Pad_${pad.date || moment().format('YYYY-MM-DD')}.png`;
+
+                    if (window.AndroidApp && typeof window.AndroidApp.saveBase64File === 'function') {
+                        window.AndroidApp.saveBase64File(dataUrl, fileName, 'image/png');
+                    } else {
+                        const link = document.createElement('a');
+                        link.download = fileName;
+                        link.href = dataUrl;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    }
+                    playAudio('success');
+                    addToast(`Ultra HD PNG ডাউনলোড হয়েছে! (${canvas.width}×${canvas.height}px)`, 'success');
+                } catch (err) {
+                    addToast('PNG এক্সপোর্ট করা যায়নি। আবার চেষ্টা করুন।', 'error');
+                }
+                setExporting('');
+            };
+
+            const handleDownloadPadPDF = async () => {
+                if (exporting) return;
+                playAudio('action');
+                setExporting('pdf');
+                try {
+                    if (!window.jspdf) {
+                        addToast('PDF ইঞ্জিন লোড হচ্ছে...', 'info');
+                        await new Promise((resolve) => {
+                            const script = document.createElement('script');
+                            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+                            script.onload = resolve;
+                            document.head.appendChild(script);
+                        });
+                    }
+                    addToast('Ultra HD A4 PDF তৈরি হচ্ছে...', 'info');
+                    const canvas = await captureOfficePadCanvas();
+                    const imgData = canvas.toDataURL('image/png', 1.0);
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF({
+                        orientation: 'portrait',
+                        unit: 'mm',
+                        format: 'a4',
+                        compress: false
+                    });
+                    pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'NONE');
+                    pdf.save(`FaridpurIT_Notice_A4_${pad.date || moment().format('YYYY-MM-DD')}.pdf`);
+                    playAudio('success');
+                    addToast('Ultra HD A4 PDF ডাউনলোড হয়েছে!', 'success');
+                } catch (err) {
+                    addToast('PDF এক্সপোর্ট করা যায়নি। আবার চেষ্টা করুন।', 'error');
+                }
+                setExporting('');
+            };
+
+            const applyPreset = (type) => {
+                playAudio('click');
+                if (type === 'holiday') {
+                    setPad(p => ({
+                        ...p,
+                        title: 'ছুটির বিজ্ঞপ্তি',
+                        body: 'এতদ্বারা ফরিদপুর আইটি ইনস্টিটিউটের সকল শিক্ষার্থী, প্রশিক্ষক ও সংশ্লিষ্ট সকলের অবগতির জন্য জানানো যাচ্ছে যে, আগামী [তারিখ] রোজ [বার] উপলক্ষে ইনস্টিটিউটের সকল ক্লাস ও অফিসিয়াল কার্যক্রম বন্ধ থাকবে।\n\nপরবর্তী দিন [তারিখ] হতে যথারীতি সকল ক্লাস ও কার্যক্রম পুনরায় চালু হবে।\n\nসকলের সহযোগিতা কামনা করছি।'
+                    }));
+                } else if (type === 'notice') {
+                    setPad(p => ({
+                        ...p,
+                        title: 'জরুরি বিজ্ঞপ্তি',
+                        body: 'এতদ্বারা ফরিদপুর আইটি ইনস্টিটিউটের সকল ব্যাচের শিক্ষার্থীদের অবগতির জন্য জানানো যাচ্ছে যে,\n\n১. নিয়মিত ক্লাসে উপস্থিত থাকা ও প্রতিদিনের অ্যাসাইনমেন্ট যথাসময়ে জমা দেওয়া বাধ্যতামূলক।\n২. সকল শিক্ষার্থীকে নিজ নিজ আইডি কার্ড সাথে নিয়ে ল্যাবে প্রবেশ করার জন্য অনুরোধ করা হলো।\n\nআদেশক্রমে,\nফরিদপুর আইটি ইনস্টিটিউট কর্তৃপক্ষ।'
+                    }));
+                } else if (type === 'clear') {
+                    setPad(p => ({ ...p, title: '', body: '' }));
+                }
+            };
+
+            const formattedPadDate = pad.date ? moment(pad.date).format('DD MMM YYYY') : '';
+
+            return (
+                <div className="space-y-4 pt-4 border-t border-gray-200/70 dark:border-white/10 w-full max-w-full overflow-x-hidden">
+                    <style>{`
+                        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap');
+                        #fitOfficePadA4, #fitOfficePadA4 * {
+                            font-family: 'Hind Siliguri', 'Poppins', 'Segoe UI', sans-serif !important;
+                            box-sizing: border-box;
+                        }
+                    `}</style>
+
+                    {/* Section Header + Quick Export Buttons */}
+                    <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
+                                <Icon name="file-text" className="w-5 h-5 text-rose-600 shrink-0" />
+                                <span className="truncate">Official Office Pad (A4)</span>
+                            </h2>
+                            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                                নোটিশ, বিজ্ঞপ্তি বা অফিশিয়াল চিঠি লিখে Ultra HD PDF বা PNG হিসেবে ডাউনলোড ও শেয়ার করুন।
+                            </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+                            <button
+                                type="button"
+                                disabled={!!exporting}
+                                onClick={handleDownloadPadPNG}
+                                className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 whitespace-nowrap win-button"
+                            >
+                                <Icon name={exporting === 'png' ? 'loader' : 'image'} className={`w-4 h-4 shrink-0 ${exporting === 'png' ? 'animate-spin' : ''}`} />
+                                <span>{exporting === 'png' ? 'Saving...' : 'Download PNG'}</span>
+                            </button>
+                            <button
+                                type="button"
+                                disabled={!!exporting}
+                                onClick={handleDownloadPadPDF}
+                                className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 whitespace-nowrap win-button"
+                            >
+                                <Icon name={exporting === 'pdf' ? 'loader' : 'download'} className={`w-4 h-4 shrink-0 ${exporting === 'pdf' ? 'animate-spin' : ''}`} />
+                                <span>{exporting === 'pdf' ? 'Saving...' : 'Download PDF'}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Responsive 2-Column Builder: Left Editor (5) | Right Live A4 Canvas (7) */}
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+                        {/* LEFT: Clean Editor Controls */}
+                        <div className="xl:col-span-5 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3.5 min-w-0">
+                            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-white/10 flex-wrap">
+                                <span className="text-xs font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
+                                    <Icon name="edit-3" className="w-4 h-4 text-[#005fb8]" /> Pad Content Editor
+                                </span>
+                                <div className="flex items-center gap-1 flex-nowrap">
+                                    <button type="button" onClick={() => applyPreset('notice')} className="px-2 py-1 rounded-md bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-bold whitespace-nowrap">বিজ্ঞপ্তি</button>
+                                    <button type="button" onClick={() => applyPreset('holiday')} className="px-2 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-bold whitespace-nowrap">ছুটি</button>
+                                    <button type="button" onClick={() => applyPreset('clear')} className="px-2 py-1 rounded-md bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 text-[10px] font-bold whitespace-nowrap">Clear</button>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Ref / Memo No (Optional)</label>
+                                    <input
+                                        type="text"
+                                        value={pad.refNo}
+                                        onChange={e => setPad(p => ({ ...p, refNo: e.target.value }))}
+                                        placeholder="FIT/2026/001"
+                                        className="w-full input-style px-3 py-2 text-xs font-mono-code font-semibold"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Date</label>
+                                    <input
+                                        type="date"
+                                        value={pad.date}
+                                        onChange={e => setPad(p => ({ ...p, date: e.target.value }))}
+                                        className="w-full input-style px-3 py-2 text-xs font-semibold dark:[color-scheme:dark]"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Notice / Heading Title</label>
+                                <input
+                                    type="text"
+                                    value={pad.title}
+                                    onChange={e => setPad(p => ({ ...p, title: e.target.value }))}
+                                    placeholder="যেমন: জরুরি বিজ্ঞপ্তি / Official Notice"
+                                    className="w-full input-style px-3 py-2 text-sm font-bold"
+                                />
+                            </div>
+
+                            <div>
+                                <div className="flex items-center justify-between mb-1">
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase">Body Text (Narrow Margin Auto-Fit)</label>
+                                    <span className="text-[10px] font-numbers text-gray-400">{pad.body.length} chars</span>
+                                </div>
+                                <textarea
+                                    rows="9"
+                                    value={pad.body}
+                                    onChange={e => setPad(p => ({ ...p, body: e.target.value }))}
+                                    placeholder="আপনার নোটিশ বা বিজ্ঞপ্তির বিস্তারিত এখানে লিখুন..."
+                                    className="w-full input-style px-3 py-2.5 text-sm leading-relaxed resize-y"
+                                />
+                            </div>
+
+                            {/* Typography & Alignment Controls */}
+                            <div className="grid grid-cols-2 gap-2.5 pt-1">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Font Size</label>
+                                    <div className="grid grid-cols-4 gap-1 bg-gray-100 dark:bg-dark-900 p-1 rounded-lg">
+                                        {[
+                                            { v: 13, l: 'S' },
+                                            { v: 15, l: 'M' },
+                                            { v: 17, l: 'L' },
+                                            { v: 20, l: 'XL' }
+                                        ].map(sz => (
+                                            <button
+                                                key={sz.v}
+                                                type="button"
+                                                onClick={() => setPad(p => ({ ...p, fontSize: sz.v }))}
+                                                className={`py-1 rounded text-[11px] font-bold ${pad.fontSize === sz.v ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}
+                                            >
+                                                {sz.l}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Text Align</label>
+                                    <div className="grid grid-cols-3 gap-1 bg-gray-100 dark:bg-dark-900 p-1 rounded-lg">
+                                        {[
+                                            { v: 'left', l: 'Left' },
+                                            { v: 'justify', l: 'Justify' },
+                                            { v: 'center', l: 'Center' }
+                                        ].map(al => (
+                                            <button
+                                                key={al.v}
+                                                type="button"
+                                                onClick={() => setPad(p => ({ ...p, align: al.v }))}
+                                                className={`py-1 rounded text-[10px] font-bold ${pad.align === al.v ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}
+                                            >
+                                                {al.l}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Optional Signature Block Controls */}
+                            <div className="p-3 rounded-xl bg-gray-50/90 dark:bg-dark-900/40 border border-gray-200/70 dark:border-white/10 space-y-2">
+                                <label className="flex items-center justify-between cursor-pointer">
+                                    <span className="text-[11px] font-bold text-gray-700 dark:text-gray-200">Show Authority Signature Block</span>
+                                    <input
+                                        type="checkbox"
+                                        checked={pad.showSignature}
+                                        onChange={e => setPad(p => ({ ...p, showSignature: e.target.checked }))}
+                                        className="w-4 h-4 accent-[#005fb8]"
+                                    />
+                                </label>
+                                {pad.showSignature && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                        <input
+                                            type="text"
+                                            value={pad.signerName}
+                                            onChange={e => setPad(p => ({ ...p, signerName: e.target.value }))}
+                                            placeholder="Signatory Name"
+                                            className="w-full input-style px-2.5 py-1.5 text-xs font-semibold"
+                                        />
+                                        <input
+                                            type="text"
+                                            value={pad.signerTitle}
+                                            onChange={e => setPad(p => ({ ...p, signerTitle: e.target.value }))}
+                                            placeholder="Designation"
+                                            className="w-full input-style px-2.5 py-1.5 text-xs"
+                                        />
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Bottom Export Action Row */}
+                            <div className="grid grid-cols-2 gap-2 pt-1">
+                                <button
+                                    type="button"
+                                    disabled={!!exporting}
+                                    onClick={handleDownloadPadPNG}
+                                    className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 win-button"
+                                >
+                                    <Icon name={exporting === 'png' ? 'loader' : 'image'} className={`w-4 h-4 ${exporting === 'png' ? 'animate-spin' : ''}`} />
+                                    <span>Save Ultra HD PNG</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!!exporting}
+                                    onClick={handleDownloadPadPDF}
+                                    className="py-2.5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 win-button"
+                                >
+                                    <Icon name={exporting === 'pdf' ? 'loader' : 'file-text'} className={`w-4 h-4 ${exporting === 'pdf' ? 'animate-spin' : ''}`} />
+                                    <span>Save A4 PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* RIGHT: Responsive Live A4 Office Pad Canvas (Zero Extra Shapes, Export-Proof) */}
+                        <div
+                            ref={previewHostRef}
+                            className="xl:col-span-7 glass-panel p-2 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 bg-[#e9eef5] dark:bg-[#111114] flex flex-col items-center justify-start overflow-hidden min-w-0"
+                        >
+                            <div className="w-full flex items-center justify-between px-1 pb-2 text-[11px] text-gray-500 dark:text-gray-400">
+                                <span className="font-bold flex items-center gap-1.5">
+                                    <Icon name="eye" className="w-3.5 h-3.5 text-[#005fb8]" /> Live A4 Preview (Narrow Margin)
+                                </span>
+                                <span className="font-mono-code font-semibold">210 × 297 mm</span>
+                            </div>
+
+                            {/* Responsive Auto-Scaled Wrapper */}
+                            <div
+                                id="fitOfficePadScaleShell"
+                                style={{
+                                    width: `${Math.round(794 * previewScale)}px`,
+                                    height: `${Math.round(1123 * previewScale)}px`,
+                                    overflow: 'hidden',
+                                    position: 'relative',
+                                    boxShadow: '0 10px 30px rgba(15, 23, 42, 0.14)',
+                                    backgroundColor: '#ffffff'
+                                }}
+                            >
+                                {/* Fixed True A4 Sheet (794px × 1123px) — Zero Shapes, 100% Crisp Export */}
+                                <div
+                                    id="fitOfficePadA4"
+                                    style={{
+                                        width: '794px',
+                                        height: '1123px',
+                                        backgroundColor: '#ffffff',
+                                        color: '#0f172a',
+                                        position: 'relative',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        overflow: 'hidden',
+                                        transform: `scale(${previewScale})`,
+                                        transformOrigin: 'top left'
+                                    }}
+                                >
+                                    {/* Subtle Top Brand Wash (Matching Reference Letterhead — Zero Shapes) */}
+                                    <div
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            width: '794px',
+                                            height: '155px',
+                                            background: 'linear-gradient(180deg, rgba(220, 38, 38, 0.08) 0%, rgba(0, 95, 184, 0.035) 55%, rgba(255, 255, 255, 0) 100%)',
+                                            pointerEvents: 'none',
+                                            zIndex: 0
+                                        }}
+                                    />
+
+                                    {/* Center Subtle Brand Icon Watermark (Explicit Coordinates = Zero Offset in html2canvas) */}
+                                    <img
+                                        src={LOGO_ICON}
+                                        alt=""
+                                        aria-hidden="true"
+                                        crossOrigin="anonymous"
+                                        referrerPolicy="no-referrer"
+                                        style={{
+                                            position: 'absolute',
+                                            left: '227px',
+                                            top: '391px',
+                                            width: '340px',
+                                            height: '340px',
+                                            opacity: 0.055,
+                                            objectFit: 'contain',
+                                            pointerEvents: 'none',
+                                            userSelect: 'none',
+                                            zIndex: 0
+                                        }}
+                                    />
+
+                                    {/* TOP HEADER (Official Centered Logo + Clean Subtitle, Inside 48px Narrow Margin) */}
+                                    <div
+                                        style={{
+                                            position: 'relative',
+                                            zIndex: 2,
+                                            padding: '38px 48px 18px 48px',
+                                            textAlign: 'center'
+                                        }}
+                                    >
+                                        <img
+                                            src={LOGO_FULL}
+                                            alt="Faridpur IT Institute"
+                                            crossOrigin="anonymous"
+                                            referrerPolicy="no-referrer"
+                                            style={{
+                                                height: '62px',
+                                                width: 'auto',
+                                                maxWidth: '320px',
+                                                objectFit: 'contain',
+                                                margin: '0 auto 10px auto',
+                                                display: 'block'
+                                            }}
+                                        />
+                                        <div
+                                            style={{
+                                                fontSize: '12px',
+                                                fontWeight: 600,
+                                                letterSpacing: '1.6px',
+                                                textTransform: 'uppercase',
+                                                color: '#334155',
+                                                paddingTop: '6px',
+                                                paddingBottom: '12px',
+                                                borderBottom: '1.5px solid #cbd5e1'
+                                            }}
+                                        >
+                                            IT Training &nbsp;•&nbsp; Freelancing &nbsp;•&nbsp; Digital Agency &nbsp;•&nbsp; AI Solutions
+                                        </div>
+                                    </div>
+
+                                    {/* MAIN BODY AREA (Exact 48px = 0.5 inch Narrow Margin Left & Right) */}
+                                    <div
+                                        style={{
+                                            position: 'relative',
+                                            zIndex: 2,
+                                            flex: 1,
+                                            padding: '10px 48px 24px 48px',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            minHeight: 0
+                                        }}
+                                    >
+                                        {/* Ref & Date Line */}
+                                        {(pad.refNo.trim() || formattedPadDate) && (
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
+                                                    alignItems: 'center',
+                                                    fontSize: '13px',
+                                                    fontWeight: 600,
+                                                    color: '#334155',
+                                                    marginBottom: '22px'
+                                                }}
+                                            >
+                                                <span>{pad.refNo.trim() ? `Ref: ${pad.refNo.trim()}` : ''}</span>
+                                                <span>{formattedPadDate ? `Date: ${formattedPadDate}` : ''}</span>
+                                            </div>
+                                        )}
+
+                                        {/* Document / Notice Title */}
+                                        {pad.title.trim() && (
+                                            <div style={{ textAlign: 'center', marginBottom: '22px' }}>
+                                                <div
+                                                    style={{
+                                                        display: 'inline-block',
+                                                        fontSize: '22px',
+                                                        fontWeight: 700,
+                                                        color: '#09203f',
+                                                        lineHeight: 1.35,
+                                                        paddingBottom: '5px',
+                                                        borderBottom: '2px solid #09203f'
+                                                    }}
+                                                >
+                                                    {pad.title.trim()}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Auto-Flowing Body Content */}
+                                        <div
+                                            style={{
+                                                flex: 1,
+                                                fontSize: `${pad.fontSize}px`,
+                                                lineHeight: 1.8,
+                                                color: '#0f172a',
+                                                textAlign: pad.align,
+                                                whiteSpace: 'pre-wrap',
+                                                wordBreak: 'break-word',
+                                                overflowWrap: 'break-word',
+                                                fontWeight: 400
+                                            }}
+                                        >
+                                            {pad.body}
+                                        </div>
+
+                                        {/* Optional Authority Signature Area */}
+                                        {pad.showSignature && (pad.signerName.trim() || pad.signerTitle.trim()) && (
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'flex-end',
+                                                    marginTop: '28px',
+                                                    paddingTop: '12px'
+                                                }}
+                                            >
+                                                <div style={{ textAlign: 'center', minWidth: '210px' }}>
+                                                    <div style={{ borderTop: '1.25px solid #334155', marginBottom: '6px', width: '100%' }} />
+                                                    {pad.signerName.trim() && (
+                                                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
+                                                            {pad.signerName.trim()}
+                                                        </div>
+                                                    )}
+                                                    {pad.signerTitle.trim() && (
+                                                        <div style={{ fontSize: '12px', fontWeight: 500, color: '#475569', lineHeight: 1.3 }}>
+                                                            {pad.signerTitle.trim()}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* BOTTOM FOOTER (Thin Hairline + Clean Contact Info + Flat Two-Tone Bottom Bar) */}
+                                    <div style={{ position: 'relative', zIndex: 2, marginTop: 'auto' }}>
+                                        <div
+                                            style={{
+                                                margin: '0 48px',
+                                                padding: '14px 0 16px 0',
+                                                borderTop: '1.25px solid #1e293b',
+                                                textAlign: 'center',
+                                                fontSize: '12px',
+                                                color: '#334155',
+                                                lineHeight: 1.65
+                                            }}
+                                        >
+                                            <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                                                19/A, Sharmin Villa (4th Floor), Rajendra College Road, Faridpur Sadar
+                                            </div>
+                                            <div>
+                                                +8801642890942 &nbsp;|&nbsp; info@faridpurit.com &nbsp;|&nbsp; www.faridpurit.com
+                                            </div>
+                                        </div>
+
+                                        {/* Flat Crisp Two-Tone Bottom Bar (Zero Complex Shapes) */}
+                                        <div style={{ display: 'flex', width: '100%', height: '14px' }}>
+                                            <div style={{ width: '55%', height: '100%', backgroundColor: '#dc2626' }} />
+                                            <div style={{ width: '45%', height: '100%', backgroundColor: '#09203f' }} />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
         // PROFESSIONAL ID CARD GENERATOR (PREMIUM CLASSIC)
         // ==========================================
-       const IDCardView = ({ auth, addToast, students = [] }) => {
+        const IDCardView = ({ auth, addToast, students = [] }) => {
             const [photo, setPhoto] = useState(null);
             const [dob, setDob] = useState('');
 
@@ -14084,14 +14717,14 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 e.target.value = '';
             };
 
-            // 🟢 PDF Generation Engine
+            // 🟢 ULTRA HD (4K/8K Print-Ready — Lossless 700–1,175 DPI) PDF Generation Engine
             const handleDownload = async () => {
                 if (typeof window.playSound === 'function') window.playSound('action');
                 const element = document.getElementById('idCardContainer');
                 if (!element) return;
 
                 if (!window.jspdf) {
-                    addToast("Loading PDF Engine...", 'info');
+                    addToast("Loading Ultra HD PDF Engine...", 'info');
                     await new Promise((resolve) => {
                         const script = document.createElement('script');
                         script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
@@ -14101,25 +14734,82 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 }
 
                 try {
-                    addToast("Generating high-quality PDF...", 'info');
-                    const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
-                    const imgData = canvas.toDataURL('image/png');
+                    addToast("Rendering Ultra HD Print-Ready PDF...", 'info');
 
+                    // ১. Poppins ফন্ট ও কার্ডের সব ছবি পুরোপুরি লোড হওয়া নিশ্চিত করা
+                    if (document.fonts && document.fonts.ready) {
+                        await document.fonts.ready;
+                    }
+                    const imgs = Array.from(element.querySelectorAll('img'));
+                    await Promise.all(imgs.map(im => {
+                        if (im.complete && im.naturalWidth > 0) return Promise.resolve();
+                        return new Promise(res => {
+                            im.addEventListener('load', res, { once: true });
+                            im.addEventListener('error', res, { once: true });
+                            setTimeout(res, 4000);
+                        });
+                    }));
+
+                    // ২. সর্বোচ্চ নিরাপদ Ultra HD স্কেল (PC: 10x ≈ 6K/8K ~1,175 DPI | Mobile: 6x ≈ 4K ~705 DPI)
+                    const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+                    const scaleCandidates = isMobileDevice ? [6, 5, 4] : [10, 8, 6];
+
+                    let canvas = null;
+                    let usedScale = scaleCandidates[0];
+
+                    for (const sc of scaleCandidates) {
+                        try {
+                            const attempt = await html2canvas(element, {
+                                scale: sc,
+                                useCORS: true,
+                                allowTaint: false,
+                                backgroundColor: '#ffffff',
+                                logging: false,
+                                imageTimeout: 15000,
+                                scrollX: 0,
+                                scrollY: 0,
+                                windowWidth: document.documentElement.scrollWidth,
+                                windowHeight: document.documentElement.scrollHeight,
+                                onclone: (clonedDoc) => {
+                                    const clonedEl = clonedDoc.getElementById('idCardContainer');
+                                    if (clonedEl) {
+                                        clonedEl.style.boxShadow = 'none';
+                                        clonedEl.style.webkitFontSmoothing = 'antialiased';
+                                    }
+                                }
+                            });
+                            if (attempt && attempt.width > 0 && attempt.height > 0) {
+                                canvas = attempt;
+                                usedScale = sc;
+                                break;
+                            }
+                        } catch (innerErr) {}
+                    }
+
+                    if (!canvas) throw new Error('Ultra HD capture failed');
+
+                    // ৩. ১০০% লসলেস PNG (কোনো কম্প্রেশন ছাড়া) + আসল CR80 PVC কার্ড মাপ (54mm প্রস্থ)
+                    const imgData = canvas.toDataURL('image/png', 1.0);
                     const { jsPDF } = window.jspdf;
-                    const isLandscape = canvas.width > canvas.height;
+                    const mmPerCssPx = 54 / 250;
+                    const pdfW = Number(((canvas.width / usedScale) * mmPerCssPx).toFixed(2));
+                    const pdfH = Number(((canvas.height / usedScale) * mmPerCssPx).toFixed(2));
+                    const isLandscape = pdfW > pdfH;
+
                     const pdf = new jsPDF({
                         orientation: isLandscape ? 'landscape' : 'portrait',
-                        unit: 'px',
-                        format: [canvas.width / 3, canvas.height / 3]
+                        unit: 'mm',
+                        format: [pdfW, pdfH],
+                        compress: false
                     });
 
-                    pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 3, canvas.height / 3);
-                    pdf.save(`FaridpurIT_ID_${studentId}.pdf`);
+                    pdf.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH, undefined, 'NONE');
+                    pdf.save(`FaridpurIT_ID_UltraHD_${studentId}.pdf`);
 
                     if (typeof window.playSound === 'function') window.playSound('success');
-                    addToast("ID Card Downloaded as PDF!", 'success');
+                    addToast(`Ultra HD PDF Ready! (${canvas.width}×${canvas.height}px)`, 'success');
                 } catch (err) {
-                    addToast("Could not generate PDF.", 'error');
+                    addToast("Could not generate Ultra HD PDF.", 'error');
                 }
             };
 
@@ -14273,7 +14963,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     <div className="classic-profile-section">
                                         <div className="classic-profile-img-container">
                                             <img
-                                                src={photo || `https://api.dicebear.com/9.x/micah/png?seed=${encodeURIComponent(studentName)}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0&size=256`}
+                                                src={photo || `https://api.dicebear.com/9.x/micah/png?seed=${encodeURIComponent(studentName)}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0&size=1024`}
                                                 alt={studentName}
                                                 className="classic-profile-img"
                                                 crossOrigin="anonymous"
@@ -14319,7 +15009,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                             <div className="classic-footer-title">FARIDPUR IT</div>
                                             <div className="classic-footer-subtitle">www.faridpurit.com</div>
                                         </div>
-                                        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=${encodeURIComponent(qrData)}`} alt="QR Code" className="classic-qr-code" crossOrigin="anonymous" />
+                                        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(qrData)}`} alt="QR Code" className="classic-qr-code" crossOrigin="anonymous" />
                                     </div>
                                 </div>
 
@@ -14448,6 +15138,11 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         </div>
 
                     </div>
+
+                    {/* 📄 Official A4 Office Pad & Notice Generator (Admin & Manager Only) */}
+                    {['Admin', 'Manager'].includes(auth?.role) && (
+                        <OfficePadWidget auth={auth} addToast={addToast} />
+                    )}
                 </div>
             );
         };
