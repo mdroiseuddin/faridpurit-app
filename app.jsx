@@ -14175,48 +14175,48 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                         .classic-id-card { width: 250px; height: 410px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; position: relative; display: flex; flex-direction: column; flex-shrink: 0; }
 
-                        /* ক্লিপ/পাঞ্চ হোলের জন্য নিরাপদ টপ মার্জিন রেখে লোগো নিচে বসানো */
-                        .classic-front-header { background: transparent; text-align: center; padding: 28px 16px 8px 16px; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; }
-                        .classic-header-logo { max-width: 188px; max-height: 38px; width: auto; height: auto; object-fit: contain; display: block; pointer-events: none; user-select: none; }
+                        /* ক্লিপ/পাঞ্চ হোলের নিরাপদ স্পেস রেখে লোগো বড় ও স্পষ্ট করা */
+                        .classic-front-header { background: transparent; text-align: center; padding: 20px 14px 6px 14px; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; }
+                        .classic-header-logo { width: 182px; max-width: 206px; max-height: 52px; height: auto; object-fit: contain; display: block; pointer-events: none; user-select: none; }
 
                         /* হালকা অপাসিটির ব্যাকগ্রাউন্ড ওয়াটারমার্ক (Image 02) */
-                        .classic-bg-watermark { position: absolute; right: -30px; bottom: 58px; width: 175px; height: 175px; opacity: 0.08; object-fit: contain; pointer-events: none; user-select: none; z-index: 1; }
+                        .classic-bg-watermark { position: absolute; right: -28px; bottom: 60px; width: 172px; height: 172px; opacity: 0.065; object-fit: contain; pointer-events: none; user-select: none; z-index: 1; }
 
-                        /* প্রোফাইল ও তথ্যের সেকশনটি হালকা নিচে নামানো (ভারসাম্যপূর্ণ স্পেসিং) */
-                        .classic-profile-section { display: flex; flex-direction: column; align-items: center; margin-top: 10px; position: relative; z-index: 2; }
-                        .classic-profile-img-container { width: 92px; height: 108px; border-radius: 8px; background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 100%); padding: 0; border: 1.5px solid rgba(30, 115, 190, 0.55); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08); }
+                        /* প্রোফাইল ও তথ্যের ভারসাম্যপূর্ণ স্পেসিং + Poppins টাইপোগ্রাফি */
+                        .classic-profile-section { display: flex; flex-direction: column; align-items: center; margin-top: 8px; position: relative; z-index: 2; }
+                        .classic-profile-img-container { width: 90px; height: 106px; border-radius: 8px; background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); padding: 0; border: 1.5px solid #0d3b75; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 3px 10px rgba(9, 32, 63, 0.12); }
                         .classic-profile-img { width: 100%; height: 100%; border-radius: 6px; object-fit: cover; display: block; background-color: #e2e8f0; }
 
-                        .classic-student-name { font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 11px; text-align: center; line-height: 1.2; width: 90%; word-break: break-word; }
+                        .classic-student-name { font-size: 14.5px; font-weight: 700; color: #09203f; margin-top: 10px; text-align: center; line-height: 1.25; letter-spacing: -0.1px; width: 90%; word-break: break-word; }
 
-                        .classic-student-info { padding: 12px 18px 8px 18px; flex-grow: 1; display: flex; flex-direction: column; justify-content: flex-start; position: relative; z-index: 2; }
-                        .classic-info-row { display: flex; margin-bottom: 5px; font-size: 9.8px; line-height: 1.38; }
-                        .classic-info-label { font-weight: 600; color: #475569; width: 56px; flex-shrink: 0; }
-                        .classic-info-colon { width: 9px; color: #475569; font-weight: 600; }
+                        .classic-student-info { padding: 11px 18px 8px 18px; flex-grow: 1; display: flex; flex-direction: column; justify-content: flex-start; position: relative; z-index: 2; }
+                        .classic-info-row { display: flex; margin-bottom: 4.5px; font-size: 9.6px; line-height: 1.4; }
+                        .classic-info-label { font-weight: 500; color: #64748b; width: 54px; flex-shrink: 0; }
+                        .classic-info-colon { width: 9px; color: #64748b; font-weight: 500; }
                         .classic-info-value { color: #0f172a; font-weight: 600; word-break: break-word; }
 
-                        /* হালকা অপাসিটির ব্লু + ইয়েলো গ্রেডিয়েন্ট ব্যাক হেডার */
-                        .classic-back-header { background: linear-gradient(135deg, rgba(30, 115, 190, 0.22) 0%, rgba(96, 165, 250, 0.16) 55%, rgba(250, 204, 21, 0.28) 100%); color: #0f294a; border-bottom: 1px solid rgba(30, 115, 190, 0.18); text-align: center; padding: 12px 10px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
-                        .classic-back-content { padding: 15px 20px; flex-grow: 1; display: flex; flex-direction: column; font-size: 10px; color: #64748b; position: relative; z-index: 2; }
+                        /* প্রফেশনাল ডিপ নেভি-ব্লু গ্রেডিয়েন্ট + লাল ব্র্যান্ড অ্যাকসেন্ট (ব্যাক হেডার) */
+                        .classic-back-header { background: linear-gradient(135deg, #09203f 0%, #0d3b75 58%, #005fb8 100%); color: #ffffff; border-bottom: 2.5px solid #dc2626; text-align: center; padding: 12px 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.9px; text-transform: uppercase; }
+                        .classic-back-content { padding: 15px 20px; flex-grow: 1; display: flex; flex-direction: column; font-size: 9.8px; color: #475569; position: relative; z-index: 2; }
 
                         .classic-terms-list { list-style: none; margin-bottom: 10px; padding: 0; }
-                        .classic-terms-list li { position: relative; padding-left: 12px; margin-bottom: 6px; line-height: 1.4; }
-                        .classic-terms-list li::before { content: "•"; color: #1e73be; position: absolute; left: 0; top: 0; font-size: 14px; }
+                        .classic-terms-list li { position: relative; padding-left: 12px; margin-bottom: 6px; line-height: 1.45; font-weight: 400; }
+                        .classic-terms-list li::before { content: "•"; color: #005fb8; position: absolute; left: 0; top: -1px; font-size: 14px; font-weight: 700; }
 
                         .classic-contact-info { margin-top: 10px; margin-bottom: auto; }
-                        .classic-contact-row { display: flex; margin-bottom: 4px; }
-                        .classic-contact-label { width: 48px; font-weight: 600; color: #334155; }
+                        .classic-contact-row { display: flex; margin-bottom: 4px; font-size: 9.8px; }
+                        .classic-contact-label { width: 48px; font-weight: 500; color: #64748b; }
 
                         .classic-signature-section { text-align: center; margin-top: auto; padding-bottom: 6px; }
-                        .classic-signature-line { width: 84px; border-top: 1px solid #334155; margin: 0 auto 3px auto; }
-                        .classic-signature-text { font-size: 10px; font-weight: 600; color: #334155; }
+                        .classic-signature-line { width: 88px; border-top: 1px solid #334155; margin: 0 auto 4px auto; }
+                        .classic-signature-text { font-size: 9.5px; font-weight: 600; color: #0f172a; letter-spacing: 0.2px; }
 
-                        /* হালকা অপাসিটির ব্লু + ইয়েলো গ্রেডিয়েন্ট ফুটার শেপ */
-                        .classic-card-footer { background: linear-gradient(135deg, rgba(30, 115, 190, 0.24) 0%, rgba(96, 165, 250, 0.18) 52%, rgba(250, 204, 21, 0.34) 100%); border-top: 1px solid rgba(30, 115, 190, 0.16); padding: 14px 15px 10px 15px; display: flex; justify-content: space-between; align-items: center; clip-path: polygon(0 16%, 100% 0, 100% 100%, 0% 100%); margin-top: auto; position: relative; z-index: 2; }
-                        .classic-footer-text { color: #0f294a; }
-                        .classic-footer-title { font-size: 12px; font-weight: 800; letter-spacing: 0.5px; margin: 0; line-height: 1.2; color: #0f294a; }
-                        .classic-footer-subtitle { font-size: 8.2px; font-weight: 600; color: #1e3a5f; opacity: 0.9; margin: 0; }
-                        .classic-qr-code { width: 40px; height: 40px; background: #ffffff; padding: 2px; border-radius: 3px; border: 1px solid rgba(15, 41, 74, 0.12); }
+                        /* প্রফেশনাল ডিপ নেভি-ব্লু গ্রেডিয়েন্ট + লাল ব্র্যান্ড অ্যাকসেন্ট (ফুটার) */
+                        .classic-card-footer { background: linear-gradient(135deg, #09203f 0%, #0d3b75 58%, #005fb8 100%); border-top: 2.5px solid #dc2626; padding: 11px 15px; display: flex; justify-content: space-between; align-items: center; margin-top: auto; position: relative; z-index: 2; }
+                        .classic-footer-text { color: #ffffff; }
+                        .classic-footer-title { font-size: 12px; font-weight: 700; letter-spacing: 0.7px; margin: 0; line-height: 1.25; color: #ffffff; }
+                        .classic-footer-subtitle { font-size: 8.3px; font-weight: 400; letter-spacing: 0.25px; color: #dbeafe; margin: 1px 0 0 0; }
+                        .classic-qr-code { width: 40px; height: 40px; background: #ffffff; padding: 2.5px; border-radius: 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); display: block; }
                     `}</style>
 
                     {/* Compact Responsive Section Header */}
