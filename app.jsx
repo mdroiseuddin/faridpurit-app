@@ -687,115 +687,136 @@
         // PRINT TEMPLATES
         // ==========================================
       const InvoiceCard = ({ order }) => {
-            // ডাইনামিকভাবে চেক করা হচ্ছে এটি একাডেমি নাকি এজেন্সি
             const isAcademy = String(order.Address || order.CourseName || '').toLowerCase().includes('academy') || String(order.Address || '').toLowerCase().includes('student');
-            const brandName = isAcademy ? 'Roision IT' : 'Faridpurit.com';
-            const subTitle = isAcademy ? 'Academy & IT Training' : 'Premium Agency Services';
-            
-            // ডাইনামিক গোল ওয়াটারমার্ক লজিক
-            const status = (order.Status || 'Pending').toUpperCase();
-            let stampColor = 'text-orange-500 border-orange-500';
-            let stampText = status;
-            
-            if (status === 'COMPLETED' || status === 'ACTIVE' || status === 'ADMITTED' || status === 'DELIVERED') {
-                stampColor = 'text-green-500 border-green-500';
-                stampText = 'PAID';
-            } else if (status === 'CANCELLED' || status === 'REJECTED' || status === 'DROPPED') {
-                stampColor = 'text-red-500 border-red-500';
-                stampText = 'REJECTED';
-            } else if (status === 'ON HOLD') {
-                stampColor = 'text-yellow-500 border-yellow-500';
-                stampText = 'ON HOLD';
+            const totalAmt = Number(parseFloat(String(order.Amount || 0).replace(/[^0-9.-]+/g, "")) || 0);
+            const paidAmt = Number(parseFloat(String(order.Paid !== undefined ? order.Paid : totalAmt).replace(/[^0-9.-]+/g, "")) || 0);
+            const dueAmt = Math.max(0, Number(parseFloat(String(order.Due || 0).replace(/[^0-9.-]+/g, "")) || 0));
+
+            const statusRaw = String(order.Status || 'Pending').toUpperCase();
+            let statusLabel = 'PENDING';
+            let statusStyle = 'text-amber-700 bg-amber-50 border-amber-200';
+            if (dueAmt > 0) {
+                statusLabel = paidAmt > 0 ? 'PARTIAL • DUE' : 'PAYMENT DUE';
+                statusStyle = 'text-rose-700 bg-rose-50 border-rose-200';
+            } else if (['COMPLETED', 'ACTIVE', 'ADMITTED', 'DELIVERED', 'PAID'].includes(statusRaw)) {
+                statusLabel = 'PAID IN FULL';
+                statusStyle = 'text-emerald-700 bg-emerald-50 border-emerald-200';
+            } else if (['CANCELLED', 'REJECTED', 'DROPPED'].includes(statusRaw)) {
+                statusLabel = 'CANCELLED';
+                statusStyle = 'text-rose-700 bg-rose-50 border-rose-200';
             }
 
-            if (Number(order.Due) > 0) {
-                stampColor = 'text-red-500 border-red-500';
-                stampText = 'DUE';
-            }
+            const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
+            const LOGO_ICON = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp';
 
             return (
-                <div id="invoice-print-area" className="bg-white text-gray-900 mx-auto p-8 border border-gray-200 flex flex-col relative overflow-hidden shrink-0 shadow-sm rounded-xl" style={{ width: '750px', minWidth: '750px', maxWidth: '750px', height: '480px', minHeight: '480px', maxHeight: '480px', boxSizing: 'border-box' }}>
-                    
-                    {/* Background Status Watermark */}
-                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none z-0 flex items-center justify-center opacity-10">
-                        <div className={`w-64 h-64 rounded-full border-[8px] flex items-center justify-center transform -rotate-12 ${stampColor}`}>
-                            <span className="text-5xl  tracking-widest uppercase text-center leading-none whitespace-nowrap">{stampText}</span>
+                <div
+                    id="invoice-print-area"
+                    className="bg-white text-slate-900 mx-auto px-9 py-8 border border-slate-200 flex flex-col relative overflow-hidden shrink-0 shadow-sm"
+                    style={{ width: '750px', minWidth: '750px', maxWidth: '750px', height: '490px', minHeight: '490px', maxHeight: '490px', boxSizing: 'border-box', borderRadius: '10px' }}
+                >
+                    {/* Subtle Top Brand Accent Line */}
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-slate-900 z-20" />
+
+                    {/* Corner Low-Opacity Brand Icon Watermark (Image 02) */}
+                    <img
+                        src={LOGO_ICON}
+                        alt=""
+                        aria-hidden="true"
+                        crossOrigin="anonymous"
+                        referrerPolicy="no-referrer"
+                        className="pointer-events-none select-none z-0"
+                        style={{ position: 'absolute', right: '-36px', bottom: '-30px', width: '215px', height: '215px', opacity: 0.06, objectFit: 'contain' }}
+                    />
+
+                    {/* Minimal Header: Official Full Logo (Left) + Receipt Meta (Right) */}
+                    <div className="flex justify-between items-start border-b border-slate-200 pb-4 mb-5 shrink-0 relative z-10">
+                        <div className="max-w-[56%]">
+                            <img
+                                src={LOGO_FULL}
+                                alt="Faridpur IT Institute"
+                                crossOrigin="anonymous"
+                                referrerPolicy="no-referrer"
+                                className="h-9 w-auto object-contain block mb-1.5"
+                            />
+                            <p className="text-[10.5px] text-slate-500 font-medium leading-snug">
+                                {isAcademy ? 'IT Training & Academy' : 'Digital Agency & Services'} • +8801642890942 • faridpurit.com
+                            </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-400 leading-none">Payment Receipt</p>
+                            <p className="text-base font-mono-code font-bold text-slate-900 mt-1 leading-none">{order.TrxID}</p>
+                            <span className={`inline-block mt-2 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider border rounded ${statusStyle}`}>
+                                {statusLabel}
+                            </span>
                         </div>
                     </div>
 
-                    <div className="absolute top-0 left-0 w-full h-2.5 bg-gray-900 z-10"></div>
-                    
-                    {/* Header */}
-                    <div className="flex justify-between items-start border-b border-gray-200 pb-4 mb-5 shrink-0 relative z-10 mt-2">
-                        <div className="max-w-[50%]">
-                            <h1 className="text-2xl  text-gray-900 tracking-widest mb-1.5 leading-none whitespace-nowrap uppercase">Invoice</h1>
-                            <p className="text-gray-500 font-bold uppercase text-[11px] tracking-widest whitespace-nowrap">ID: <span className="text-gray-900 font-mono-code">{order.TrxID}</span></p>
+                    {/* Client & Metadata Row */}
+                    <div className="flex justify-between items-start mb-5 shrink-0 relative z-10">
+                        <div className="max-w-[58%] pr-4">
+                            <p className="text-[9.5px] font-bold text-slate-400 uppercase tracking-widest mb-1">Billed To</p>
+                            <p className="font-bold text-base text-slate-900 leading-tight truncate">{order.Name}</p>
+                            <p className="text-slate-600 font-numbers font-medium text-xs mt-1 truncate">{order.Phone}</p>
+                            {order.Email && <p className="text-slate-500 text-[11px] mt-0.5 truncate">{order.Email}</p>}
                         </div>
-                        <div className="text-right max-w-[50%]">
-                            <h2 className="text-lg  text-gray-900 mb-1 leading-none whitespace-nowrap truncate">{brandName}</h2>
-                            <p className="text-gray-500 font-medium text-xs leading-tight whitespace-nowrap truncate">{subTitle}</p>
-                            <p className="text-gray-500 font-medium text-[10px] leading-tight whitespace-nowrap mt-1">WA: 01721864124</p>
-                        </div>
-                    </div>
-                    
-                    {/* Client & Date Info */}
-                    <div className="flex justify-between mb-5 shrink-0 relative z-10">
-                        <div className="max-w-[60%] pr-4">
-                            <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 whitespace-nowrap">Billed To</h3>
-                            <p className="font-bold text-lg text-gray-900 leading-tight whitespace-nowrap truncate">{order.Name}</p>
-                            <p className="text-gray-600 font-medium text-sm mt-1 whitespace-nowrap truncate">{order.Phone}</p>
-                            {order.Email && <p className="text-gray-500 font-medium text-[11px] mt-0.5 whitespace-nowrap truncate">{order.Email}</p>}
-                        </div>
-                        <div className="text-right flex flex-col items-end max-w-[40%]">
-                            <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 whitespace-nowrap">Date</h3>
-                            <p className="font-bold text-gray-900 text-sm mb-2 whitespace-nowrap truncate">{moment(parseCustomDate(order.Timestamp)).format('DD MMM YYYY')}</p>
-                            <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1 whitespace-nowrap">Type</h3>
-                            <p className="font-bold text-xs text-gray-600 uppercase tracking-wider whitespace-nowrap truncate">{isAcademy ? 'Academy' : 'Agency'}</p>
-                        </div>
-                    </div>
-                    
-                    {/* Product Name (Table Style) */}
-                    <div className="border border-gray-200 rounded-lg flex flex-col flex-1 relative z-10 min-h-0 bg-gray-50/50">
-                        <div className="flex justify-between border-b border-gray-200 px-4 py-2 bg-gray-100/50">
-                            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Description</span>
-                            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest text-right">Amount</span>
-                        </div>
-                       <div className="flex justify-between items-center px-4 py-4">
-                            <div className="flex flex-col pr-4 whitespace-normal w-full min-w-0">
-                                <span className="text-sm md:text-base font-bold text-gray-800 leading-snug break-words">{order.CourseName}</span>
-                                {order.PaymentMethod && <span className="text-[10px] text-gray-500 font-bold mt-1.5">Method: {order.PaymentMethod}</span>}
+                        <div className="text-right shrink-0 space-y-1.5 text-xs">
+                            <div>
+                                <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Date</span>
+                                <span className="font-semibold text-slate-800 font-numbers">{moment(parseCustomDate(order.Timestamp)).format('DD MMM YYYY')}</span>
                             </div>
-                            <span className="text-lg font-numbers  text-gray-900 shrink-0 whitespace-nowrap ml-2">{CURRENCY_SYMBOL} {Number(parseFloat(String(order.Amount).replace(/[^0-9.-]+/g, "")) || 0).toLocaleString()}</span>
-                        </div>
-                    </div>
-                    
-                    {/* Footer / Total */}
-                    <div className="flex justify-between items-end shrink-0 pt-5 mt-auto relative z-10">
-                        <div className="flex items-center gap-2 max-w-[50%] pr-4">
-                            <div className="bg-white p-1 border border-gray-200 rounded shrink-0">
-                                <img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://faridpurit.com')}`} alt="QR Code" className="w-10 h-10 object-contain" crossOrigin="anonymous" />
-                            </div>
-                            <div className="whitespace-nowrap overflow-hidden">
-                                <p className="text-xs font-bold text-gray-900 whitespace-nowrap mb-0.5 truncate">Scan to verify</p>
-                                <p className="text-[10px] text-gray-500 whitespace-nowrap truncate">Official Portal</p>
+                            <div>
+                                <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-widest block">Department &amp; Method</span>
+                                <span className="font-semibold text-slate-700">{isAcademy ? 'Academy' : 'Agency'} • {order.PaymentMethod || 'Cash'}</span>
                             </div>
                         </div>
-                        <div className="text-right whitespace-nowrap flex gap-6 items-end">
-                            {(Number(order.Due) > 0) ? (
+                    </div>
+
+                    {/* Minimal Corporate Line-Item Table */}
+                    <div className="border-y border-slate-200 flex-1 flex flex-col relative z-10 min-h-0">
+                        <div className="flex justify-between border-b border-slate-200 py-2 bg-slate-50/80 px-3">
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Service / Course Description</span>
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Amount</span>
+                        </div>
+                        <div className="flex justify-between items-center px-3 py-4">
+                            <div className="pr-4 min-w-0 flex-1">
+                                <p className="text-sm font-bold text-slate-900 leading-snug break-words">{order.CourseName}</p>
+                                <p className="text-[10.5px] text-slate-500 mt-1">Official Faridpur IT Institute transaction record</p>
+                            </div>
+                            <span className="text-base font-numbers font-bold text-slate-900 shrink-0 whitespace-nowrap">
+                                {CURRENCY_SYMBOL} {totalAmt.toLocaleString()}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Footer: QR Verification + Clean Totals */}
+                    <div className="flex justify-between items-end shrink-0 pt-4 mt-auto relative z-10">
+                        <div className="flex items-center gap-2.5 max-w-[52%]">
+                            <div className="bg-white p-1 border border-slate-200 rounded shrink-0">
+                                <img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://faridpurit.com')}`} alt="QR Code" className="w-10 h-10 object-contain block" crossOrigin="anonymous" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-[11px] font-bold text-slate-900 leading-tight">Verified Official Slip</p>
+                                <p className="text-[9.5px] text-slate-500 mt-0.5 truncate">19/A, Rajendra College Rd, Faridpur</p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-end gap-6 text-right whitespace-nowrap">
+                            {dueAmt > 0 ? (
                                 <>
-                                    <div className="flex flex-col items-end">
-                                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5 whitespace-nowrap">Paid</span>
-                                        <span className="text-sm font-numbers font-bold text-green-600 whitespace-nowrap">{CURRENCY_SYMBOL} {Number(order.Paid).toLocaleString()}</span>
+                                    <div>
+                                        <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-widest block">Paid</span>
+                                        <span className="text-sm font-numbers font-bold text-emerald-700">{CURRENCY_SYMBOL} {paidAmt.toLocaleString()}</span>
                                     </div>
-                                    <div className="flex flex-col items-end">
-                                        <span className="text-[10px] font-bold text-red-400 uppercase tracking-widest mb-0.5 whitespace-nowrap">Due</span>
-                                        <span className="text-base font-numbers  text-red-600 whitespace-nowrap">{CURRENCY_SYMBOL} {Number(order.Due).toLocaleString()}</span>
+                                    <div>
+                                        <span className="text-[9.5px] font-bold text-rose-500 uppercase tracking-widest block">Balance Due</span>
+                                        <span className="text-lg font-numbers font-extrabold text-rose-600">{CURRENCY_SYMBOL} {dueAmt.toLocaleString()}</span>
                                     </div>
                                 </>
                             ) : (
-                                <div className="flex flex-col items-end">
-                                    <span className="text-[10px] font-bold text-green-500 uppercase tracking-widest mb-0.5 whitespace-nowrap">Total Paid</span>
-                                    <span className="text-2xl font-numbers  text-gray-900 leading-none whitespace-nowrap">{CURRENCY_SYMBOL} {Number(parseFloat(String(order.Amount).replace(/[^0-9.-]+/g, "")) || 0).toLocaleString()}</span>
+                                <div>
+                                    <span className="text-[9.5px] font-bold text-emerald-600 uppercase tracking-widest block">Total Paid</span>
+                                    <span className="text-2xl font-numbers font-extrabold text-slate-900 leading-none">{CURRENCY_SYMBOL} {totalAmt.toLocaleString()}</span>
                                 </div>
                             )}
                         </div>
@@ -6328,156 +6349,423 @@
             });
 
             // --- Actions ---
-           // 🟢 Direct Print to New Tab with Professional A4 Design
+           // 🟢 Minimal & Premium Official A4 Payment Receipt (With Brand Logo + Corner Icon Watermark)
             const openReceipt = (record) => {
                 if (typeof window.playSound === 'function') window.playSound('click');
-                
+
+                const safeHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 const formattedDate = moment(parseCustomDate(record.Timestamp || record.date || new Date())).format('DD MMM YYYY, hh:mm A');
-                const isDue = Number(record.due) > 0;
-                const statusText = isDue ? 'DUE / PARTIAL' : 'PAID IN FULL';
-                const statusColor = isDue ? 'text-red-600' : 'text-green-600';
-                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent('https://faridpurit.com')}`;
+                const totalNum = Number(record.total || 0);
+                const paidNum = Number(record.paid || 0);
+                const dueNum = Math.max(0, Number(record.due || 0));
+                const isDue = dueNum > 0;
+                const statusText = isDue ? (paidNum > 0 ? 'PARTIAL • PAYMENT DUE' : 'PAYMENT DUE') : 'PAID IN FULL';
+                const statusColor = isDue ? '#b91c1c' : '#047857';
+                const statusBg = isDue ? '#fef2f2' : '#ecfdf5';
+                const statusBorder = isDue ? '#fecaca' : '#a7f3d0';
+                const instBadge = Number(record.installmentNo) > 0 ? `Installment #${record.installmentNo}` : '';
 
-                const htmlDoc = `
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <title>Invoice_${record.id}</title>
-                        <script src="https://cdn.tailwindcss.com"><\/script>
-                        <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
-                        <style>
-                            @page { size: A4; margin: 0mm; }
-                            body { 
-                                margin: 0; 
-                                font-family: 'Times New Roman', Times, serif; /* 🟢 Formal Times New Roman Font */
-                                background: #e5e7eb; 
-                                -webkit-print-color-adjust: exact; 
-                                print-color-adjust: exact; 
-                                display: flex;
-                                justify-content: center;
-                            }
+                const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
+                const LOGO_ICON = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp';
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent('https://faridpurit.com')}`;
 
-                            .a4-wrapper { 
-                                width: 210mm; 
-                                height: 297mm; 
-                                background: white; 
-                                padding: 50px 60px;
-                                box-sizing: border-box;
-                                position: relative;
-                                display: flex;
-                                flex-direction: column;
-                            }
-                            @media print {
-                                body { background: white; }
-                                .a4-wrapper { width: 100% !important; height: 100% !important; margin: 0; padding: 50px 60px; box-shadow: none; page-break-after: avoid; }
-                            }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="a4-wrapper">
-                            <!-- Background Watermark -->
-                            <div class="absolute inset-0 flex items-center justify-center opacity-[0.02] pointer-events-none z-0">
-                                <h1 class="text-8xl font-bold uppercase tracking-widest text-center transform -rotate-45">Faridpur IT</h1>
-                            </div>
+                const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Receipt_${safeHtml(record.id)} — Faridpur IT Institute</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 16px 40px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    background: #eef2f6;
+    color: #0f172a;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .toolbar {
+    width: 210mm;
+    max-width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 10px;
+  }
+  .toolbar-note { font-size: 12px; color: #475569; font-weight: 500; }
+  .btn-group { display: flex; gap: 8px; }
+  .btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+  .a4-sheet {
+    width: 210mm;
+    min-height: 297mm;
+    background: #ffffff;
+    padding: 46px 54px 44px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+  }
+  .top-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #0f172a 0%, #005fb8 70%, #dc2626 100%);
+  }
+  /* Corner Background Logo Icon Watermark (Image 02) */
+  .corner-watermark {
+    position: absolute;
+    right: -52px;
+    bottom: -42px;
+    width: 310px;
+    height: 310px;
+    opacity: 0.055;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+  }
+  .content-layer { position: relative; z-index: 2; display: flex; flex-direction: column; flex: 1; }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1.5px solid #e2e8f0;
+    margin-bottom: 30px;
+  }
+  .brand-logo {
+    height: 46px;
+    width: auto;
+    max-width: 240px;
+    object-fit: contain;
+    display: block;
+    margin-bottom: 10px;
+  }
+  .brand-meta {
+    font-size: 11.5px;
+    color: #475569;
+    line-height: 1.65;
+  }
+  .doc-block { text-align: right; }
+  .doc-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #64748b;
+    margin: 0 0 6px 0;
+  }
+  .doc-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 19px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+  .doc-date {
+    font-size: 11.5px;
+    color: #64748b;
+    margin: 5px 0 10px 0;
+  }
+  .status-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 11px;
+    border-radius: 4px;
+    color: ${statusColor};
+    background: ${statusBg};
+    border: 1px solid ${statusBorder};
+  }
+  .info-grid {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 34px;
+  }
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin: 0 0 6px 0;
+  }
+  .client-name {
+    font-size: 19px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 4px 0;
+    line-height: 1.25;
+  }
+  .client-sub { font-size: 13px; color: #334155; margin: 2px 0; }
+  .meta-right { text-align: right; }
+  .meta-row { font-size: 12.5px; color: #334155; margin-bottom: 5px; }
+  .meta-row strong { color: #0f172a; font-weight: 600; }
 
-                            <!-- Header Section -->
-                            <div class="flex justify-between items-start border-b border-gray-400 pb-6 mb-8 relative z-10 mt-4">
-                                <div class="max-w-[60%]">
-                                    <h1 class="text-4xl font-bold text-gray-900 tracking-tight uppercase">Faridpur IT</h1>
-                                    <p class="text-sm text-gray-500 mt-1 tracking-widest uppercase">Digital Agency & Academy</p>
-                                    <div class="text-xs text-gray-700 mt-4 space-y-1">
-                                        <p>📍 19/A, Sharmin Villa (4th Floor), Rajendra College Road, Faridpur Sadar</p>
-                                        <p>📞 +880 1642890942 ✉️ info@faridpurit.com 🌐 www.faridpurit.com</p>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <h2 class="text-3xl font-bold text-gray-300 uppercase tracking-widest mb-3">Invoice</h2>
-                                    <p class="text-xs text-gray-500 uppercase tracking-widest">Document No.</p>
-                                    <p class="text-lg font-numbers font-bold text-gray-900">${record.id}</p>
-                                    <p class="text-xs text-gray-500 mt-1 font-numbers">${formattedDate}</p>
-                                </div>
-                            </div>
+  table.bill-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 26px;
+  }
+  table.bill-table thead th {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #475569;
+    background: #f8fafc;
+    border-top: 1.5px solid #0f172a;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 12px 14px;
+    text-align: left;
+  }
+  table.bill-table thead th.right { text-align: right; width: 30%; }
+  table.bill-table tbody td {
+    padding: 20px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+  .item-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 5px 0;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .item-sub { font-size: 12px; color: #64748b; margin: 0; }
+  .item-amount {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: right;
+    white-space: nowrap;
+  }
 
-                            <!-- Client Information -->
-                            <div class="flex justify-between items-end mb-10 relative z-10">
-                                <div>
-                                    <p class="text-xs text-gray-500 uppercase tracking-widest mb-1">Billed To / Student:</p>
-                                    <h3 class="text-xl font-bold text-gray-900 leading-none">${record.name}</h3>
-                                    <p class="text-sm text-gray-700 font-numbers mt-1.5">${record.phone}</p>
-                                    ${record.email ? `<p class="text-sm text-gray-600 mt-0.5">${record.email}</p>` : ''}
-                                </div>
-                                <div class="text-right">
-                                    <p class="text-xs text-gray-500 uppercase tracking-widest mb-1">Status:</p>
-                                    <span class="text-lg font-bold uppercase tracking-widest ${statusColor}">${statusText}</span>
-                                </div>
-                            </div>
+  .summary-wrap {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+  .summary-box { width: 290px; }
+  .sum-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 4px;
+    font-size: 13px;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .sum-row.paid { color: #047857; font-weight: 600; }
+  .sum-row.total-due {
+    border-bottom: 2px solid #0f172a;
+    padding: 13px 4px;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: ${isDue ? '#b91c1c' : '#0f172a'};
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
 
-                            <!-- Billing Table -->
-                            <div class="relative z-10 flex-1">
-                                <table class="w-full text-left border-collapse">
-                                    <thead class="border-y border-gray-400 text-sm">
-                                        <tr>
-                                            <th class="py-3 px-2 font-bold uppercase tracking-widest text-gray-700">Description / Service Name</th>
-                                            <th class="py-3 px-2 font-bold uppercase tracking-widest text-right text-gray-700 w-1/3">Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="border-b border-gray-300">
-                                        <tr>
-                                            <td class="py-6 px-2 text-base text-gray-800 break-words">${record.service}</td>
-                                            <td class="py-6 px-2 text-lg font-numbers font-bold text-gray-900 text-right align-top">৳ ${Number(record.total).toLocaleString()}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+  .note-strip {
+    margin-top: 34px;
+    padding-top: 14px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 11.5px;
+    color: #64748b;
+    line-height: 1.65;
+  }
 
-                                <!-- Financial Summary (No Boxes, Formal Style) -->
-                                <div class="flex justify-end mt-6">
-                                    <div class="w-1/2 md:w-5/12">
-                                        <div class="flex justify-between py-2 text-sm text-gray-700 border-b border-gray-200">
-                                            <span>Subtotal:</span>
-                                            <span class="font-numbers">৳ ${Number(record.total).toLocaleString()}</span>
-                                        </div>
-                                        <div class="flex justify-between py-2 text-sm font-bold text-green-700 border-b border-gray-200">
-                                            <span>Total Paid:</span>
-                                            <span class="font-numbers text-base">৳ ${Number(record.paid).toLocaleString()}</span>
-                                        </div>
-                                        <div class="flex justify-between pt-3 pb-1 text-lg font-bold ${Number(record.due) > 0 ? 'text-red-600' : 'text-gray-900'}">
-                                            <span>Total Due:</span>
-                                            <span class="font-numbers text-xl">৳ ${Number(record.due).toLocaleString()}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+  .footer {
+    margin-top: auto;
+    padding-top: 24px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+  }
+  .qr-wrap { display: flex; align-items: center; gap: 14px; max-width: 65%; }
+  .qr-box {
+    padding: 4px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .qr-img { width: 66px; height: 66px; display: block; object-fit: contain; }
+  .qr-title { font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0 0 3px 0; }
+  .qr-desc { font-size: 10.5px; color: #64748b; margin: 0; line-height: 1.5; }
+  .sig-box { text-align: center; padding-bottom: 4px; min-width: 170px; }
+  .sig-line { border-bottom: 1px solid #334155; margin-bottom: 7px; height: 28px; }
+  .sig-label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #475569; margin: 0; }
 
-                            <!-- Footer CTA & Signature -->
-                            <div class="mt-auto pt-6 border-t relative z-10 flex justify-between items-end">
-                                <div class="flex items-center gap-4 max-w-[65%]">
-                                    <img src="${qrUrl}" alt="QR Code" class="w-[70px] h-[70px] object-contain block" crossorigin="anonymous" />
-                                    <div>
-                                        <p class="text-sm font-bold text-gray-900 mb-1">Thank you for your business!</p>
-                                        <p class="text-[11px] text-gray-600 leading-relaxed">Scan the QR code to visit our official website. Follow our Facebook page for the latest updates, courses, and premium digital services.</p>
-                                    </div>
-                                </div>
-                                <div class="text-center pb-2">
-                                    <div class="w-40 border-b border-gray-600 mb-2"></div>
-                                    <p class="text-[10px] text-gray-600 uppercase tracking-widest">Authorized Signature</p>
-                                </div>
-                            </div>
-                        </div>
-                        <script>
-                            // Automatically trigger print dialog once Tailwind is loaded
-                            setTimeout(() => {
-                                window.print();
-                            }, 1200);
-                        <\/script>
-                    </body>
-                    </html>
-                `;
+  @media print {
+    body { background: #ffffff; padding: 0; }
+    .toolbar { display: none !important; }
+    .a4-sheet {
+      width: 210mm !important;
+      height: 297mm !important;
+      min-height: 297mm !important;
+      margin: 0;
+      box-shadow: none;
+      page-break-after: avoid;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span class="toolbar-note">Official Payment Receipt — ${safeHtml(record.id)}</span>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
+      <button class="btn" onclick="window.close()">Close</button>
+    </div>
+  </div>
+
+  <div class="a4-sheet">
+    <div class="top-bar"></div>
+    <img src="${LOGO_ICON}" alt="" aria-hidden="true" class="corner-watermark" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <div class="content-layer">
+      <!-- Header -->
+      <div class="header">
+        <div>
+          <img src="${LOGO_FULL}" alt="Faridpur IT Institute" class="brand-logo" crossorigin="anonymous" referrerpolicy="no-referrer" />
+          <div class="brand-meta">
+            <div>19/A, Sharmin Villa (4th Floor), Rajendra College Road, Faridpur Sadar</div>
+            <div>Phone / WhatsApp: +8801642890942 &nbsp;|&nbsp; info@faridpurit.com &nbsp;|&nbsp; faridpurit.com</div>
+          </div>
+        </div>
+        <div class="doc-block">
+          <p class="doc-kicker">Payment Receipt</p>
+          <p class="doc-id">${safeHtml(record.id)}</p>
+          <p class="doc-date">${safeHtml(formattedDate)}</p>
+          <span class="status-tag">${statusText}</span>
+        </div>
+      </div>
+
+      <!-- Client & Transaction Info -->
+      <div class="info-grid">
+        <div>
+          <p class="section-label">Billed To</p>
+          <h3 class="client-name">${safeHtml(record.name)}</h3>
+          <p class="client-sub mono" style="font-weight:500;">${safeHtml(record.phone)}</p>
+          ${record.email ? `<p class="client-sub">${safeHtml(record.email)}</p>` : ''}
+        </div>
+        <div class="meta-right">
+          <p class="section-label">Transaction Details</p>
+          <div class="meta-row">Department: <strong>${safeHtml(record.type || 'Academy')}</strong></div>
+          <div class="meta-row">Payment Method: <strong>${safeHtml(record.method || 'Cash')}</strong></div>
+          ${instBadge ? `<div class="meta-row">Installment: <strong>${safeHtml(instBadge)}</strong></div>` : ''}
+        </div>
+      </div>
+
+      <!-- Line Item Table -->
+      <table class="bill-table">
+        <thead>
+          <tr>
+            <th>Description / Course &amp; Service</th>
+            <th class="right">Amount (BDT)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <p class="item-title">${safeHtml(record.service)}</p>
+              <p class="item-sub">Official enrollment / service billing managed by Faridpur IT Institute</p>
+            </td>
+            <td class="item-amount">৳ ${totalNum.toLocaleString()}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Financial Summary -->
+      <div class="summary-wrap">
+        <div class="summary-box">
+          <div class="sum-row">
+            <span>Subtotal</span>
+            <span class="mono">৳ ${totalNum.toLocaleString()}</span>
+          </div>
+          <div class="sum-row paid">
+            <span>Total Paid</span>
+            <span class="mono">৳ ${paidNum.toLocaleString()}</span>
+          </div>
+          <div class="sum-row total-due">
+            <span>${isDue ? 'Balance Due' : 'Total Due'}</span>
+            <span class="mono">৳ ${dueNum.toLocaleString()}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="note-strip">
+        <strong>Note:</strong> This is an officially generated payment receipt from <strong>Faridpur IT Institute</strong>. Please retain this document for your records. For any billing assistance or verification, contact our support desk at <strong>+8801642890942</strong>.
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <div class="qr-wrap">
+          <div class="qr-box">
+            <img src="${qrUrl}" alt="QR Code" class="qr-img" crossorigin="anonymous" />
+          </div>
+          <div>
+            <p class="qr-title">Thank you for choosing Faridpur IT Institute</p>
+            <p class="qr-desc">Scan this QR code to visit faridpurit.com for official courses, student portal access, and verified digital services.</p>
+          </div>
+        </div>
+        <div class="sig-box">
+          <div class="sig-line"></div>
+          <p class="sig-label">Authorized Signature</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('load', function() {
+      setTimeout(function() { window.print(); }, 500);
+    });
+  <\/script>
+</body>
+</html>`;
 
                 const printWindow = window.open('', '_blank');
+                if (!printWindow) {
+                    addToast("Popup blocked! Please allow popups to print receipt.", "error");
+                    return;
+                }
                 printWindow.document.open();
                 printWindow.document.write(htmlDoc);
                 printWindow.document.close();
-                addToast("Generating Document for Print...", 'success');
+                addToast("Generating official receipt...", 'success');
             };
 
             const handleCopy = (record) => {
@@ -13768,22 +14056,32 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
      // ==========================================
         // PROFESSIONAL ID CARD GENERATOR (PREMIUM CLASSIC)
         // ==========================================
-        const IDCardView = ({ auth, addToast, students = [] }) => {
+       const IDCardView = ({ auth, addToast, students = [] }) => {
             const [photo, setPhoto] = useState(null);
-            const [dob, setDob] = useState(''); 
-            
-            const myInfo = students.find(s => 
-                String(s.name).toLowerCase() === String(auth?.name || auth?.username).toLowerCase() || 
-                String(s.phone) === String(auth?.userId)
+            const [dob, setDob] = useState('');
+
+            const myInfo = students.find(s =>
+                String(s.name).toLowerCase() === String(auth?.name || auth?.username).toLowerCase() ||
+                String(s.phone).replace(/^'/, '') === String(auth?.userId || '').replace(/^'/, '')
             );
 
+            const detectedPhone = String(myInfo?.phone || auth?.phone || auth?.Phone || '').replace(/^'/, '').trim();
+            const [customPhone, setCustomPhone] = useState(detectedPhone);
+
+            useEffect(() => {
+                if (!customPhone && detectedPhone) {
+                    setCustomPhone(detectedPhone);
+                }
+            }, [detectedPhone]);
+
             const handlePhotoUpload = (e) => {
-                const file = e.target.files[0];
+                const file = e.target.files?.[0];
                 if (file) {
                     const url = URL.createObjectURL(file);
                     setPhoto(url);
                     addToast("Photo uploaded successfully!", "success");
                 }
+                e.target.value = '';
             };
 
             // 🟢 PDF Generation Engine
@@ -13791,8 +14089,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 if (typeof window.playSound === 'function') window.playSound('action');
                 const element = document.getElementById('idCardContainer');
                 if (!element) return;
-                
-                // Dynamically load jsPDF engine if not loaded
+
                 if (!window.jspdf) {
                     addToast("Loading PDF Engine...", 'info');
                     await new Promise((resolve) => {
@@ -13805,10 +14102,9 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                 try {
                     addToast("Generating high-quality PDF...", 'info');
-                    // Background color set to white to remove theme colors
                     const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
                     const imgData = canvas.toDataURL('image/png');
-                    
+
                     const { jsPDF } = window.jspdf;
                     const isLandscape = canvas.width > canvas.height;
                     const pdf = new jsPDF({
@@ -13816,10 +14112,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         unit: 'px',
                         format: [canvas.width / 3, canvas.height / 3]
                     });
-                    
+
                     pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 3, canvas.height / 3);
-                    pdf.save(`FaridpurIT_Student_ID_${auth?.userId || 'Card'}.pdf`);
-                    
+                    pdf.save(`FaridpurIT_ID_${studentId}.pdf`);
+
                     if (typeof window.playSound === 'function') window.playSound('success');
                     addToast("ID Card Downloaded as PDF!", 'success');
                 } catch (err) {
@@ -13828,230 +14124,329 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             };
 
             const studentName = myInfo?.name || auth?.name || auth?.username || 'John Doe';
-            const studentId = myInfo?.id || auth?.userId || 'FIT-2026-001';
-            
+            const roleRaw = String(auth?.role || 'Student').trim();
+            const roleLow = roleRaw.toLowerCase();
+
+            // 🆔 রোল-ভিত্তিক স্মার্ট আইডি কোড (Student -> STU-XXXX, Client -> CLT-XXXX, Admin -> ADM-XXXX)
+            const studentId = useMemo(() => {
+                if (myInfo?.id && String(myInfo.id).trim()) {
+                    return String(myInfo.id).trim().toUpperCase();
+                }
+                const rawUid = String(auth?.userId || '').replace(/^'/, '').trim();
+                if (/^(STU|ADM|MGR|TRN|TM|CL|CLT|FIT|AFF)-/i.test(rawUid)) {
+                    return rawUid.toUpperCase();
+                }
+                const prefixMap = {
+                    student: 'STU',
+                    admin: 'ADM',
+                    manager: 'MGR',
+                    trainer: 'TRN',
+                    team: 'TM',
+                    client: 'CLT',
+                    affiliator: 'AFF'
+                };
+                const prefix = prefixMap[roleLow] || 'FIT';
+                const digits = String(myInfo?.phone || rawUid).replace(/[^0-9]/g, '');
+                if (digits.length >= 4) return `${prefix}-${digits.slice(-4)}`;
+
+                let hash = 0;
+                const seed = `${roleLow}_${String(studentName || rawUid || 'user').toLowerCase()}`;
+                for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+                return `${prefix}-${1000 + (Math.abs(hash) % 9000)}`;
+            }, [myInfo?.id, myInfo?.phone, auth?.userId, roleLow, studentName]);
+
             const authCourse = auth?.course || '';
             const infoCourse = myInfo?.course || '';
-            const courseStr = authCourse.length > infoCourse.length ? authCourse : (infoCourse || 'Web Development');
+            const courseStr = authCourse.length > infoCourse.length
+                ? authCourse
+                : (infoCourse || (roleLow === 'student' ? 'Web Development' : roleRaw));
             const isMultiCourse = courseStr.includes(',');
-            
-            const phoneStr = String(myInfo?.phone || auth?.phone || auth?.Phone || '+880 1700 000000').replace(/^'/, '');
-            const emailStr = myInfo?.email || auth?.email || 'student@faridpurit.com';
+
+            const phoneStr = customPhone.trim() || 'Not Provided';
+            const emailStr = myInfo?.email || auth?.email || 'info@faridpurit.com';
             const dobStr = dob ? moment(dob).format('DD MMM YYYY') : 'Not Provided';
-            const qrData = 'https://www.faridpurit.com';
+            const qrData = 'https://faridpurit.com';
 
             return (
-                <div className="space-y-6 pb-10 flex flex-col items-center">
+                <div className="space-y-5 pb-12 w-full max-w-full overflow-x-hidden">
                     <style>{`
-                        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+                        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
                         .premium-id-wrapper * { font-family: 'Poppins', sans-serif !important; box-sizing: border-box; }
-                        
-                        .classic-id-card { width: 250px; height: 410px; background: #ffffff; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; position: relative; display: flex; flex-direction: column; flex-shrink: 0; }
-                        
-                        .classic-front-header { background: transparent; text-align: center; padding: 14px 16px 8px 16px; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; }
-                        .classic-header-logo { max-width: 195px; max-height: 44px; width: auto; height: auto; object-fit: contain; display: block; pointer-events: none; user-select: none; }
 
-                        .classic-bg-watermark { position: absolute; right: -34px; bottom: 56px; width: 175px; height: 175px; opacity: 0.08; object-fit: contain; pointer-events: none; user-select: none; z-index: 1; }
+                        .classic-id-card { width: 250px; height: 410px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; position: relative; display: flex; flex-direction: column; flex-shrink: 0; }
 
-                        .classic-profile-section { display: flex; flex-direction: column; align-items: center; margin-top: 4px; position: relative; z-index: 2; }
-                        .classic-profile-img-container { width: 94px; height: 112px; border-radius: 8px; background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 100%); padding: 0; border: 1.5px solid #1e4b8f; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 3px 8px rgba(15,23,42,0.10); }
+                        /* ক্লিপ/পাঞ্চ হোলের জন্য নিরাপদ টপ মার্জিন রেখে লোগো নিচে বসানো */
+                        .classic-front-header { background: transparent; text-align: center; padding: 28px 16px 8px 16px; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; }
+                        .classic-header-logo { max-width: 188px; max-height: 38px; width: auto; height: auto; object-fit: contain; display: block; pointer-events: none; user-select: none; }
+
+                        /* হালকা অপাসিটির ব্যাকগ্রাউন্ড ওয়াটারমার্ক (Image 02) */
+                        .classic-bg-watermark { position: absolute; right: -30px; bottom: 58px; width: 175px; height: 175px; opacity: 0.08; object-fit: contain; pointer-events: none; user-select: none; z-index: 1; }
+
+                        /* প্রোফাইল ও তথ্যের সেকশনটি হালকা নিচে নামানো (ভারসাম্যপূর্ণ স্পেসিং) */
+                        .classic-profile-section { display: flex; flex-direction: column; align-items: center; margin-top: 10px; position: relative; z-index: 2; }
+                        .classic-profile-img-container { width: 92px; height: 108px; border-radius: 8px; background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 100%); padding: 0; border: 1.5px solid rgba(30, 115, 190, 0.55); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08); }
                         .classic-profile-img { width: 100%; height: 100%; border-radius: 6px; object-fit: cover; display: block; background-color: #e2e8f0; }
 
-                        .classic-student-name { font-size: 15px; font-weight: 800; color: #111827; margin-top: 10px; text-align: center; line-height: 1.2; width: 90%; word-break: break-word; }
+                        .classic-student-name { font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 11px; text-align: center; line-height: 1.2; width: 90%; word-break: break-word; }
 
-                        .classic-student-info { padding: 10px 20px; flex-grow: 1; display: flex; flex-direction: column; justify-content: flex-start; position: relative; z-index: 2; }
-                        .classic-card-footer { position: relative; z-index: 2; }
-                        .classic-info-row { display: flex; margin-bottom: 5px; font-size: 10px; line-height: 1.4; }
-                        .classic-info-label { font-weight: 600; color: #4b5563; width: 60px; flex-shrink: 0; }
-                        .classic-info-colon { width: 10px; color: #4b5563; font-weight: 600; }
-                        .classic-info-value { color: #111827; font-weight: 600; word-break: break-word; }
-                        
-                        .classic-back-header { background: #1e73be; color: #ffffff; text-align: center; padding: 10px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
-                        .classic-back-content { padding: 15px 20px; flex-grow: 1; display: flex; flex-direction: column; font-size: 10px; color: #666666; }
-                        
+                        .classic-student-info { padding: 12px 18px 8px 18px; flex-grow: 1; display: flex; flex-direction: column; justify-content: flex-start; position: relative; z-index: 2; }
+                        .classic-info-row { display: flex; margin-bottom: 5px; font-size: 9.8px; line-height: 1.38; }
+                        .classic-info-label { font-weight: 600; color: #475569; width: 56px; flex-shrink: 0; }
+                        .classic-info-colon { width: 9px; color: #475569; font-weight: 600; }
+                        .classic-info-value { color: #0f172a; font-weight: 600; word-break: break-word; }
+
+                        /* হালকা অপাসিটির ব্লু + ইয়েলো গ্রেডিয়েন্ট ব্যাক হেডার */
+                        .classic-back-header { background: linear-gradient(135deg, rgba(30, 115, 190, 0.22) 0%, rgba(96, 165, 250, 0.16) 55%, rgba(250, 204, 21, 0.28) 100%); color: #0f294a; border-bottom: 1px solid rgba(30, 115, 190, 0.18); text-align: center; padding: 12px 10px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
+                        .classic-back-content { padding: 15px 20px; flex-grow: 1; display: flex; flex-direction: column; font-size: 10px; color: #64748b; position: relative; z-index: 2; }
+
                         .classic-terms-list { list-style: none; margin-bottom: 10px; padding: 0; }
                         .classic-terms-list li { position: relative; padding-left: 12px; margin-bottom: 6px; line-height: 1.4; }
                         .classic-terms-list li::before { content: "•"; color: #1e73be; position: absolute; left: 0; top: 0; font-size: 14px; }
-                        
-                        /* 🟢 Contact info pulled up */
+
                         .classic-contact-info { margin-top: 10px; margin-bottom: auto; }
                         .classic-contact-row { display: flex; margin-bottom: 4px; }
-                        .classic-contact-label { width: 50px; font-weight: 500; color: #333333; }
-                        
-                        /* 🟢 Signature pushed down */
-                        .classic-signature-section { text-align: center; margin-top: auto; padding-bottom: 5px; }
-                        .classic-signature-line { width: 80px; border-top: 1px solid #333333; margin: 0 auto 3px auto; }
-                        .classic-signature-text { font-size: 10px; font-weight: 600; color: #333333; }
-                        
-                        .classic-card-footer { background: linear-gradient(135deg, #1e73be, #0b3d91); padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; clip-path: polygon(0 15%, 100% 0, 100% 100%, 0% 100%); margin-top: auto; }
-                        .classic-footer-text { color: #ffffff; }
-                        .classic-footer-title { font-size: 12px; font-weight: 800; letter-spacing: 0.5px; margin: 0; line-height: 1.2; }
-                        .classic-footer-subtitle { font-size: 8px; font-weight: 400; opacity: 0.9; margin: 0; }
-                        .classic-qr-code { width: 40px; height: 40px; background: #ffffff; padding: 2px; border-radius: 2px; }
+                        .classic-contact-label { width: 48px; font-weight: 600; color: #334155; }
+
+                        .classic-signature-section { text-align: center; margin-top: auto; padding-bottom: 6px; }
+                        .classic-signature-line { width: 84px; border-top: 1px solid #334155; margin: 0 auto 3px auto; }
+                        .classic-signature-text { font-size: 10px; font-weight: 600; color: #334155; }
+
+                        /* হালকা অপাসিটির ব্লু + ইয়েলো গ্রেডিয়েন্ট ফুটার শেপ */
+                        .classic-card-footer { background: linear-gradient(135deg, rgba(30, 115, 190, 0.24) 0%, rgba(96, 165, 250, 0.18) 52%, rgba(250, 204, 21, 0.34) 100%); border-top: 1px solid rgba(30, 115, 190, 0.16); padding: 14px 15px 10px 15px; display: flex; justify-content: space-between; align-items: center; clip-path: polygon(0 16%, 100% 0, 100% 100%, 0% 100%); margin-top: auto; position: relative; z-index: 2; }
+                        .classic-footer-text { color: #0f294a; }
+                        .classic-footer-title { font-size: 12px; font-weight: 800; letter-spacing: 0.5px; margin: 0; line-height: 1.2; color: #0f294a; }
+                        .classic-footer-subtitle { font-size: 8.2px; font-weight: 600; color: #1e3a5f; opacity: 0.9; margin: 0; }
+                        .classic-qr-code { width: 40px; height: 40px; background: #ffffff; padding: 2px; border-radius: 3px; border: 1px solid rgba(15, 41, 74, 0.12); }
                     `}</style>
 
-                    <div className="w-full flex flex-col md:flex-row justify-between items-center gap-4">
-                        <div>
-                            <h2 className="text-xl md:text-2xl font-semibold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
-                                <Icon name="badge-check" className="w-5 h-5 text-[#1e73be]" /> Professional ID Card
+                    {/* Compact Responsive Section Header */}
+                    <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
+                                <Icon name="badge-check" className="w-5 h-5 text-[#005fb8] shrink-0" />
+                                <span className="truncate">Official ID Card</span>
                             </h2>
-                            <p className="text-sm text-gray-500 mt-1">Generate and download your official PDF ID Card.</p>
+                            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                                Customize your photo, phone number &amp; date of birth, then download a print-ready PDF.
+                            </p>
                         </div>
+                        <button
+                            type="button"
+                            onClick={handleDownload}
+                            className="hidden sm:inline-flex h-10 px-5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs sm:text-sm font-bold items-center gap-2 shadow-sm shrink-0 whitespace-nowrap win-button"
+                        >
+                            <Icon name="download" className="w-4 h-4 shrink-0" />
+                            <span>Download PDF</span>
+                        </button>
                     </div>
 
-                    <div className="p-4 md:p-8 bg-[#f0f4f8] dark:bg-[#1a1a1a] rounded-2xl w-full flex justify-center overflow-x-auto hide-scrollbar border border-gray-200 dark:border-white/5">
-                        <div id="idCardContainer" className="premium-id-wrapper flex flex-col md:flex-row gap-[30px] bg-white p-[30px] rounded-[10px] w-max mx-auto shadow-sm">
-                            
-                            {/* --- FRONT SIDE --- */}
-                            <div className="classic-id-card shadow-md">
-                                {/* Background Low-Opacity Brand Icon Watermark (Image 02) */}
-                                <img
-                                    src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
-                                    alt=""
-                                    aria-hidden="true"
-                                    className="classic-bg-watermark"
-                                    crossOrigin="anonymous"
-                                    referrerPolicy="no-referrer"
-                                />
+                    {/* Responsive 2-Column Workspace (Left: Live Preview | Right: Customization Controls) */}
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
 
-                                {/* Clean Top Logo Only (Image 01 — No Blue Shape, No Extra Text) */}
-                                <div className="classic-front-header">
+                        {/* Live Front & Back ID Card Preview Stage */}
+                        <div className="xl:col-span-8 glass-panel p-4 sm:p-6 rounded-2xl border border-gray-200/70 dark:border-white/10 flex justify-center overflow-x-auto hide-scrollbar bg-[#f4f7fb] dark:bg-[#141417]">
+                            <div id="idCardContainer" className="premium-id-wrapper flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-[28px] bg-white p-5 sm:p-[28px] rounded-[12px] w-max mx-auto shadow-sm">
+
+                                {/* --- FRONT SIDE --- */}
+                                <div className="classic-id-card shadow-md">
+                                    {/* Background Low-Opacity Brand Icon Watermark (Image 02) */}
                                     <img
-                                        src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png"
-                                        alt="Faridpur IT Institute Logo"
-                                        className="classic-header-logo"
+                                        src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
+                                        alt=""
+                                        aria-hidden="true"
+                                        className="classic-bg-watermark"
                                         crossOrigin="anonymous"
                                         referrerPolicy="no-referrer"
                                     />
-                                </div>
 
-                                <div className="classic-profile-section">
-                                    <div className="classic-profile-img-container">
+                                    {/* Clean Top Logo Positioned Safely Below Clip Punch Zone (Image 01) */}
+                                    <div className="classic-front-header">
                                         <img
-                                            src={photo || `https://api.dicebear.com/9.x/micah/png?seed=${encodeURIComponent(studentName)}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0&size=256`}
-                                            alt={studentName}
-                                            className="classic-profile-img"
+                                            src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png"
+                                            alt="Faridpur IT Institute Logo"
+                                            className="classic-header-logo"
                                             crossOrigin="anonymous"
-                                            onError={(e) => {
-                                                e.target.onerror = null;
-                                                e.target.src = `https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(studentName)}&backgroundColor=e2e8f0`;
-                                            }}
+                                            referrerPolicy="no-referrer"
                                         />
                                     </div>
-                                    <div className="classic-student-name">{studentName}</div>
-                                </div>
 
-                                <div className="classic-student-info">
-                                    <div className="classic-info-row">
-                                        <div className="classic-info-label">ID No</div>
-                                        <div className="classic-info-colon">:</div>
-                                        <div className="classic-info-value">{studentId}</div>
-                                    </div>
-                                    <div className="classic-info-row">
-                                        <div className="classic-info-label">{isMultiCourse ? 'Courses' : 'Course'}</div>
-                                        <div className="classic-info-colon">:</div>
-                                        <div className="classic-info-value" style={{ fontSize: isMultiCourse ? '8.5px' : '10px', lineHeight: '1.2' }}>{courseStr}</div>
-                                    </div>
-                                    <div className="classic-info-row">
-                                        <div className="classic-info-label">Phone</div>
-                                        <div className="classic-info-colon">:</div>
-                                        <div className="classic-info-value">{phoneStr}</div>
-                                    </div>
-                                    <div className="classic-info-row">
-                                        <div className="classic-info-label">Email</div>
-                                        <div className="classic-info-colon">:</div>
-                                        <div className="classic-info-value" style={{ fontSize: '8.5px', wordBreak: 'break-all' }}>{emailStr}</div>
-                                    </div>
-                                    <div className="classic-info-row">
-                                        <div className="classic-info-label">D.O.B</div>
-                                        <div className="classic-info-colon">:</div>
-                                        <div className="classic-info-value">{dobStr}</div>
-                                    </div>
-                                </div>
-
-                                <div className="classic-card-footer">
-                                    <div className="classic-footer-text">
-                                        <div className="classic-footer-title">FARIDPUR IT</div>
-                                        <div className="classic-footer-subtitle">www.faridpurit.com</div>
-                                    </div>
-                                    <img src={`https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=${encodeURIComponent(qrData)}`} alt="QR Code" className="classic-qr-code" crossOrigin="anonymous" />
-                                </div>
-                            </div>
-
-                            {/* --- BACK SIDE --- */}
-                            <div className="classic-id-card shadow-md">
-                                <div className="classic-back-header">Terms and Conditions</div>
-                                <div className="classic-back-content">
-                                    <ul className="classic-terms-list">
-                                        <li>This card is the property of Faridpur IT and must be returned upon request.</li>
-                                        <li>If found, please return to the address mentioned below.</li>
-                                        <li>Cardholder is responsible for the safe custody of this card.</li>
-                                        <li>Valid for the duration of the enrolled course only.</li>
-                                    </ul>
-
-                                    <div className="classic-contact-info">
-                                        <div className="classic-contact-row">
-                                            <div className="classic-contact-label">Phone</div>
-                                            <div className="classic-info-colon">:</div>
-                                            <div className="classic-info-value">+880 1721864124</div>
+                                    <div className="classic-profile-section">
+                                        <div className="classic-profile-img-container">
+                                            <img
+                                                src={photo || `https://api.dicebear.com/9.x/micah/png?seed=${encodeURIComponent(studentName)}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0&size=256`}
+                                                alt={studentName}
+                                                className="classic-profile-img"
+                                                crossOrigin="anonymous"
+                                                onError={(e) => {
+                                                    e.target.onerror = null;
+                                                    e.target.src = `https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(studentName)}&backgroundColor=e2e8f0`;
+                                                }}
+                                            />
                                         </div>
-                                        <div className="classic-contact-row">
-                                            <div className="classic-contact-label">Email</div>
+                                        <div className="classic-student-name">{studentName}</div>
+                                    </div>
+
+                                    <div className="classic-student-info">
+                                        <div className="classic-info-row">
+                                            <div className="classic-info-label">ID No</div>
                                             <div className="classic-info-colon">:</div>
-                                            <div className="classic-info-value">support@faridpurit.com</div>
+                                            <div className="classic-info-value">{studentId}</div>
                                         </div>
-                                        <div className="classic-contact-row">
-                                            <div className="classic-contact-label">Web</div>
+                                        <div className="classic-info-row">
+                                            <div className="classic-info-label">{roleLow === 'student' ? (isMultiCourse ? 'Courses' : 'Course') : 'Role'}</div>
                                             <div className="classic-info-colon">:</div>
-                                            <div className="classic-info-value">www.faridpurit.com</div>
+                                            <div className="classic-info-value" style={{ fontSize: isMultiCourse ? '8.5px' : '9.8px', lineHeight: '1.25' }}>{courseStr}</div>
+                                        </div>
+                                        <div className="classic-info-row">
+                                            <div className="classic-info-label">Phone</div>
+                                            <div className="classic-info-colon">:</div>
+                                            <div className="classic-info-value">{phoneStr}</div>
+                                        </div>
+                                        <div className="classic-info-row">
+                                            <div className="classic-info-label">Email</div>
+                                            <div className="classic-info-colon">:</div>
+                                            <div className="classic-info-value" style={{ fontSize: '8.5px', wordBreak: 'break-all' }}>{emailStr}</div>
+                                        </div>
+                                        <div className="classic-info-row">
+                                            <div className="classic-info-label">D.O.B</div>
+                                            <div className="classic-info-colon">:</div>
+                                            <div className="classic-info-value">{dobStr}</div>
                                         </div>
                                     </div>
 
-                                    <div className="classic-signature-section">
-                                        <div className="classic-signature-line"></div>
-                                        <div className="classic-signature-text">Authority Signature</div>
+                                    <div className="classic-card-footer">
+                                        <div className="classic-footer-text">
+                                            <div className="classic-footer-title">FARIDPUR IT</div>
+                                            <div className="classic-footer-subtitle">www.faridpurit.com</div>
+                                        </div>
+                                        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=${encodeURIComponent(qrData)}`} alt="QR Code" className="classic-qr-code" crossOrigin="anonymous" />
                                     </div>
                                 </div>
 
-                                <div className="classic-card-footer">
-                                    <div className="classic-footer-text">
-                                        <div className="classic-footer-title">FARIDPUR IT</div>
-                                        <div className="classic-footer-subtitle">www.faridpurit.com</div>
+                                {/* --- BACK SIDE --- */}
+                                <div className="classic-id-card shadow-md">
+                                    <div className="classic-back-header">Terms and Conditions</div>
+                                    <div className="classic-back-content">
+                                        <ul className="classic-terms-list">
+                                            <li>This card is the property of Faridpur IT and must be returned upon request.</li>
+                                            <li>If found, please return to the address mentioned below.</li>
+                                            <li>Cardholder is responsible for the safe custody of this card.</li>
+                                            <li>Valid for the duration of the enrolled course only.</li>
+                                        </ul>
+
+                                        <div className="classic-contact-info">
+                                            <div className="classic-contact-row">
+                                                <div className="classic-contact-label">Phone</div>
+                                                <div className="classic-info-colon">:</div>
+                                                <div className="classic-info-value">+8801642890942</div>
+                                            </div>
+                                            <div className="classic-contact-row">
+                                                <div className="classic-contact-label">Email</div>
+                                                <div className="classic-info-colon">:</div>
+                                                <div className="classic-info-value">support@faridpurit.com</div>
+                                            </div>
+                                            <div className="classic-contact-row">
+                                                <div className="classic-contact-label">Web</div>
+                                                <div className="classic-info-colon">:</div>
+                                                <div className="classic-info-value">www.faridpurit.com</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="classic-signature-section">
+                                            <div className="classic-signature-line"></div>
+                                            <div className="classic-signature-text">Authority Signature</div>
+                                        </div>
                                     </div>
-                                    <img src={`https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=${encodeURIComponent(qrData)}`} alt="QR Code" className="classic-qr-code" crossOrigin="anonymous" />
+
+                                    <div className="classic-card-footer">
+                                        <div className="classic-footer-text">
+                                            <div className="classic-footer-title">FARIDPUR IT</div>
+                                            <div className="classic-footer-subtitle">www.faridpurit.com</div>
+                                        </div>
+                                        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=${encodeURIComponent(qrData)}`} alt="QR Code" className="classic-qr-code" crossOrigin="anonymous" />
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        {/* Right Customization Panel */}
+                        <div className="xl:col-span-4 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-4">
+                            <div className="flex items-center justify-between pb-2.5 border-b border-gray-100 dark:border-white/10">
+                                <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                    <Icon name="sliders" className="w-4 h-4 text-[#005fb8]" />
+                                    <span>Customize ID Card</span>
+                                </h3>
+                                <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-mono-code font-bold">
+                                    {studentId}
+                                </span>
+                            </div>
+
+                            {/* 1. Photo Upload & Reset */}
+                            <div className="space-y-1.5">
+                                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">Profile Photo</label>
+                                <div className="flex items-center gap-2">
+                                    <label className="flex-1 h-10 px-4 rounded-xl bg-blue-500/10 hover:bg-[#005fb8] text-[#005fb8] hover:text-white dark:text-[#60cdff] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors border border-blue-200/60 dark:border-blue-500/25 win-button">
+                                        <Icon name="camera" className="w-4 h-4 shrink-0" />
+                                        <span>{photo ? 'Change Photo' : 'Upload Photo'}</span>
+                                        <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                                    </label>
+                                    {photo && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (typeof window.playSound === 'function') window.playSound('click');
+                                                setPhoto(null);
+                                                addToast('Default profile restored.', 'info');
+                                            }}
+                                            className="h-10 px-3.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:text-rose-500 text-xs font-bold border border-gray-200 dark:border-white/10 transition-colors win-button shrink-0"
+                                        >
+                                            Reset
+                                        </button>
+                                    )}
                                 </div>
                             </div>
-                            
-                        </div>
-                    </div>
 
-                    <div className="flex flex-col gap-3 mt-4 w-full md:w-auto max-w-sm mx-auto md:mx-0">
-                        <div>
-                            <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1">Date of Birth</label>
-                            <input type="date" value={dob} onChange={e => setDob(e.target.value)} className="w-full input-style px-3 py-2 text-sm font-semibold dark:[color-scheme:dark]" />
-                        </div>
-                        
-                        <div className="flex items-center gap-2 w-full">
-                            <div className="relative flex-1">
-                                <input type="file" accept="image/*" onChange={handlePhotoUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                                <button type="button" className="bg-blue-100 text-[#1e73be] w-full px-6 py-3 rounded-md font-bold shadow-sm flex items-center justify-center gap-2 text-sm transition-colors win-button relative z-0">
-                                    <Icon name="camera" className="w-4 h-4" /> {photo ? 'Change Photo' : 'Upload Photo'}
-                                </button>
+                            {/* 2. Editable Phone Number */}
+                            <div className="space-y-1.5">
+                                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">Phone Number</label>
+                                <input
+                                    type="tel"
+                                    value={customPhone}
+                                    onChange={e => setCustomPhone(e.target.value)}
+                                    placeholder="+880 17XXXXXXXX"
+                                    className="w-full input-style px-3 py-2.5 text-sm font-mono-code font-semibold"
+                                />
                             </div>
-                            {photo && (
-                                <button
-                                    type="button"
-                                    onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setPhoto(null); addToast('Default profile restored.', 'info'); }}
-                                    className="px-3.5 py-3 bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:text-red-500 rounded-md font-bold text-xs border border-gray-200 dark:border-white/10 transition-colors win-button shrink-0"
-                                    title="Use Default Profile"
-                                >
-                                    Reset
-                                </button>
-                            )}
+
+                            {/* 3. Editable Date of Birth */}
+                            <div className="space-y-1.5">
+                                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">Date of Birth</label>
+                                <input
+                                    type="date"
+                                    value={dob}
+                                    onChange={e => setDob(e.target.value)}
+                                    className="w-full input-style px-3 py-2.5 text-sm font-semibold dark:[color-scheme:dark]"
+                                />
+                            </div>
+
+                            {/* Print-Safe Info Note */}
+                            <div className="p-3 rounded-xl bg-amber-500/[0.08] border border-amber-300/50 dark:border-amber-500/25 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed flex items-start gap-2">
+                                <Icon name="info" className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                <span>উপরে ফিতা/ক্লিপ পাঞ্চ করার জন্য নিরাপদ ফাঁকা জায়গা রাখা হয়েছে যাতে লোগোটি নষ্ট না হয়।</span>
+                            </div>
+
+                            {/* Download PDF Button */}
+                            <button
+                                type="button"
+                                onClick={handleDownload}
+                                className="w-full py-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white font-bold shadow-sm flex items-center justify-center gap-2 transition-colors win-button text-sm"
+                            >
+                                <Icon name="file-text" className="w-4 h-4 shrink-0" />
+                                <span>Download Official PDF</span>
+                            </button>
                         </div>
-                        <button onClick={handleDownload} className="bg-[#1e73be] hover:bg-[#0b3d91] text-white w-full px-8 py-3.5 rounded-md font-medium shadow-sm flex items-center justify-center gap-2 transition-colors win-button text-sm">
-                            <Icon name="file-text" className="w-5 h-5" /> Download as PDF
-                        </button>
+
                     </div>
                 </div>
             );
