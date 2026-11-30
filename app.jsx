@@ -24278,13 +24278,12 @@ const SmartPhoneAction = ({ phone }) => {
                         loadImgSafe(LOGO_ICON)
                     ]);
 
-                    const W = 720;
-                    const frameM = 18;
-                    const pad = 38;
+                    const W = 740;
+                    const pad = 42;
                     const innerW = W - pad * 2;
-                    const labelW = 165;
+                    const labelW = 155;
                     const valW = innerW - labelW;
-                    const fontMain = "'Inter', 'Hind Siliguri', 'Segoe UI', Arial, sans-serif";
+                    const fontMain = "'Poppins', 'Inter', 'Hind Siliguri', 'Segoe UI', Arial, sans-serif";
 
                     const mCanvas = document.createElement('canvas');
                     const mCtx = mCanvas.getContext('2d');
@@ -24308,30 +24307,30 @@ const SmartPhoneAction = ({ phone }) => {
                     };
 
                     const infoRows = [
-                        { label: 'Student Name', value: s.studentName || 'Student', bold: true },
-                        { label: 'Student ID', value: s.studentId || 'Student', bold: false },
-                        { label: 'Course', value: s.course || 'IT Course', bold: false },
-                        { label: 'Module', value: `Module ${s.moduleSerial || 1}: ${s.moduleTitle || ''}`, bold: true }
+                        { label: 'STUDENT NAME', value: s.studentName || 'Student', bold: true, color: '#09203f', size: 15 },
+                        { label: 'STUDENT ID', value: s.studentId || 'Student', bold: true, color: '#005fb8', size: 13.5 },
+                        { label: 'COURSE', value: s.course || 'IT Course', bold: true, color: '#4f46e5', size: 13.5 },
+                        { label: 'MODULE', value: `Module ${s.moduleSerial || 1}: ${s.moduleTitle || ''}`, bold: true, color: '#0f172a', size: 13.5 }
                     ];
 
                     const measuredInfo = infoRows.map(r => {
-                        mCtx.font = `${r.bold ? '700' : '500'} 13.5px ${fontMain}`;
-                        const lines = wrapLines(mCtx, r.value, valW - 24);
-                        return { ...r, lines, h: Math.max(38, lines.length * 19 + 18) };
+                        mCtx.font = `${r.bold ? '700' : '500'} ${r.size}px ${fontMain}`;
+                        const lines = wrapLines(mCtx, r.value, valW - 14);
+                        return { ...r, lines, h: Math.max(36, lines.length * 20 + 16) };
                     });
                     const infoH = measuredInfo.reduce((acc, r) => acc + r.h, 0);
 
                     let weakRow = null;
                     if (Array.isArray(s.weakTopics) && s.weakTopics.length > 0) {
-                        mCtx.font = `500 13px ${fontMain}`;
-                        const wLines = wrapLines(mCtx, s.weakTopics.join(', '), valW - 24);
-                        weakRow = { label: 'Topics to Revise', lines: wLines, h: Math.max(38, wLines.length * 19 + 18) };
+                        mCtx.font = `600 13px ${fontMain}`;
+                        const wLines = wrapLines(mCtx, s.weakTopics.join(', '), valW - 18);
+                        weakRow = { label: 'TOPICS TO REVISE', lines: wLines, h: Math.max(38, wLines.length * 19 + 18) };
                     }
 
+                    const headerH = 74;
                     const metricsH = 82;
-                    const headerH = 60;
                     const footerH = 38;
-                    const totalH = pad + headerH + 20 + infoH + 18 + metricsH + (weakRow ? (18 + weakRow.h) : 0) + 22 + footerH + pad;
+                    const totalH = pad + headerH + 18 + infoH + 22 + metricsH + (weakRow ? (18 + weakRow.h) : 0) + 24 + footerH + pad - 8;
 
                     const dpr = 3;
                     const canvas = document.createElement('canvas');
@@ -24340,145 +24339,197 @@ const SmartPhoneAction = ({ phone }) => {
                     const ctx = canvas.getContext('2d');
                     ctx.scale(dpr, dpr);
 
-                    // সাদা ব্যাকগ্রাউন্ড ও ফিক্সড বর্ডার ফ্রেম
+                    // পিওর হোয়াইট ব্যাকগ্রাউন্ড ও মিনিমাল শ্যাডোলেস ফ্রেম
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(0, 0, W, totalH);
-                    ctx.strokeStyle = '#111827';
-                    ctx.lineWidth = 1.5;
-                    ctx.strokeRect(frameM, frameM, W - frameM * 2, totalH - frameM * 2);
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1.25;
+                    ctx.strokeRect(1, 1, W - 2, totalH - 2);
 
-                    // ব্যাকগ্রাউন্ডে হালকা ওয়াটারমার্ক লোগো আইকন (Image 02)
+                    // ওপরের চিকন অফিশিয়াল ব্র্যান্ড অ্যাকসেন্ট লাইন (লাল → নীল → নেভি)
+                    const topGrad = ctx.createLinearGradient(0, 0, W, 0);
+                    topGrad.addColorStop(0, '#dc2626');
+                    topGrad.addColorStop(0.55, '#005fb8');
+                    topGrad.addColorStop(1, '#09203f');
+                    ctx.fillStyle = topGrad;
+                    ctx.fillRect(0, 0, W, 4);
+
+                    // ডান-নিচের কোণায় হালকা ওয়াটারমার্ক লোগো আইকন (Image 02)
                     if (logoIconImg && logoIconImg.naturalWidth > 0) {
                         ctx.save();
-                        ctx.globalAlpha = 0.06;
-                        const wmSize = 230;
-                        ctx.drawImage(logoIconImg, W - pad - wmSize + 24, totalH - pad - wmSize - 10, wmSize, wmSize);
+                        ctx.globalAlpha = 0.055;
+                        const wmSize = 235;
+                        ctx.drawImage(logoIconImg, W - pad - wmSize + 28, totalH - pad - wmSize + 4, wmSize, wmSize);
                         ctx.restore();
                     }
 
-                    let y = pad;
+                    let y = pad - 4;
 
-                    // হেডার: বামে অফিশিয়াল ফুল লোগো (Image 01) + ডানে Slip ID ও তারিখ
+                    // হেডার: বাম-অ্যালাইনড বড় অফিশিয়াল লোগো (Image 01) + ডানে কালারফুল Slip ID ও তারিখ
                     ctx.textBaseline = 'top';
                     ctx.textAlign = 'left';
                     if (logoFullImg && logoFullImg.naturalWidth > 0) {
-                        const targetH = 34;
+                        const targetH = 48;
                         const aspect = logoFullImg.naturalWidth / logoFullImg.naturalHeight;
-                        const drawW = Math.min(205, targetH * aspect);
+                        const drawW = Math.min(275, targetH * aspect);
                         const drawH = drawW / aspect;
-                        ctx.drawImage(logoFullImg, pad, y - 2, drawW, drawH);
-                        ctx.fillStyle = '#475569';
-                        ctx.font = `700 10px ${fontMain}`;
-                        ctx.fillText('OFFICIAL SKILL ASSESSMENT RESULT SLIP', pad, y + drawH + 5);
+                        // বামের স্বচ্ছ প্যাডিং কাটতে সামান্য লেফট অ্যালাইন (-8px)
+                        ctx.drawImage(logoFullImg, pad - 8, y - 4, drawW, drawH);
+                        ctx.fillStyle = '#005fb8';
+                        ctx.font = `700 10.5px ${fontMain}`;
+                        ctx.fillText('OFFICIAL SKILL ASSESSMENT RESULT SLIP', pad, y + drawH + 3);
                     } else {
-                        ctx.fillStyle = '#0f172a';
-                        ctx.font = `800 19px ${fontMain}`;
+                        ctx.fillStyle = '#09203f';
+                        ctx.font = `800 22px ${fontMain}`;
                         ctx.fillText('FARIDPUR IT INSTITUTE', pad, y);
-                        ctx.fillStyle = '#64748b';
-                        ctx.font = `600 10.5px ${fontMain}`;
-                        ctx.fillText('OFFICIAL SKILL ASSESSMENT RESULT SLIP', pad, y + 25);
+                        ctx.fillStyle = '#005fb8';
+                        ctx.font = `700 10.5px ${fontMain}`;
+                        ctx.fillText('OFFICIAL SKILL ASSESSMENT RESULT SLIP', pad, y + 30);
                     }
 
                     ctx.textAlign = 'right';
-                    ctx.fillStyle = '#0f172a';
-                    ctx.font = `700 11.5px monospace`;
-                    ctx.fillText(`Slip ID: ${s.examId || 'N/A'}`, W - pad, y + 4);
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `700 9.5px ${fontMain}`;
+                    ctx.fillText('RESULT SLIP ID', W - pad, y + 4);
+                    ctx.fillStyle = '#005fb8';
+                    ctx.font = `700 13px monospace`;
+                    ctx.fillText(s.examId || 'N/A', W - pad, y + 19);
                     ctx.fillStyle = '#64748b';
                     ctx.font = `500 11px ${fontMain}`;
-                    ctx.fillText(moment(s.completedAt || new Date()).format('DD MMM YYYY, hh:mm A'), W - pad, y + 24);
+                    ctx.fillText(moment(s.completedAt || new Date()).format('DD MMM YYYY, hh:mm A'), W - pad, y + 40);
 
                     y += headerH;
-                    ctx.strokeStyle = '#0f172a';
-                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.lineWidth = 1;
                     ctx.beginPath();
                     ctx.moveTo(pad, y);
                     ctx.lineTo(W - pad, y);
                     ctx.stroke();
 
-                    // স্টুডেন্ট ও মডিউল ডিটেইলস টেবিল
-                    y += 20;
-                    ctx.lineWidth = 1;
-                    const drawTwoColRow = (row) => {
-                        ctx.fillStyle = 'rgba(248, 250, 252, 0.84)';
-                        ctx.fillRect(pad, y, labelW, row.h);
-                        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-                        ctx.fillRect(pad + labelW, y, valW, row.h);
-                        ctx.strokeStyle = '#cbd5e1';
-                        ctx.strokeRect(pad, y, labelW, row.h);
-                        ctx.strokeRect(pad + labelW, y, valW, row.h);
-
+                    // মিনিমাল শ্যাডোলেস স্টুডেন্ট ইনফো লিস্ট (কোনো ভারী বক্স নেই — শুধু চিকন হরাইজন্টাল লাইন)
+                    y += 14;
+                    measuredInfo.forEach((row, idx) => {
                         ctx.textAlign = 'left';
                         ctx.textBaseline = 'middle';
-                        ctx.fillStyle = '#334155';
-                        ctx.font = `700 12.5px ${fontMain}`;
-                        ctx.fillText(row.label, pad + 12, y + row.h / 2);
+                        ctx.fillStyle = '#64748b';
+                        ctx.font = `700 10.5px ${fontMain}`;
+                        ctx.fillText(row.label, pad + 2, y + row.h / 2);
 
-                        ctx.fillStyle = '#0f172a';
-                        ctx.font = `${row.bold ? '700' : '500'} 13.5px ${fontMain}`;
-                        const blockH = row.lines.length * 19;
-                        const firstY = y + (row.h - blockH) / 2 + 9.5;
-                        row.lines.forEach((ln, idx) => ctx.fillText(ln, pad + labelW + 12, firstY + idx * 19));
+                        ctx.fillStyle = row.color;
+                        ctx.font = `${row.bold ? '700' : '500'} ${row.size}px ${fontMain}`;
+                        const blockH = row.lines.length * 20;
+                        const firstY = y + (row.h - blockH) / 2 + 10;
+                        row.lines.forEach((ln, li) => ctx.fillText(ln, pad + labelW, firstY + li * 20));
+
                         y += row.h;
-                    };
+                        if (idx < measuredInfo.length - 1) {
+                            ctx.strokeStyle = '#f1f5f9';
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.moveTo(pad, y);
+                            ctx.lineTo(W - pad, y);
+                            ctx.stroke();
+                        }
+                    });
 
-                    measuredInfo.forEach(drawTwoColRow);
-
-                    // ৫-কলাম রেজাল্ট বক্স
-                    y += 18;
+                    // মিনিমাল, ফ্ল্যাট ও কালারফুল ৫-কলাম রেজাল্ট স্ট্রিপ (জিরো শ্যাডো)
+                    y += 22;
                     const cols = [
-                        { title: 'SCORE', val: `${s.scorePct ?? 0}%`, color: '#0f172a' },
-                        { title: 'CORRECT', val: `${s.correct ?? 0}/${s.total ?? 10}`, color: '#0f172a' },
-                        { title: 'GRADE', val: String(s.grade || 'B'), color: '#005fb8' },
-                        { title: 'STATUS', val: s.passed ? 'PASSED' : 'RETRY', color: s.passed ? '#059669' : '#e11d48' },
-                        { title: 'OVERALL SKILL', val: `${s.newSkillProgress ?? 0}%`, color: '#0f172a' }
+                        { title: 'SCORE', val: `${s.scorePct ?? 0}%`, color: '#005fb8', bg: 'rgba(240, 247, 255, 0.88)', lbl: '#0369a1' },
+                        { title: 'CORRECT', val: `${s.correct ?? 0}/${s.total ?? 10}`, color: '#4f46e5', bg: 'rgba(238, 242, 255, 0.88)', lbl: '#4338ca' },
+                        { title: 'GRADE', val: String(s.grade || 'B'), color: '#7c3aed', bg: 'rgba(245, 243, 255, 0.88)', lbl: '#6d28d9' },
+                        {
+                            title: 'STATUS',
+                            val: s.passed ? 'PASSED' : 'RETRY',
+                            color: s.passed ? '#059669' : '#dc2626',
+                            bg: s.passed ? 'rgba(236, 253, 245, 0.90)' : 'rgba(254, 242, 242, 0.90)',
+                            lbl: s.passed ? '#047857' : '#b91c1c'
+                        },
+                        { title: 'OVERALL SKILL', val: `${s.newSkillProgress ?? 0}%`, color: '#0f766e', bg: 'rgba(240, 253, 250, 0.90)', lbl: '#0d9488' }
                     ];
                     const colW = innerW / 5;
-                    const hTop = 32;
-                    const hBot = 50;
 
                     cols.forEach((c, idx) => {
                         const x = pad + idx * colW;
-                        ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
-                        ctx.fillRect(x, y, colW, hTop);
-                        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-                        ctx.fillRect(x, y + hTop, colW, hBot);
-                        ctx.strokeStyle = '#cbd5e1';
-                        ctx.strokeRect(x, y, colW, hTop);
-                        ctx.strokeRect(x, y + hTop, colW, hBot);
+                        ctx.fillStyle = c.bg;
+                        ctx.fillRect(x, y, colW, metricsH);
+
+                        if (idx > 0) {
+                            ctx.strokeStyle = '#e2e8f0';
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.moveTo(x, y + 10);
+                            ctx.lineTo(x, y + metricsH - 10);
+                            ctx.stroke();
+                        }
 
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'middle';
-                        ctx.fillStyle = '#475569';
-                        ctx.font = `700 10px ${fontMain}`;
-                        ctx.fillText(c.title, x + colW / 2, y + hTop / 2);
+                        ctx.fillStyle = c.lbl;
+                        ctx.font = `700 9.5px ${fontMain}`;
+                        ctx.fillText(c.title, x + colW / 2, y + 24);
 
                         ctx.fillStyle = c.color;
-                        ctx.font = `800 17px ${fontMain}`;
-                        ctx.fillText(c.val, x + colW / 2, y + hTop + hBot / 2);
+                        ctx.font = `800 19px ${fontMain}`;
+                        ctx.fillText(c.val, x + colW / 2, y + 55);
                     });
-                    y += hTop + hBot;
 
+                    // স্ট্রিপের ওপরে ও নিচে চিকন হেয়ারলাইন
+                    ctx.strokeStyle = '#dbeafe';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(pad, y);
+                    ctx.lineTo(W - pad, y);
+                    ctx.moveTo(pad, y + metricsH);
+                    ctx.lineTo(W - pad, y + metricsH);
+                    ctx.stroke();
+
+                    y += metricsH;
+
+                    // Topics to Revise (মিনিমাল সফট অ্যাম্বার স্ট্রিপ)
                     if (weakRow) {
                         y += 18;
-                        drawTwoColRow(weakRow);
+                        ctx.fillStyle = 'rgba(255, 251, 235, 0.92)';
+                        ctx.fillRect(pad, y, innerW, weakRow.h);
+                        ctx.fillStyle = '#d97706';
+                        ctx.fillRect(pad, y, 3, weakRow.h);
+
+                        ctx.textAlign = 'left';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#b45309';
+                        ctx.font = `700 10.5px ${fontMain}`;
+                        ctx.fillText(weakRow.label, pad + 14, y + weakRow.h / 2);
+
+                        ctx.fillStyle = '#78350f';
+                        ctx.font = `600 13px ${fontMain}`;
+                        const blkH = weakRow.lines.length * 19;
+                        const stY = y + (weakRow.h - blkH) / 2 + 9.5;
+                        weakRow.lines.forEach((ln, li) => ctx.fillText(ln, pad + labelW, stY + li * 19));
+                        y += weakRow.h;
                     }
 
-                    // মার্কেটিং ফুটার
-                    y += 22;
-                    ctx.strokeStyle = '#cbd5e1';
+                    // ব্র্যান্ডেড মার্কেটিং ফুটার
+                    y += 24;
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
                     ctx.beginPath();
                     ctx.moveTo(pad, y);
                     ctx.lineTo(W - pad, y);
                     ctx.stroke();
 
                     ctx.textBaseline = 'middle';
-                    ctx.fillStyle = '#334155';
-                    ctx.font = `700 11px ${fontMain}`;
                     ctx.textAlign = 'left';
-                    ctx.fillText('Faridpur IT Institute  •  faridpurit.com  •  +8801642890942', pad, y + 21);
-                    ctx.fillStyle = '#005fb8';
-                    ctx.font = `700 10.5px ${fontMain}`;
+                    ctx.fillStyle = '#09203f';
+                    ctx.font = `700 11.5px ${fontMain}`;
+                    ctx.fillText('Faridpur IT Institute', pad, y + 21);
+                    const instW = ctx.measureText('Faridpur IT Institute').width;
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `600 11px ${fontMain}`;
+                    ctx.fillText('  •  faridpurit.com  •  +8801642890942', pad + instW, y + 21);
+
                     ctx.textAlign = 'right';
+                    ctx.fillStyle = '#059669';
+                    ctx.font = `700 11px ${fontMain}`;
                     ctx.fillText('Verified • IT Training & Freelancing', W - pad, y + 21);
 
                     const dataUrl = canvas.toDataURL('image/png', 1.0);
@@ -24502,52 +24553,69 @@ const SmartPhoneAction = ({ phone }) => {
                 setDownloadingSlip(false);
             };
 
-            // স্লিপ প্রিন্ট / PDF (Minimal Table + Official Logo + Watermark)
+            // স্লিপ প্রিন্ট / PDF (Minimal, Shadowless, Colorful Official Slip)
             const handlePrintSlip = () => {
                 if (!slipModal) return;
                 playAudio('action');
                 const s = slipModal;
                 const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
                 const LOGO_ICON = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp';
-                const weakRow = (Array.isArray(s.weakTopics) && s.weakTopics.length > 0)
-                    ? "<tr><td class='lbl'>Topics to Revise</td><td colspan='4'>" + s.weakTopics.join(', ') + "</td></tr>"
+                const weakHtml = (Array.isArray(s.weakTopics) && s.weakTopics.length > 0)
+                    ? "<div class='rev'><span class='rev-lbl'>Topics to Revise</span><span class='rev-val'>" + s.weakTopics.join(', ') + "</span></div>"
                     : "";
                 const html = [
                     "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Exam Slip - " + s.examId + "</title>",
-                    "<style>body{font-family:'Segoe UI',Arial,sans-serif;margin:32px;color:#111;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}",
-                    ".wrap{max-width:660px;margin:0 auto;padding:26px;border:1.5px solid #111827;position:relative;overflow:hidden;background:#fff;}",
-                    ".wm{position:absolute;right:10px;bottom:22px;width:210px;height:210px;opacity:0.06;object-fit:contain;pointer-events:none;z-index:0;}",
-                    ".cnt{position:relative;z-index:2;}",
-                    ".top{border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;}",
-                    ".logo{height:34px;width:auto;max-width:205px;object-fit:contain;display:block;}",
-                    ".sub{margin:4px 0 0 0;font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.8px;}",
-                    ".meta{font-family:monospace;font-size:11px;text-align:right;color:#334155;line-height:1.5;}",
-                    "table{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:12.5px;}",
-                    "th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left;}",
-                    "th{background:rgba(241,245,249,0.88);font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;color:#475569;}",
-                    "td{background:rgba(255,255,255,0.72);}",
-                    ".lbl{width:30%;font-weight:700;color:#334155;background:rgba(248,250,252,0.86);}",
-                    ".ctr{text-align:center;}",
-                    ".ft{margin-top:18px;padding-top:10px;border-top:1px solid #cbd5e1;font-size:10.5px;color:#334155;display:flex;justify-content:space-between;align-items:center;font-weight:600;}",
-                    ".tag{color:#005fb8;}",
-                    "@media print{body{margin:12mm;}}</style></head><body>",
-                    "<div class='wrap'>",
+                    "<link href='https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap' rel='stylesheet'/>",
+                    "<style>body{font-family:'Poppins','Segoe UI',Arial,sans-serif;margin:28px;color:#0f172a;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;}",
+                    ".wrap{max-width:680px;margin:0 auto;border:1px solid #e2e8f0;position:relative;overflow:hidden;background:#fff;}",
+                    ".bar{height:4px;background:linear-gradient(90deg,#dc2626 0%,#005fb8 55%,#09203f 100%);}",
+                    ".inner{padding:28px 34px;position:relative;z-index:2;}",
+                    ".wm{position:absolute;right:8px;bottom:14px;width:220px;height:220px;opacity:0.055;object-fit:contain;pointer-events:none;z-index:0;}",
+                    ".top{border-bottom:1px solid #cbd5e1;padding-bottom:16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;}",
+                    ".logo{height:48px;width:auto;max-width:270px;object-fit:contain;object-position:left;margin-left:-8px;display:block;}",
+                    ".sub{margin:4px 0 0 0;font-size:10px;font-weight:700;color:#005fb8;text-transform:uppercase;letter-spacing:1.1px;}",
+                    ".meta{text-align:right;line-height:1.45;}",
+                    ".meta-k{font-size:9px;font-weight:700;color:#64748b;letter-spacing:0.9px;text-transform:uppercase;display:block;}",
+                    ".meta-id{font-family:monospace;font-size:12.5px;font-weight:700;color:#005fb8;display:block;}",
+                    ".meta-dt{font-size:10.5px;color:#64748b;}",
+                    ".info{width:100%;border-collapse:collapse;margin-bottom:20px;}",
+                    ".info tr{border-bottom:1px solid #f1f5f9;}",
+                    ".info tr:last-child{border-bottom:none;}",
+                    ".info th{width:28%;padding:9px 0;text-align:left;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.6px;}",
+                    ".info td{padding:9px 0;font-size:13px;font-weight:700;}",
+                    ".metrics{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #dbeafe;border-bottom:1px solid #dbeafe;margin-bottom:18px;}",
+                    ".m-cell{padding:14px 6px;text-align:center;border-right:1px solid #e2e8f0;}",
+                    ".m-cell:last-child{border-right:none;}",
+                    ".m-k{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;display:block;margin-bottom:5px;}",
+                    ".m-v{font-size:18px;font-weight:800;display:block;}",
+                    ".rev{background:#fffbeb;border-left:3px solid #d97706;padding:10px 14px;display:flex;gap:14px;align-items:baseline;margin-bottom:18px;}",
+                    ".rev-lbl{font-size:10px;font-weight:700;color:#b45309;text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap;width:26%;}",
+                    ".rev-val{font-size:12.5px;font-weight:600;color:#78350f;}",
+                    ".ft{padding-top:12px;border-top:1px solid #e2e8f0;font-size:10.5px;color:#64748b;display:flex;justify-content:space-between;align-items:center;font-weight:600;}",
+                    ".ft strong{color:#09203f;}",
+                    ".tag{color:#059669;font-weight:700;}",
+                    "@media print{body{margin:10mm;}}</style></head><body>",
+                    "<div class='wrap'><div class='bar'></div>",
                     "<img src='" + LOGO_ICON + "' alt='' class='wm' crossorigin='anonymous' referrerpolicy='no-referrer' />",
-                    "<div class='cnt'>",
+                    "<div class='inner'>",
                     "<div class='top'><div><img src='" + LOGO_FULL + "' alt='Faridpur IT Institute' class='logo' crossorigin='anonymous' referrerpolicy='no-referrer' /><p class='sub'>Official Skill Assessment Result Slip</p></div>",
-                    "<div class='meta'><strong>Slip ID: " + s.examId + "</strong><br/>" + moment(s.completedAt).format('DD MMM YYYY, hh:mm A') + "</div></div>",
-                    "<table>",
-                    "<tr><td class='lbl'>Student Name</td><td><strong>" + s.studentName + "</strong></td></tr>",
-                    "<tr><td class='lbl'>Student ID</td><td>" + (s.studentId || 'Student') + "</td></tr>",
-                    "<tr><td class='lbl'>Course</td><td>" + s.course + "</td></tr>",
-                    "<tr><td class='lbl'>Module</td><td><strong>Module " + s.moduleSerial + ": " + s.moduleTitle + "</strong></td></tr>",
+                    "<div class='meta'><span class='meta-k'>Result Slip ID</span><span class='meta-id'>" + s.examId + "</span><span class='meta-dt'>" + moment(s.completedAt).format('DD MMM YYYY, hh:mm A') + "</span></div></div>",
+                    "<table class='info'>",
+                    "<tr><th>Student Name</th><td style='color:#09203f;font-size:14.5px;'>" + s.studentName + "</td></tr>",
+                    "<tr><th>Student ID</th><td style='color:#005fb8;font-family:monospace;'>" + (s.studentId || 'Student') + "</td></tr>",
+                    "<tr><th>Course</th><td style='color:#4f46e5;'>" + s.course + "</td></tr>",
+                    "<tr><th>Module</th><td style='color:#0f172a;'>Module " + s.moduleSerial + ": " + s.moduleTitle + "</td></tr>",
                     "</table>",
-                    "<table><thead><tr><th class='ctr'>Score</th><th class='ctr'>Correct</th><th class='ctr'>Grade</th><th class='ctr'>Status</th><th class='ctr'>Overall Skill</th></tr></thead>",
-                    "<tbody><tr><td class='ctr'><strong>" + s.scorePct + "%</strong></td><td class='ctr'>" + s.correct + " / " + s.total + "</td><td class='ctr' style='color:#005fb8;'><strong>" + s.grade + "</strong></td><td class='ctr' style='color:" + (s.passed ? "#059669" : "#e11d48") + ";'><strong>" + (s.passed ? "PASSED" : "RETRY") + "</strong></td><td class='ctr'><strong>" + s.newSkillProgress + "%</strong></td></tr>",
-                    weakRow,
-                    "</tbody></table>",
-                    "<div class='ft'><span>Faridpur IT Institute • faridpurit.com • +8801642890942</span><span class='tag'>Verified • IT Training &amp; Freelancing</span></div>",
-                    "</div></div><script>window.addEventListener('load',function(){setTimeout(function(){window.print();},400);});</" + "script></body></html>"
+                    "<div class='metrics'>",
+                    "<div class='m-cell' style='background:#f0f7ff;'><span class='m-k' style='color:#0369a1;'>Score</span><span class='m-v' style='color:#005fb8;'>" + s.scorePct + "%</span></div>",
+                    "<div class='m-cell' style='background:#eef2ff;'><span class='m-k' style='color:#4338ca;'>Correct</span><span class='m-v' style='color:#4f46e5;'>" + s.correct + "/" + s.total + "</span></div>",
+                    "<div class='m-cell' style='background:#f5f3ff;'><span class='m-k' style='color:#6d28d9;'>Grade</span><span class='m-v' style='color:#7c3aed;'>" + s.grade + "</span></div>",
+                    "<div class='m-cell' style='background:" + (s.passed ? "#ecfdf5" : "#fef2f2") + ";'><span class='m-k' style='color:" + (s.passed ? "#047857" : "#b91c1c") + ";'>Status</span><span class='m-v' style='color:" + (s.passed ? "#059669" : "#dc2626") + ";'>" + (s.passed ? "PASSED" : "RETRY") + "</span></div>",
+                    "<div class='m-cell' style='background:#f0fdfa;'><span class='m-k' style='color:#0d9488;'>Overall Skill</span><span class='m-v' style='color:#0f766e;'>" + s.newSkillProgress + "%</span></div>",
+                    "</div>",
+                    weakHtml,
+                    "<div class='ft'><span><strong>Faridpur IT Institute</strong> • faridpurit.com • +8801642890942</span><span class='tag'>Verified • IT Training &amp; Freelancing</span></div>",
+                    "</div></div><script>window.addEventListener('load',function(){setTimeout(function(){window.print();},450);});</" + "script></body></html>"
                 ].join('');
                 const w = window.open('', '_blank');
                 w.document.write(html);
@@ -24965,8 +25033,11 @@ const SmartPhoneAction = ({ phone }) => {
                     <Modal isOpen={!!slipModal} onClose={() => setSlipModal(null)} title="Official Exam Result Slip" maxWidth="max-w-xl" compact={true}>
                         {slipModal && (
                             <div className="space-y-4">
-                                {/* 🟢 100% Mobile-Responsive Official Exam Result Slip (With Logo + Watermark) */}
-                                <div id="skill-exam-slip-card" className="relative w-full max-w-full bg-white text-gray-900 border border-gray-800 p-3 sm:p-5 overflow-hidden box-border">
+                                {/* 🟢 Minimal, Shadowless, Colorful Official Exam Result Slip */}
+                                <div id="skill-exam-slip-card" className="relative w-full max-w-full bg-white text-slate-900 border border-slate-200 shadow-none overflow-hidden box-border">
+                                    {/* Crisp 3px Top Official Brand Accent Line */}
+                                    <div className="w-full h-[3.5px]" style={{ background: 'linear-gradient(90deg, #dc2626 0%, #005fb8 55%, #09203f 100%)' }} />
+
                                     {/* Background Low-Opacity Brand Icon Watermark (Image 02) */}
                                     <img
                                         src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
@@ -24975,86 +25046,94 @@ const SmartPhoneAction = ({ phone }) => {
                                         crossOrigin="anonymous"
                                         referrerPolicy="no-referrer"
                                         className="pointer-events-none select-none z-0"
-                                        style={{ position: 'absolute', right: '-10px', bottom: '18px', width: '165px', height: '165px', opacity: 0.06, objectFit: 'contain' }}
+                                        style={{ position: 'absolute', right: '-8px', bottom: '12px', width: '175px', height: '175px', opacity: 0.055, objectFit: 'contain' }}
                                     />
 
-                                    <div className="relative z-10">
-                                        {/* Official Logo Header (Image 01) */}
-                                        <div className="pb-2.5 mb-3 border-b-2 border-gray-900 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                                            <div className="min-w-0">
+                                    <div className="relative z-10 p-4 sm:p-6">
+                                        {/* Left-Aligned Larger Official Logo Header (Image 01) */}
+                                        <div className="pb-3 mb-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+                                            <div className="min-w-0 text-left">
                                                 <img
                                                     src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png"
                                                     alt="Faridpur IT Institute"
                                                     crossOrigin="anonymous"
                                                     referrerPolicy="no-referrer"
-                                                    className="h-6 sm:h-8 w-auto max-w-[175px] sm:max-w-[205px] object-contain block pointer-events-none select-none"
+                                                    className="h-9 sm:h-11 w-auto max-w-[220px] sm:max-w-[260px] object-contain object-left -ml-2 block pointer-events-none select-none"
                                                 />
-                                                <p className="text-[8px] sm:text-[9.5px] font-bold text-gray-500 tracking-wider uppercase mt-1">
+                                                <p className="text-[8.5px] sm:text-[10px] font-bold text-[#005fb8] tracking-[0.12em] uppercase mt-1">
                                                     Official Skill Assessment Result Slip
                                                 </p>
                                             </div>
-                                            <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 sm:gap-0.5 font-mono-code text-[9px] sm:text-[10px] text-gray-600 leading-tight">
-                                                <span className="whitespace-nowrap">Slip ID: <strong className="text-gray-900">{slipModal.examId}</strong></span>
-                                                <span className="whitespace-nowrap">{moment(slipModal.completedAt).format('DD MMM YYYY, hh:mm A')}</span>
+                                            <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 sm:gap-0.5 leading-tight">
+                                                <span className="hidden sm:block text-[8.5px] font-bold uppercase tracking-wider text-slate-400">Result Slip ID</span>
+                                                <span className="font-mono-code text-[10px] sm:text-xs font-bold text-[#005fb8] whitespace-nowrap">{slipModal.examId}</span>
+                                                <span className="text-[9.5px] sm:text-[10.5px] text-slate-500 font-numbers whitespace-nowrap">{moment(slipModal.completedAt).format('DD MMM YYYY, hh:mm A')}</span>
                                             </div>
                                         </div>
 
-                                        {/* Student & Module Details Grid */}
-                                        <div className="border border-gray-300 divide-y divide-gray-200 mb-3 overflow-hidden">
+                                        {/* Minimal Shadowless Student & Module Table (Clean Horizontal Hairlines Only) */}
+                                        <div className="divide-y divide-slate-100 mb-4">
                                             {[
-                                                { label: 'Student Name', value: slipModal.studentName, cls: 'font-bold text-gray-900' },
-                                                { label: 'Student ID', value: slipModal.studentId || 'Student', cls: 'font-mono-code text-gray-800' },
-                                                { label: 'Course', value: slipModal.course, cls: 'text-gray-800' },
-                                                { label: 'Module', value: `Module ${slipModal.moduleSerial}: ${slipModal.moduleTitle}`, cls: 'font-semibold text-gray-900' }
+                                                { label: 'Student Name', value: slipModal.studentName, cls: 'font-bold text-[#09203f] text-xs sm:text-sm' },
+                                                { label: 'Student ID', value: slipModal.studentId || 'Student', cls: 'font-mono-code font-bold text-[#005fb8]' },
+                                                { label: 'Course', value: slipModal.course, cls: 'font-semibold text-indigo-600' },
+                                                { label: 'Module', value: `Module ${slipModal.moduleSerial}: ${slipModal.moduleTitle}`, cls: 'font-semibold text-slate-900' }
                                             ].map(row => (
-                                                <div key={row.label} className="grid grid-cols-[90px_1fr] sm:grid-cols-[135px_1fr] min-w-0">
-                                                    <div className="bg-gray-50/85 px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-xs font-bold text-gray-700 border-r border-gray-200 flex items-center">
+                                                <div key={row.label} className="grid grid-cols-[94px_1fr] sm:grid-cols-[135px_1fr] py-2 min-w-0 items-center gap-2">
+                                                    <div className="text-[9.5px] sm:text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                                                         {row.label}
                                                     </div>
-                                                    <div className={`bg-white/75 px-2 sm:px-3 py-1.5 sm:py-2 text-[10.5px] sm:text-xs break-words min-w-0 flex items-center leading-snug ${row.cls}`}>
+                                                    <div className={`text-[11px] sm:text-xs break-words min-w-0 leading-snug ${row.cls}`}>
                                                         {row.value}
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
 
-                                        {/* 5-Column Fixed-Fit Result Bar */}
-                                        <div className="grid grid-cols-5 border border-gray-300 divide-x divide-gray-300 text-center mb-3 overflow-hidden">
+                                        {/* Minimal, Flat & Colorful 5-Column Result Strip (Shadowless) */}
+                                        <div className="grid grid-cols-5 border-y border-blue-100 divide-x divide-slate-200/80 text-center mb-4">
                                             {[
-                                                { title: 'Score', val: `${slipModal.scorePct}%`, cls: 'text-gray-900' },
-                                                { title: 'Correct', val: `${slipModal.correct}/${slipModal.total}`, cls: 'text-gray-900' },
-                                                { title: 'Grade', val: slipModal.grade, cls: 'text-[#005fb8]' },
-                                                { title: 'Status', val: slipModal.passed ? 'PASS' : 'RETRY', cls: slipModal.passed ? 'text-emerald-600' : 'text-rose-600' },
-                                                { title: 'Overall Skill', val: `${slipModal.newSkillProgress}%`, cls: 'text-gray-900' }
+                                                { title: 'Score', val: `${slipModal.scorePct}%`, bg: 'bg-[#f0f7ff]/90', lbl: 'text-[#0369a1]', cls: 'text-[#005fb8]' },
+                                                { title: 'Correct', val: `${slipModal.correct}/${slipModal.total}`, bg: 'bg-indigo-50/85', lbl: 'text-indigo-700', cls: 'text-indigo-600' },
+                                                { title: 'Grade', val: slipModal.grade, bg: 'bg-violet-50/85', lbl: 'text-violet-700', cls: 'text-violet-600' },
+                                                {
+                                                    title: 'Status',
+                                                    val: slipModal.passed ? 'PASSED' : 'RETRY',
+                                                    bg: slipModal.passed ? 'bg-emerald-50/90' : 'bg-rose-50/90',
+                                                    lbl: slipModal.passed ? 'text-emerald-700' : 'text-rose-700',
+                                                    cls: slipModal.passed ? 'text-emerald-600' : 'text-rose-600'
+                                                },
+                                                { title: 'Overall Skill', val: `${slipModal.newSkillProgress}%`, bg: 'bg-teal-50/85', lbl: 'text-teal-700', cls: 'text-teal-700' }
                                             ].map(col => (
-                                                <div key={col.title} className="flex flex-col min-w-0">
-                                                    <div className="bg-gray-100/90 border-b border-gray-300 px-0.5 py-1.5 text-[7.5px] sm:text-[9.5px] font-bold uppercase tracking-tight sm:tracking-wider text-gray-600 leading-[1.15] flex items-center justify-center min-h-[28px] sm:min-h-[30px] break-words">
+                                                <div key={col.title} className={`py-2.5 sm:py-3 px-0.5 flex flex-col items-center justify-center min-w-0 ${col.bg}`}>
+                                                    <span className={`text-[7.5px] sm:text-[9px] font-bold uppercase tracking-wider leading-tight mb-1 ${col.lbl}`}>
                                                         {col.title}
-                                                    </div>
-                                                    <div className={`bg-white/75 px-0.5 py-2 text-[11px] sm:text-sm font-numbers font-bold flex items-center justify-center min-h-[34px] sm:min-h-[40px] whitespace-nowrap ${col.cls}`}>
+                                                    </span>
+                                                    <span className={`text-xs sm:text-base font-numbers font-extrabold leading-none whitespace-nowrap ${col.cls}`}>
                                                         {col.val}
-                                                    </div>
+                                                    </span>
                                                 </div>
                                             ))}
                                         </div>
 
+                                        {/* Minimal Warm Accent Strip for Topics to Revise */}
                                         {Array.isArray(slipModal.weakTopics) && slipModal.weakTopics.length > 0 && (
-                                            <div className="border border-gray-300 grid grid-cols-[90px_1fr] sm:grid-cols-[135px_1fr] mb-3 overflow-hidden">
-                                                <div className="bg-gray-50/85 px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-xs font-bold text-gray-700 border-r border-gray-200 flex items-center">
+                                            <div className="bg-amber-50/90 border-l-[3px] border-amber-500 px-3 py-2 grid grid-cols-[90px_1fr] sm:grid-cols-[130px_1fr] items-baseline gap-2 mb-4">
+                                                <span className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-700">
                                                     Topics to Revise
-                                                </div>
-                                                <div className="bg-white/75 px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-xs text-gray-800 break-words min-w-0 leading-snug">
+                                                </span>
+                                                <span className="text-[10.5px] sm:text-xs font-semibold text-amber-950 break-words min-w-0 leading-snug">
                                                     {slipModal.weakTopics.join(', ')}
-                                                </div>
+                                                </span>
                                             </div>
                                         )}
 
-                                        {/* Clean Marketing-Ready Footer */}
-                                        <div className="pt-2 border-t border-gray-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[8.5px] sm:text-[10px] text-gray-600 font-semibold">
+                                        {/* Clean Branded Official Footer */}
+                                        <div className="pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[8.5px] sm:text-[10px] text-slate-500 font-semibold">
                                             <span>
-                                                Faridpur IT Institute • faridpurit.com • <span className="whitespace-nowrap">+8801642890942</span>
+                                                <strong className="text-[#09203f]">Faridpur IT Institute</strong> • faridpurit.com • <span className="whitespace-nowrap">+8801642890942</span>
                                             </span>
-                                            <span className="text-[#005fb8] font-bold whitespace-nowrap">Verified • IT Training &amp; Freelancing</span>
+                                            <span className="text-emerald-600 font-bold whitespace-nowrap">Verified • IT Training &amp; Freelancing</span>
                                         </div>
                                     </div>
                                 </div>
