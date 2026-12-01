@@ -2870,8 +2870,7 @@
                                     )}
                                 </>
                             );
-                        })()
-                        ) : auth?.role === 'Affiliator' ? (
+                        })() : auth?.role === 'Affiliator' ? (
                             <>
                                 {/* 🟢 AFFILIATOR SPECIFIC METRICS */}
                                 <StatCard title="My Sales & Referrals" value={metrics.delivered} icon="check-circle" color="green" />
