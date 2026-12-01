@@ -14274,7 +14274,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
        // ==========================================
         // 🖼️ OFFICIAL 4:3 SOCIAL PHOTO CARD GENERATOR (ADMIN GLOBAL SYNC + STUDENT AUTO-FILL)
         // ==========================================
-        const PhotoCardWidget = ({ auth, addToast, students = [], routineTasks = [], executeAPI, fetchOrders }) => {
+       const PhotoCardWidget = ({ auth, addToast, students = [], routineTasks = [], executeAPI, fetchOrders }) => {
             const playAudio = (t) => { if (typeof window.playSound === 'function') window.playSound(t); };
             const isAdmin = auth?.role === 'Admin';
             const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
@@ -14311,17 +14311,18 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             const [cfg, setCfg] = useState(() => ({ ...DEFAULT_CFG, ...(dbTemplate || {}) }));
             const [personName, setPersonName] = useState(defaultPersonName);
             const [personPhoto, setPersonPhoto] = useState(null);
+            const [aiTopic, setAiTopic] = useState('');
+            const [aiGenerating, setAiGenerating] = useState(false);
             const [uploadingBg, setUploadingBg] = useState(false);
             const [savingGlobal, setSavingGlobal] = useState(false);
             const [downloading, setDownloading] = useState(false);
             const adminEditedRef = useRef(false);
 
             const hostRef = useRef(null);
-            const [scale, setScale] = useState(0.7);
-            const CW = 960; // 4:3 Facebook Ratio
+            const [scale, setScale] = useState(0.5);
+            const CW = 960; // Exact 4:3 Facebook Ratio
             const CH = 720;
 
-            // ডাটাবেস থেকে অ্যাডমিনের টেমপ্লেট লোড হলে অটো আপডেট হবে
             useEffect(() => {
                 if (dbTemplate && (!isAdmin || !adminEditedRef.current)) {
                     setCfg({ ...DEFAULT_CFG, ...dbTemplate });
@@ -14332,21 +14333,84 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 if (!isAdmin) setPersonName(defaultPersonName);
             }, [defaultPersonName, isAdmin]);
 
+            // 📱 100% Responsive Auto-Scale for Mobile, Tablet & Desktop
             useEffect(() => {
                 const syncScale = () => {
                     if (!hostRef.current) return;
-                    const w = hostRef.current.clientWidth - 16;
-                    if (w > 100) setScale(Math.min(1, Math.max(0.28, w / CW)));
+                    const rectW = hostRef.current.getBoundingClientRect().width - 16;
+                    if (rectW > 80) setScale(Math.min(1, Math.max(0.24, rectW / CW)));
                 };
                 syncScale();
+                const raf = requestAnimationFrame(syncScale);
                 let ro = null;
                 if (typeof ResizeObserver !== 'undefined' && hostRef.current) {
                     ro = new ResizeObserver(syncScale);
                     ro.observe(hostRef.current);
                 }
                 window.addEventListener('resize', syncScale);
-                return () => { if (ro) ro.disconnect(); window.removeEventListener('resize', syncScale); };
+                return () => {
+                    cancelAnimationFrame(raf);
+                    if (ro) ro.disconnect();
+                    window.removeEventListener('resize', syncScale);
+                };
             }, []);
+
+            // 🤖 ADMIN-ONLY Viral Hook & Trending Photo Card AI Generator
+            const handleGenerateViralHook = async () => {
+                if (!isAdmin || aiGenerating || typeof executeAPI !== 'function') return;
+                setAiGenerating(true);
+                playAudio('action');
+                try {
+                    const todayInfo = moment().format('dddd, DD MMMM YYYY');
+                    const topicLine = aiTopic.trim()
+                        ? `নির্দিষ্ট টপিক: "${aiTopic.trim()}"`
+                        : `আজকের তারিখ (${todayInfo}) অনুযায়ী বাংলাদেশের বর্তমান ট্রেন্ডিং বিষয়, AI, ফ্রিল্যান্সিং, ডিজিটাল মার্কেটিং, স্কিল ডেভেলপমেন্ট অথবা এজেন্সি মার্কেটিং নিয়ে ভাইরাল হওয়ার মতো একটি নতুন আইডিয়া বেছে নাও।`;
+
+                    const prompt = `তুমি Faridpur IT Institute (আইটি ট্রেনিং ও ডিজিটাল এজেন্সি)-এর ভাইরাল সোশ্যাল মিডিয়া কপি-রাইটার। ফেসবুকে শেয়ার করার জন্য ৪:৩ ফটো কার্ডের শক্তিশালী হুক (Hook) টাইটেল ও সাবটাইটেল বাংলায় তৈরি করো যেন মানুষের চোখে আটকে যায় ও আমাদের ইনস্টিটিউট/এজেন্সির মার্কেটিং হয়।\n${topicLine}\n\nনিয়ম: কোনো ইমোজি বা মার্কডাউন (** বা #) দেবে না। খুব সংক্ষিপ্ত ও পাঞ্চি রাখবে। হুবহু নিচের ৪টি লাইনে উত্তর দাও:\nHIGHLIGHT: <১-৩ শব্দের লাল হুক শব্দ>\nLINE1_END: <১-২ শব্দের কালো অংশ>\nLINE2: <২-৪ শব্দের মূল শক্তিশালী হেডলাইন>\nSUBTITLE: <১ লাইনের আকর্ষণীয় ও ভাইরাল সাবটাইটেল (সর্বোচ্চ ১২-১৬ শব্দ)>`;
+
+                    const res = await executeAPI({
+                        action: 'ai_assistant_chat',
+                        auth,
+                        userContext: { name: auth?.name || 'Admin', role: 'Admin' },
+                        message: prompt,
+                        history: [],
+                        language: 'Bangla'
+                    });
+                    const data = await res.json();
+                    if (data && data.success && data.reply) {
+                        const clean = String(data.reply)
+                            .replace(/<br\s*\/?>/gi, '\n')
+                            .replace(/<\/?[^>]+>/g, '')
+                            .replace(/\*\*/g, '')
+                            .trim();
+
+                        const hM = clean.match(/HIGHLIGHT\s*:\s*(.+)/i);
+                        const rM = clean.match(/LINE1_END\s*:\s*(.+)/i);
+                        const l2M = clean.match(/LINE2\s*:\s*(.+)/i);
+                        const sM = clean.match(/SUBTITLE\s*:\s*([\s\S]+)/i);
+
+                        if (hM || l2M) {
+                            adminEditedRef.current = true;
+                            setCfg(prev => ({
+                                ...prev,
+                                highlightText: hM ? hM[1].trim() : prev.highlightText,
+                                titleRight: rM ? rM[1].trim() : '',
+                                titleLine2: l2M ? l2M[1].trim() : prev.titleLine2,
+                                subtitle: sM ? sM[1].split('\n')[0].trim() : prev.subtitle
+                            }));
+                            playAudio('success');
+                            addToast('AI ভাইরাল ফটো কার্ড তৈরি করেছে! সবার জন্য দিতে "Save for All" চাপুন।', 'success');
+                        } else {
+                            addToast('AI ফরম্যাট মেলেনি, আবার চেষ্টা করুন।', 'error');
+                        }
+                    } else {
+                        addToast((data && data.message) || 'AI উত্তর দিতে পারেনি।', 'error');
+                    }
+                } catch (err) {
+                    addToast('AI সংযোগে সমস্যা হয়েছে।', 'error');
+                }
+                setAiGenerating(false);
+            };
 
             const handlePersonPhotoUpload = (e) => {
                 const file = e.target.files?.[0];
@@ -14361,7 +14425,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 e.target.value = '';
             };
 
-            // Admin: ব্যাকগ্রাউন্ডের ঝাপসা ছবি গুগল ড্রাইভে আপলোড করে লিংক নেওয়া (যাতে সব স্টুডেন্ট দেখতে পায়)
             const handleBgUpload = (e) => {
                 const file = e.target.files?.[0];
                 if (!file || typeof executeAPI !== 'function') return;
@@ -14383,13 +14446,9 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             adminEditedRef.current = true;
                             setCfg(p => ({ ...p, bgImageUrl: `https://lh3.googleusercontent.com/d/${data.fileId}=w1200` }));
                             playAudio('success');
-                            addToast('Background uploaded! Click Save to publish for all students.', 'success');
-                        } else {
-                            addToast('Upload failed.', 'error');
-                        }
-                    } catch (err) {
-                        addToast('Background upload error.', 'error');
-                    }
+                            addToast('Background uploaded! Click Save for All.', 'success');
+                        } else addToast('Upload failed.', 'error');
+                    } catch (err) { addToast('Background upload error.', 'error'); }
                     URL.revokeObjectURL(objUrl);
                     setUploadingBg(false);
                 };
@@ -14398,7 +14457,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 e.target.value = '';
             };
 
-            // Admin: পুরো টেমপ্লেট সব স্টুডেন্টের জন্য সেভ করা
             const handlePublishForAll = async () => {
                 if (!isAdmin || typeof executeAPI !== 'function') return;
                 setSavingGlobal(true);
@@ -14417,18 +14475,13 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     const data = await res.json();
                     if (data && data.success) {
                         playAudio('success');
-                        addToast('সবার প্রোফাইলে ফটো কার্ড টেমপ্লেট পাবলিশ হয়েছে!', 'success');
+                        addToast('সবার প্রোফাইলে ফটো কার্ড পাবলিশ হয়েছে!', 'success');
                         if (typeof fetchOrders === 'function') fetchOrders(true);
-                    } else {
-                        addToast('Publish failed.', 'error');
-                    }
-                } catch (err) {
-                    addToast('Network error publishing template.', 'error');
-                }
+                    } else addToast('Publish failed.', 'error');
+                } catch (err) { addToast('Network error.', 'error'); }
                 setSavingGlobal(false);
             };
 
-            // Ultra HD 4:3 PNG ডাউনলোড
             const handleDownloadPhotoCard = async () => {
                 if (downloading) return;
                 const el = document.getElementById('fitPhotoCard43');
@@ -14553,9 +14606,30 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 )}
                             </div>
 
-                            {/* Admin Full Customizer */}
+                            {/* Admin-Only AI Viral Hook + Full Customizer */}
                             {isAdmin ? (
                                 <div className="space-y-2.5 pt-1">
+                                    {/* 🤖 Admin-Only Viral Hook AI Bar */}
+                                    <div className="flex items-center gap-1.5">
+                                        <input
+                                            type="text"
+                                            value={aiTopic}
+                                            onChange={e => setAiTopic(e.target.value)}
+                                            placeholder="টপিক (ফাঁকা রাখলে ট্রেন্ডিং)..."
+                                            className="flex-1 min-w-0 input-style px-2.5 py-1.5 text-xs font-semibold"
+                                        />
+                                        <button
+                                            type="button"
+                                            disabled={aiGenerating}
+                                            onClick={handleGenerateViralHook}
+                                            className="h-8 px-3 rounded-xl bg-gradient-to-r from-rose-600 to-purple-600 hover:opacity-95 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-sm disabled:opacity-50 win-button"
+                                            title="AI দিয়ে ভাইরাল হুক তৈরি করুন"
+                                        >
+                                            <Icon name={aiGenerating ? 'loader' : 'sparkles'} className={`w-3.5 h-3.5 ${aiGenerating ? 'animate-spin' : ''}`} />
+                                            <span>{aiGenerating ? 'Writing...' : 'AI Viral'}</span>
+                                        </button>
+                                    </div>
+
                                     <div>
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Person Name</label>
                                         <input type="text" value={personName} onChange={e => setPersonName(e.target.value)} className="w-full input-style px-3 py-1.5 text-sm font-bold" />
@@ -14579,11 +14653,11 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         <textarea rows="2" value={cfg.subtitle} onChange={e => { adminEditedRef.current = true; setCfg(p => ({ ...p, subtitle: e.target.value })); }} className="w-full input-style px-3 py-1.5 text-xs resize-none" />
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Background Image (Faded Bottom)</label>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Background Image</label>
                                         <div className="flex items-center gap-1.5">
                                             <label className="flex-1 h-9 px-3 rounded-xl bg-gray-100 dark:bg-dark-800 hover:bg-gray-200 dark:hover:bg-dark-700 text-gray-800 dark:text-gray-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border border-gray-200 dark:border-white/10">
                                                 <Icon name={uploadingBg ? 'loader' : 'upload'} className={`w-3.5 h-3.5 ${uploadingBg ? 'animate-spin' : ''}`} />
-                                                <span>{uploadingBg ? 'Uploading...' : 'Upload BG Image'}</span>
+                                                <span>{uploadingBg ? 'Uploading...' : 'Upload BG'}</span>
                                                 <input type="file" accept="image/*" onChange={handleBgUpload} className="hidden" disabled={uploadingBg} />
                                             </label>
                                             {cfg.bgImageUrl && (
@@ -14611,8 +14685,8 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             )}
                         </div>
 
-                        {/* Right Live 4:3 Photo Card Preview */}
-                        <div ref={hostRef} className="xl:col-span-8 glass-panel p-2 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 bg-[#e9eef5] dark:bg-[#111114] flex flex-col items-center justify-center overflow-hidden min-w-0">
+                        {/* Right Live Responsive 4:3 Photo Card Preview */}
+                        <div ref={hostRef} className="xl:col-span-8 w-full glass-panel p-2 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 bg-[#e9eef5] dark:bg-[#111114] flex flex-col items-center justify-center overflow-hidden min-w-0">
                             <div
                                 id="fitPhotoCardShell"
                                 style={{
@@ -14621,7 +14695,8 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     overflow: 'hidden',
                                     position: 'relative',
                                     boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
-                                    backgroundColor: '#f8f9fb'
+                                    backgroundColor: '#f8f9fb',
+                                    maxWidth: '100%'
                                 }}
                             >
                                 {/* Exact 960×720 (4:3) Photo Card Canvas */}
@@ -14637,7 +14712,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         transformOrigin: 'top left'
                                     }}
                                 >
-                                    {/* Bottom Faded/Blurred Background Image (Uploaded by Admin) */}
+                                    {/* Subtle Faded Bottom Background Image (Admin Uploaded) */}
                                     {cfg.bgImageUrl && (
                                         <>
                                             <img
@@ -14653,7 +14728,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                                     width: `${CW}px`,
                                                     height: '330px',
                                                     objectFit: 'cover',
-                                                    opacity: 0.17,
+                                                    opacity: 0.16,
                                                     filter: 'grayscale(100%)',
                                                     pointerEvents: 'none',
                                                     zIndex: 0
@@ -14663,7 +14738,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                                 style={{
                                                     position: 'absolute',
                                                     left: 0,
-                                                    bottom: '210px',
+                                                    bottom: '215px',
                                                     width: `${CW}px`,
                                                     height: '130px',
                                                     background: 'linear-gradient(180deg, #f8f9fb 0%, rgba(248, 249, 251, 0) 100%)',
@@ -14674,37 +14749,36 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         </>
                                     )}
 
-                                    {/* Exact Reference Red Ribbon + Top Green Circle + Side Accents (Pure Crisp SVG) */}
+                                    {/* Sweeping Red Ribbon Passing Exactly Through the Middle of the Photo (NO Top Green Circle!) */}
                                     <svg
                                         width={CW}
                                         height={CH}
                                         viewBox="0 0 960 720"
                                         style={{ position: 'absolute', top: 0, left: 0, zIndex: 2, pointerEvents: 'none' }}
                                     >
-                                        {/* Top Green Semi-Circle Accent */}
-                                        <circle cx="480" cy="-14" r="54" fill="#16a34a" />
-                                        {/* Sweeping Diagonal Red Ribbon (Same Pose as Reference) */}
-                                        <path d="M -20 690 C 90 500, 320 420, 560 365 C 745 322, 875 268, 985 182 L 985 278 C 865 360, 720 412, 530 456 C 300 508, 100 582, -20 755 Z" fill="#dc2626" />
-                                        {/* Small Red Triangle Accent (Left) */}
-                                        <polygon points="48,370 80,354 78,388" fill="#dc2626" />
-                                        {/* Crisp Red Dot Grid Accent (Right) */}
+                                        <path d="M -20 638 Q 210 432 480 326 T 985 150 L 985 242 Q 750 310 480 416 T -20 732 Z" fill="#dc2626" />
+                                        <polygon points="48,386 80,370 78,404" fill="#dc2626" />
                                         {[0, 1, 2, 3, 4].map(r =>
                                             [0, 1, 2, 3, 4].map(c => (
-                                                <circle key={`${r}-${c}`} cx={862 + c * 14} cy={430 + r * 14} r="3.2" fill="#dc2626" opacity="0.88" />
+                                                <circle key={`${r}-${c}`} cx={862 + c * 14} cy={444 + r * 14} r="3.2" fill="#dc2626" opacity="0.88" />
                                             ))
                                         )}
                                     </svg>
 
-                                    {/* Top Greeting Title & Subtitle */}
+                                    {/* Top Greeting Title & Subtitle (Moved Higher Up, Clean Spacing) */}
                                     <div
                                         style={{
                                             position: 'relative',
                                             zIndex: 4,
                                             textAlign: 'center',
-                                            padding: '54px 64px 0 64px'
+                                            padding: '28px 56px 0 56px',
+                                            minHeight: '162px',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            justifyContent: 'center'
                                         }}
                                     >
-                                        <div style={{ fontSize: '46px', fontWeight: 800, lineHeight: 1.15, color: '#111827', letterSpacing: '-0.5px' }}>
+                                        <div style={{ fontSize: '46px', fontWeight: 800, lineHeight: 1.15, color: '#111827', letterSpacing: '-0.4px' }}>
                                             <span style={{ color: '#dc2626' }}>{cfg.highlightText}</span>{' '}
                                             <span>{cfg.titleRight}</span>
                                         </div>
@@ -14714,13 +14788,13 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                             </div>
                                         )}
                                         {cfg.subtitle && (
-                                            <div style={{ fontSize: '19px', fontWeight: 600, lineHeight: 1.4, color: '#334155', maxWidth: '680px', margin: '10px auto 0 auto' }}>
+                                            <div style={{ fontSize: '19px', fontWeight: 600, lineHeight: 1.38, color: '#334155', maxWidth: '720px', margin: '8px auto 0 auto' }}>
                                                 {cfg.subtitle}
                                             </div>
                                         )}
                                     </div>
 
-                                    {/* Center Rounded Photo Frame + Student Name */}
+                                    {/* Center Rounded Photo Frame (One-Finger Gap Below Subtitle + Ribbon Dead-Center Behind Photo) */}
                                     <div
                                         style={{
                                             position: 'relative',
@@ -14728,18 +14802,18 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
-                                            marginTop: '20px'
+                                            marginTop: '44px'
                                         }}
                                     >
                                         <div
                                             style={{
-                                                width: '238px',
-                                                height: '252px',
+                                                width: '240px',
+                                                height: '254px',
                                                 borderRadius: '20px',
                                                 overflow: 'hidden',
                                                 border: '4px solid #ffffff',
                                                 backgroundColor: '#e2e8f0',
-                                                boxShadow: '0 10px 26px rgba(15, 23, 42, 0.18)'
+                                                boxShadow: '0 10px 26px rgba(15, 23, 42, 0.16)'
                                             }}
                                         >
                                             <img
@@ -14757,19 +14831,20 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                                 fontWeight: 800,
                                                 color: '#0f172a',
                                                 textAlign: 'center',
-                                                lineHeight: 1.2
+                                                lineHeight: 1.2,
+                                                textShadow: '0 1px 6px rgba(255,255,255,0.9)'
                                             }}
                                         >
                                             {personName}
                                         </div>
                                     </div>
 
-                                    {/* Bottom Left: Official Faridpur IT Logo | Bottom Right: Phone (Top) + Location (Bottom) */}
+                                    {/* Bottom Left: Clean Transparent Logo | Bottom Right: Clean Transparent Phone & Location (NO Boxes/Shapes!) */}
                                     <div
                                         style={{
                                             position: 'absolute',
-                                            left: '38px',
-                                            right: '38px',
+                                            left: '40px',
+                                            right: '40px',
                                             bottom: '22px',
                                             zIndex: 5,
                                             display: 'flex',
@@ -14778,29 +14853,19 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                             gap: '24px'
                                         }}
                                     >
-                                        <div style={{ backgroundColor: 'rgba(255,255,255,0.88)', padding: '8px 14px', borderRadius: '10px' }}>
-                                            <img
-                                                src={LOGO_FULL}
-                                                alt="Faridpur IT Institute"
-                                                crossOrigin="anonymous"
-                                                referrerPolicy="no-referrer"
-                                                style={{ height: '42px', width: 'auto', maxWidth: '220px', objectFit: 'contain', display: 'block' }}
-                                            />
-                                        </div>
+                                        <img
+                                            src={LOGO_FULL}
+                                            alt="Faridpur IT Institute"
+                                            crossOrigin="anonymous"
+                                            referrerPolicy="no-referrer"
+                                            style={{ height: '46px', width: 'auto', maxWidth: '235px', objectFit: 'contain', display: 'block' }}
+                                        />
 
-                                        <div
-                                            style={{
-                                                textAlign: 'right',
-                                                backgroundColor: 'rgba(255,255,255,0.88)',
-                                                padding: '8px 14px',
-                                                borderRadius: '10px',
-                                                maxWidth: '410px'
-                                            }}
-                                        >
-                                            <div style={{ fontSize: '18px', fontWeight: 800, color: '#dc2626', lineHeight: 1.25 }}>
+                                        <div style={{ textAlign: 'right', maxWidth: '420px', textShadow: '0 1px 6px rgba(255,255,255,0.9)' }}>
+                                            <div style={{ fontSize: '19px', fontWeight: 800, color: '#dc2626', lineHeight: 1.25 }}>
                                                 {cfg.phone}
                                             </div>
-                                            <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#0f172a', lineHeight: 1.35, marginTop: '2px' }}>
+                                            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', lineHeight: 1.35, marginTop: '2px' }}>
                                                 {cfg.location}
                                             </div>
                                         </div>
@@ -21463,13 +21528,34 @@ const ResourcesView = ({ addToast, auth, resources = [], executeAPI, fetchOrders
                                 </div>
                             )}
                         </div>
-                        <h4 className="font-bold text-base text-gray-900 dark:text-white leading-snug mb-2 line-clamp-2">{doc.title}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 flex-1 mb-4 leading-relaxed line-clamp-3">{doc.description}</p>
-                        
-                        <div className="mt-auto pt-3 border-t border-gray-100 dark:border-white/5">
-                            <a href={doc.link} target="_blank" rel="noreferrer" onClick={() => { if(typeof window.playSound === 'function') window.playSound('action'); }} className="w-full bg-[#005fb8]/10 hover:bg-[#005fb8]/20 text-[#005fb8] dark:text-[#60cdff] py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 win-button">
-                                <Icon name="external-link" className="w-4 h-4"/> Open Document
-                            </a>
+                        <h4 className="font-bold text-base text-gray-900 dark:text-white leading-snug mb-2 line-clamp-2">
+                            {doc.link ? (
+                                <a href={doc.link} target="_blank" rel="noreferrer" className="hover:text-[#005fb8] dark:hover:text-[#60cdff] transition-colors">
+                                    {doc.title}
+                                </a>
+                            ) : doc.title}
+                        </h4>
+
+                        <div
+                            onClick={() => {
+                                const textToCopy = String(doc.description || doc.link || doc.title || '').trim();
+                                if (!textToCopy) return;
+                                if (typeof window.playSound === 'function') window.playSound('action');
+                                if (navigator.clipboard) {
+                                    navigator.clipboard.writeText(textToCopy)
+                                        .then(() => addToast('ডেসক্রিপশন কপি হয়েছে!', 'success'))
+                                        .catch(() => addToast('কপি করা যায়নি।', 'error'));
+                                }
+                            }}
+                            title="ক্লিক করে ডেসক্রিপশন কপি করুন"
+                            className="flex-1 p-3 rounded-xl bg-gray-50/90 dark:bg-dark-900/40 border border-gray-200/70 dark:border-white/10 hover:border-[#005fb8] dark:hover:border-[#60cdff] cursor-pointer transition-colors group/desc flex flex-col justify-between gap-2 select-none"
+                        >
+                            <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap break-words line-clamp-5">
+                                {doc.description || 'কোনো ডেসক্রিপশন নেই।'}
+                            </p>
+                            <span className="text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] flex items-center justify-end gap-1 opacity-75 group-hover/desc:opacity-100">
+                                <Icon name="copy" className="w-3 h-3" /> Tap to Copy
+                            </span>
                         </div>
                     </div>
                 ))}
@@ -21482,8 +21568,8 @@ const ResourcesView = ({ addToast, auth, resources = [], executeAPI, fetchOrders
                         <input type="text" required value={form.title} onChange={e=>setForm({...form, title: e.target.value})} className="w-full input-style px-3 py-2 text-sm font-semibold focus:ring-[#005fb8]" placeholder="e.g. Canva Pro Login Details" />
                     </div>
                     <div>
-                        <label className="block text-[11px] font-bold text-[#005fb8] uppercase mb-1.5">Resource Link (Drive, Docs, Any URL) *</label>
-                        <input type="url" required value={form.link} onChange={e=>setForm({...form, link: e.target.value})} className="w-full input-style px-3 py-2 text-sm focus:ring-[#005fb8]" placeholder="https://..." />
+                        <label className="block text-[11px] font-bold text-[#005fb8] uppercase mb-1.5">Resource Link (Optional)</label>
+                        <input type="url" value={form.link} onChange={e=>setForm({...form, link: e.target.value})} className="w-full input-style px-3 py-2 text-sm focus:ring-[#005fb8]" placeholder="https://... (না দিলেও চলবে)" />
                     </div>
                     
                     {/* 🟢 FIX: Multiple Course Selection & Independent Serials */}
