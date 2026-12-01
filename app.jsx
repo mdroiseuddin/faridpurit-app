@@ -15962,7 +15962,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         'Valid for the duration of the enrolled course only.'
                     ].join('\n'),
                     backPhone: '+8801642890942',
-                    backEmail: 'support@faridpurit.com',
+                    backEmail: 'info@faridpurit.com',
                     backWeb: 'www.faridpurit.com',
                     signatureText: 'Authority Signature'
                 };
