@@ -12774,7 +12774,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 // ==========================================
         // ADVANCED STUDENT PANEL (StudentsView) START
         // ==========================================
-       const StudentsView = ({ addToast, students, executeAPI, fetchOrders, globalContacts, auth, batches = [], bookings = [] }) => {
+       const StudentsView = ({ addToast, students, executeAPI, fetchOrders, globalContacts, auth, batches = [], bookings = [], moduleProgress = [], modules = [], assignments = [] }) => {
             const showToast = (msg, type) => {
                 if (typeof addToast === 'function') addToast(msg, type);
                 else console.warn("Toast:", msg);
@@ -12800,10 +12800,81 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 return calculateCourseAttendanceStats(studentObj, batches, bookings);
             };
 
-            const isStudentAtRisk = (attendanceArray) => {
-                if (!attendanceArray || attendanceArray.length < 2) return false;
-                const sorted = [...attendanceArray].sort((a, b) => new Date(b.date) - new Date(a.date));
-                return sorted[0].status === 'absent' && sorted[1].status === 'absent';
+            // 🎯 প্রতি ১৫ দিনের মাইলস্টোন রুল (১৫ দিন = ১ মডিউল + ১ অ্যাসাইনমেন্ট + ১ এক্সাম, ৩০ দিন = ২টি করে...)
+            const getStudentRiskInfo = (student) => {
+                if (!student || !['Active', 'Admitted'].includes(student.status)) {
+                    return { isAtRisk: false, expected: 0, daysPassed: 0, modDone: 0, modNeed: 0, asnDone: 0, asnNeed: 0, exmDone: 0, exmNeed: 0, summary: '' };
+                }
+
+                const normS = (v) => String(v || '').replace(/^'/, '').replace(/^\+88/, '').replace(/\s+/g, '').toLowerCase();
+                const sPhone = normS(student.phone);
+                const sName = normS(student.name);
+                const sId = normS(student.id);
+
+                const rawStart = toSafeYMD(student.startDate) || toSafeYMD(student.admissionDate) || toSafeYMD(student.timestamp);
+                const startM = rawStart ? moment(rawStart, 'YYYY-MM-DD') : null;
+                const daysPassed = (startM && startM.isValid()) ? Math.max(0, moment().startOf('day').diff(startM.startOf('day'), 'days')) : 0;
+                const expected = Math.floor(daysPassed / 15); // 0-14d => 0, 15-29d => 1, 30-44d => 2 ...
+
+                if (expected <= 0) {
+                    return { isAtRisk: false, expected: 0, daysPassed, modDone: 0, modNeed: 0, asnDone: 0, asnNeed: 0, exmDone: 0, exmNeed: 0, summary: '' };
+                }
+
+                // ১. কোর্স মডিউল (১০০% সম্পন্ন)
+                const sCourses = String(student.course || '').split(',').map(normS).filter(Boolean);
+                const courseMods = (modules || []).filter(m => sCourses.includes(normS(m.course)));
+                const maxMods = courseMods.length > 0 ? courseMods.length : 99;
+
+                const doneModIds = new Set();
+                (moduleProgress || []).forEach(p => {
+                    const pId = normS(p.studentId);
+                    const pPh = normS(p.studentPhone);
+                    const pNm = normS(p.studentName);
+                    const matched = (sPhone && (pId === sPhone || pPh === sPhone)) ||
+                                    (sName && (pId === sName || pNm === sName)) ||
+                                    (sId && pId === sId);
+                    if (matched && Number(p.confidence || 0) >= 100 && p.moduleId) {
+                        doneModIds.add(String(p.moduleId).trim());
+                    }
+                });
+                const modDone = doneModIds.size;
+
+                // ২. অ্যাসাইনমেন্ট (সাবমিট করা এবং Resubmit নয়)
+                const doneAsnTitles = new Set();
+                (assignments || []).forEach(a => {
+                    const aId = normS(a.studentId);
+                    const aNm = normS(a.studentName);
+                    const matched = (sPhone && (aId === sPhone || aNm === sPhone)) ||
+                                    (sName && (aId === sName || aNm === sName)) ||
+                                    (sId && aId === sId);
+                    if (matched && String(a.status || '').trim().toLowerCase() !== 'resubmit') {
+                        doneAsnTitles.add(String(a.taskTitle || a.id || '').trim().toLowerCase());
+                    }
+                });
+                const asnDone = doneAsnTitles.size;
+
+                // ৩. স্কিল এক্সাম (পাস করা)
+                let examMap = {};
+                try {
+                    const rawEx = student.examData || student.examdata;
+                    if (rawEx && typeof rawEx === 'object') examMap = rawEx;
+                    else if (typeof rawEx === 'string' && rawEx.trim().startsWith('{')) examMap = JSON.parse(rawEx);
+                } catch (e) {}
+                const exmDone = Object.values(examMap || {}).filter(ex => ex && ex.passed).length;
+
+                const modNeed = Math.min(expected, maxMods);
+                const asnNeed = expected;
+                const exmNeed = Math.min(expected, maxMods);
+
+                const isAtRisk = (modDone < modNeed) || (asnDone < asnNeed) || (exmDone < exmNeed);
+                const summary = `M:${modDone}/${modNeed} • A:${asnDone}/${asnNeed} • E:${exmDone}/${exmNeed}`;
+
+                return { isAtRisk, expected, daysPassed, modDone, modNeed, asnDone, asnNeed, exmDone, exmNeed, summary };
+            };
+
+            const isStudentAtRisk = (studentOrAtt) => {
+                if (!studentOrAtt || Array.isArray(studentOrAtt)) return false;
+                return getStudentRiskInfo(studentOrAtt).isAtRisk;
             };
 
             // --- Live DB Handlers ---
@@ -12866,8 +12937,14 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
             const sendWarningMessage = (student) => {
                 playSound('action');
-                const msg = `হ্যালো ${student.name},\nআমরা লক্ষ্য করেছি আপনি পরপর কয়েকদিন ক্লাসে অনুপস্থিত ছিলেন। আপনার কোর্স (${student.course}) এর অগ্রগতি ঠিক রাখতে অনুগ্রহ করে দ্রুত মেন্টরের সাথে যোগাযোগ করুন অথবা পরবর্তী ক্লাসে উপস্থিত হোন।\n\nধন্যবাদ,\nFaridpurIT Team`;
-                const phone = student.phone.replace(/[^0-9+]/g, '');
+                const info = getStudentRiskInfo(student);
+                const missingLines = [];
+                if (info.modDone < info.modNeed) missingLines.push(`• মডিউল: ${info.modDone}/${info.modNeed}টি সম্পন্ন`);
+                if (info.asnDone < info.asnNeed) missingLines.push(`• অ্যাসাইনমেন্ট: ${info.asnDone}/${info.asnNeed}টি জমা`);
+                if (info.exmDone < info.exmNeed) missingLines.push(`• স্কিল এক্সাম: ${info.exmDone}/${info.exmNeed}টি পাস`);
+
+                const msg = `হ্যালো ${student.name},\nআপনার কোর্স (${student.course}) শুরুর ${info.daysPassed} দিন পূর্ণ হয়েছে। নিয়ম অনুযায়ী প্রতি ১৫ দিনে অন্তত ১টি মডিউল, ১টি অ্যাসাইনমেন্ট ও ১টি স্কিল এক্সাম সম্পন্ন করা বাধ্যতামূলক।\n\nবর্তমানে আপনার স্ট্যাটাস (At Risk):\n${missingLines.join('\n')}\n\nদ্রুত বাকি কাজগুলো সম্পন্ন করে অ্যাপে আপডেট করুন, তাহলে আপনার প্রোফাইল আবার Active হয়ে যাবে।\n\nধন্যবাদ,\nFaridpur IT Institute`;
+                const phone = String(student.phone || '').replace(/[^0-9+]/g, '');
                 window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
                 showToast("Opening WhatsApp...", "info");
             };
@@ -12905,7 +12982,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 
                 let matchStatus = true;
                 if (filterStatus === 'At Risk') {
-                    matchStatus = s.status === 'Active' && isStudentAtRisk(s.attendance);
+                    matchStatus = ['Active', 'Admitted'].includes(s.status) && isStudentAtRisk(s);
                 } else if (filterStatus === 'Recently Added') {
                     matchStatus = true; // সর্টিংয়ের সময় হ্যান্ডেল করা হবে
                 } else if (filterStatus !== 'All') {
@@ -12925,7 +13002,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             // Top Cards Math
            const totalActive = students.filter(s => s.status === 'Active' || s.status === 'Admitted').length;
             const totalCompleted = students.filter(s => s.status === 'Completed').length;
-            const flaggedStudentsCount = students.filter(s => s.status === 'Active' && isStudentAtRisk(s.attendance)).length;
+            const flaggedStudentsCount = students.filter(s => ['Active', 'Admitted'].includes(s.status) && isStudentAtRisk(s)).length;
             
             let sumAttRate = 0;
             let activeCountWithClasses = 0;
@@ -12943,9 +13020,21 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 if (student.status === 'Completed') return <span className="flex items-center gap-1.5 font-bold text-blue-600 dark:text-blue-400 text-xs tracking-wide"><Icon name="check-circle" className="w-3.5 h-3.5"/> Completed</span>;
                 if (student.status === 'Dropped') return <span className="flex items-center gap-1.5 font-bold text-gray-500 dark:text-gray-400 text-xs tracking-wide"><span className="w-2.5 h-2.5 rounded-full bg-gray-400 dark:bg-gray-500"></span> Dropped</span>;
                 
-                if (student.status === 'Active') {
-                    const risk = isStudentAtRisk(student.attendance);
-                    if (risk) return <span className="flex items-center gap-1.5 font-bold text-red-500 dark:text-red-400 text-xs tracking-wide"><span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.6)]"></span> Inactive / Gap</span>;
+                if (student.status === 'Active' || student.status === 'Admitted') {
+                    const riskInfo = getStudentRiskInfo(student);
+                    if (riskInfo.isAtRisk) {
+                        return (
+                            <div className="flex flex-col gap-0.5">
+                                <span className="flex items-center gap-1.5 font-bold text-red-500 dark:text-red-400 text-xs tracking-wide">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.6)]"></span>
+                                    At Risk ({riskInfo.expected * 15}d)
+                                </span>
+                                <span className="text-[9.5px] font-mono-code font-bold text-rose-600/90 dark:text-rose-300/90">
+                                    {riskInfo.summary}
+                                </span>
+                            </div>
+                        );
+                    }
                     return <span className="flex items-center gap-1.5 font-bold text-green-500 dark:text-green-400 text-xs tracking-wide"><span className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span> Active</span>;
                 }
                 return <span className="flex items-center gap-1.5 font-bold text-orange-500 dark:text-orange-400 text-xs tracking-wide"><span className="w-2.5 h-2.5 rounded-full bg-orange-400"></span> {student.status}</span>;
@@ -13031,7 +13120,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     {filteredStudents.length === 0 && <tr><td colSpan="6" className="text-center py-10 text-gray-500 font-medium">No students found matching your filters.</td></tr>}
                                     {filteredStudents.map((st, i) => {
                                         const stats = getAttendanceStats(st);
-                                        const risk = isStudentAtRisk(st.attendance);
+                                        const risk = isStudentAtRisk(st);
 
                                         // Timeline calculations
                                         const startDate = moment(st.startDate);
@@ -14873,6 +14962,36 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    {/* 🏆 মাসিক হ্যাশট্যাগ শেয়ার ক্যাম্পেইন ও বিজয়ী হওয়ার টিপস */}
+                    <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-amber-300/60 dark:border-amber-500/25 bg-gradient-to-r from-amber-500/[0.06] via-transparent to-blue-500/[0.06] space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <Icon name="award" className="w-4 h-4 text-amber-500 shrink-0" />
+                                <span>মাসিক সেরা হ্যাশট্যাগ ক্যাম্পেইন ও পুরস্কার!</span>
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    playAudio('action');
+                                    const tags = '#FaridpurIT #FaridpurITInstitute #LearnWithFaridpurIT';
+                                    if (navigator.clipboard) navigator.clipboard.writeText(tags);
+                                    if (typeof addToast === 'function') addToast('হ্যাশট্যাগ কপি হয়েছে! পোস্টে পেস্ট করুন।', 'success');
+                                }}
+                                className="px-3 py-1 rounded-lg bg-[#005fb8] hover:bg-[#004a94] text-white text-[11px] font-bold flex items-center gap-1.5 whitespace-nowrap win-button"
+                            >
+                                <Icon name="copy" className="w-3 h-3" /> Copy Hashtags
+                            </button>
+                        </div>
+
+                        <p className="text-xs sm:text-[13px] text-gray-700 dark:text-gray-300 leading-relaxed">
+                            আপনার তৈরি করা এই ফটোকার্ডটি ডাউনলোড করে ফেসবুকে শেয়ার করুন এবং পোস্টের ক্যাপশনে অবশ্যই <strong className="text-[#005fb8] dark:text-[#60cdff]">#FaridpurIT</strong> ও <strong className="text-[#005fb8] dark:text-[#60cdff]">#FaridpurITInstitute</strong> হ্যাশট্যাগ যুক্ত করুন। প্রতি মাসে আমাদের ক্যাম্পেইনে অংশগ্রহণকারীদের মধ্য থেকে <strong>একজন সেরা হ্যাশট্যাগ ও অ্যাক্টিভ শেয়ারদাতাকে</strong> ফরিদপুর আইটি ইনস্টিটিউট অফিস থেকে বিশেষভাবে পুরস্কৃত করা হবে।
+                        </p>
+
+                        <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed pt-1 border-t border-gray-200/60 dark:border-white/10">
+                            <strong className="text-amber-700 dark:text-amber-300">সেরা হওয়ার প্রো টিপস:</strong> শুধু নিজের প্রোফাইলেই নয়—আপনার পোস্টটি বিভিন্ন লোকাল ও শিক্ষামূলক ফেসবুক গ্রুপে শেয়ার করুন, বন্ধুদের কমেন্ট ও রিয়্যাকশন করতে বলুন এবং নিয়মিত নতুন ফটোকার্ড পোস্ট করুন। যার পোস্টে সবচেয়ে বেশি লাইক, কমেন্ট ও রিচ থাকবে, তিনিই হতে পারবেন এই মাসের সেরা বিজয়ী!
+                        </p>
                     </div>
                 </div>
             );
@@ -19084,10 +19203,11 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
       // ==========================================
         // LEADERBOARD VIEW (20-ASSIGNMENT ENGINE, RESPONSIVE UI & FULL-WIDTH LAYOUT)
         // ==========================================
-        const LeaderboardView = ({ studentsPanel = [], studentLeads = [], usersList = [], moduleProgress = [], modules = [], videos = [], assignments = [], courseAssignments = [], batches = [], bookings = [], auth, globalLeaderboard = null }) => {
+        const LeaderboardView = ({ studentsPanel = [], studentLeads = [], usersList = [], moduleProgress = [], modules = [], videos = [], assignments = [], courseAssignments = [], batches = [], bookings = [], auth, addToast, globalLeaderboard = null }) => {
             const [showAllRows, setShowAllRows] = useState(false);
             const [courseFilter, setCourseFilter] = useState('All');
-            const [periodFilter, setPeriodFilter] = useState('all'); // 'all' | 'this_month' | 'last_month'
+            const [periodFilter, setPeriodFilter] = useState('this_month'); // ডিফল্ট: This Month
+            const [downloadingRankCard, setDownloadingRankCard] = useState(false);
             const [globalCourseList] = useGlobalCourses();
 
             const isStudentUser = auth?.role === 'Student';
@@ -19325,6 +19445,326 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                 return n + (s[(v - 20) % 10] || s[v] || s[0]);
             };
 
+            // 🏆 4:3 Ultra HD Shareable Leaderboard Rank Photo Card Generator
+            const handleDownloadRankCard = async () => {
+                if (downloadingRankCard) return;
+                const targetEntry = myStudentEntry || leaderboard[0];
+                const targetRank = myStudentEntry ? myRankNum : (leaderboard.length > 0 ? 1 : null);
+                if (!targetEntry || !targetRank) {
+                    if (typeof addToast === 'function') addToast('ডাউনলোড করার মতো র‍্যাঙ্ক ডাটা পাওয়া যায়নি।', 'error');
+                    return;
+                }
+
+                if (typeof window.playSound === 'function') window.playSound('action');
+                setDownloadingRankCard(true);
+                try {
+                    const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
+                    const LOGO_ICON = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp';
+                    const AVATAR_URL = `https://api.dicebear.com/9.x/micah/png?seed=${encodeURIComponent(targetEntry.name)}&backgroundColor=dbeafe,bbf7d0,fef08a&size=512`;
+
+                    const loadImgSafe = (url) => new Promise((resolve) => {
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.referrerPolicy = 'no-referrer';
+                        const timer = setTimeout(() => resolve(null), 4500);
+                        img.onload = () => { clearTimeout(timer); resolve(img); };
+                        img.onerror = () => { clearTimeout(timer); resolve(null); };
+                        img.src = url;
+                    });
+
+                    const [logoFullImg, logoIconImg, avatarImg] = await Promise.all([
+                        loadImgSafe(LOGO_FULL),
+                        loadImgSafe(LOGO_ICON),
+                        loadImgSafe(AVATAR_URL)
+                    ]);
+
+                    const W = 960;
+                    const H = 720; // Strict 4:3 Facebook Ratio
+                    const dpr = (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768) ? 2 : 3;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = W * dpr;
+                    canvas.height = H * dpr;
+                    const ctx = canvas.getContext('2d');
+                    ctx.scale(dpr, dpr);
+
+                    const fontMain = "'Poppins', 'Hind Siliguri', 'Segoe UI', Arial, sans-serif";
+                    const drawRoundRect = (x, y, w, h, r) => {
+                        ctx.beginPath();
+                        ctx.moveTo(x + r, y);
+                        ctx.lineTo(x + w - r, y);
+                        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                        ctx.lineTo(x + w, y + h - r);
+                        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                        ctx.lineTo(x + r, y + h);
+                        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                        ctx.lineTo(x, y + r);
+                        ctx.quadraticCurveTo(x, y, x + r, y);
+                        ctx.closePath();
+                    };
+
+                    // ১. প্রিমিয়াম হোয়াইট-সফট-নেভি গ্র্যাডিয়েন্ট ব্যাকগ্রাউন্ড
+                    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+                    bgGrad.addColorStop(0, '#ffffff');
+                    bgGrad.addColorStop(0.65, '#f8fbff');
+                    bgGrad.addColorStop(1, '#eef5ff');
+                    ctx.fillStyle = bgGrad;
+                    ctx.fillRect(0, 0, W, H);
+
+                    // ওপরের ৫px অফিশিয়াল ব্র্যান্ড বার (লাল → নীল → ডিপ নেভি)
+                    const topBarGrad = ctx.createLinearGradient(0, 0, W, 0);
+                    topBarGrad.addColorStop(0, '#dc2626');
+                    topBarGrad.addColorStop(0.55, '#005fb8');
+                    topBarGrad.addColorStop(1, '#09203f');
+                    ctx.fillStyle = topBarGrad;
+                    ctx.fillRect(0, 0, W, 6);
+
+                    // ২. ব্যাকগ্রাউন্ডে ফরিদপুর আইটির আইকনের হালকা জলছাপ (Watermark)
+                    if (logoIconImg && logoIconImg.naturalWidth > 0) {
+                        ctx.save();
+                        ctx.globalAlpha = 0.055;
+                        const wmSize = 370;
+                        ctx.drawImage(logoIconImg, W - wmSize + 36, H - wmSize + 24, wmSize, wmSize);
+                        ctx.restore();
+                    }
+
+                    // ৩. হেডার: বামে অফিশিয়াল লোগো + ডানে পিরিয়ড ব্যাজ
+                    const padX = 52;
+                    if (logoFullImg && logoFullImg.naturalWidth > 0) {
+                        const targetH = 48;
+                        const aspect = logoFullImg.naturalWidth / logoFullImg.naturalHeight;
+                        const drawW = Math.min(250, targetH * aspect);
+                        const drawH = drawW / aspect;
+                        ctx.drawImage(logoFullImg, padX - 6, 36, drawW, drawH);
+                    } else {
+                        ctx.fillStyle = '#09203f';
+                        ctx.font = `800 22px ${fontMain}`;
+                        ctx.textBaseline = 'top';
+                        ctx.fillText('FARIDPUR IT INSTITUTE', padX, 42);
+                    }
+
+                    const periodText = periodFilter === 'this_month'
+                        ? `${moment().format('MMMM YYYY').toUpperCase()} • LEADERBOARD`
+                        : periodFilter === 'last_month'
+                            ? `${moment().subtract(1, 'months').format('MMMM YYYY').toUpperCase()} • LEADERBOARD`
+                            : 'ALL TIME • LEADERBOARD';
+
+                    ctx.font = `700 12px ${fontMain}`;
+                    const pillW = ctx.measureText(periodText).width + 30;
+                    drawRoundRect(W - padX - pillW, 42, pillW, 34, 17);
+                    ctx.fillStyle = 'rgba(0, 95, 184, 0.10)';
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(0, 95, 184, 0.25)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.fillStyle = '#005fb8';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(periodText, W - padX - pillW / 2, 59);
+
+                    // হেডার ডিভাইডার
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(padX, 102);
+                    ctx.lineTo(W - padX, 102);
+                    ctx.stroke();
+
+                    // ৪. মেইন হিরো সেকশন: বামে স্টুডেন্ট পরিচয় ও অ্যাভাটার | ডানে প্রিমিয়াম র‍্যাঙ্ক কার্ড
+                    const heroY = 136;
+
+                    // স্টুডেন্ট অ্যাভাটার (বৃত্তাকার)
+                    const avR = 72;
+                    const avCx = padX + avR;
+                    const avCy = heroY + 115;
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(avCx, avCy, avR + 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.lineWidth = 3.5;
+                    ctx.strokeStyle = targetRank <= 3 ? '#eab308' : '#005fb8';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(avCx, avCy, avR, 0, Math.PI * 2);
+                    ctx.clip();
+                    if (avatarImg && avatarImg.naturalWidth > 0) {
+                        ctx.drawImage(avatarImg, avCx - avR, avCy - avR, avR * 2, avR * 2);
+                    } else {
+                        ctx.fillStyle = '#dbeafe';
+                        ctx.fillRect(avCx - avR, avCy - avR, avR * 2, avR * 2);
+                        ctx.fillStyle = '#09203f';
+                        ctx.font = `800 52px ${fontMain}`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(String(targetEntry.name || 'S').charAt(0).toUpperCase(), avCx, avCy);
+                    }
+                    ctx.restore();
+
+                    // স্টুডেন্ট টেক্সট ইনফো
+                    const infoX = avCx + avR + 30;
+                    const maxNameW = 365;
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'top';
+
+                    ctx.fillStyle = '#dc2626';
+                    ctx.font = `700 12px ${fontMain}`;
+                    ctx.fillText(targetRank <= 3 ? 'TOP PERFORMER RECOGNITION' : 'OFFICIAL LEADERBOARD ACHIEVEMENT', infoX, heroY + 46);
+
+                    ctx.fillStyle = '#09203f';
+                    let nameFontSize = 34;
+                    ctx.font = `800 ${nameFontSize}px ${fontMain}`;
+                    while (ctx.measureText(targetEntry.name).width > maxNameW && nameFontSize > 22) {
+                        nameFontSize -= 2;
+                        ctx.font = `800 ${nameFontSize}px ${fontMain}`;
+                    }
+                    ctx.fillText(targetEntry.name, infoX, heroY + 72);
+
+                    const courseText = String(targetEntry.course || 'IT Training Program').slice(0, 40);
+                    ctx.font = `600 14px ${fontMain}`;
+                    const cPillW = Math.min(maxNameW, ctx.measureText(courseText).width + 26);
+                    drawRoundRect(infoX, heroY + 124, cPillW, 32, 8);
+                    ctx.fillStyle = 'rgba(0, 95, 184, 0.10)';
+                    ctx.fill();
+                    ctx.fillStyle = '#005fb8';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(courseText, infoX + 13, heroY + 140);
+
+                    ctx.fillStyle = '#475569';
+                    ctx.font = `500 13px ${fontMain}`;
+                    ctx.fillText(
+                        courseFilter === 'All'
+                            ? `Ranked among ${leaderboard.length} active learners`
+                            : `Course Ranking • ${courseFilter}`,
+                        infoX,
+                        heroY + 178
+                    );
+
+                    // ডানে প্রিমিয়াম নেভি-ব্লু র‍্যাঙ্ক শিল্ড বক্স
+                    const rankBoxW = 248;
+                    const rankBoxH = 228;
+                    const rankBoxX = W - padX - rankBoxW;
+                    const rankBoxY = heroY + 4;
+
+                    drawRoundRect(rankBoxX, rankBoxY, rankBoxW, rankBoxH, 20);
+                    const rbGrad = ctx.createLinearGradient(rankBoxX, rankBoxY, rankBoxX + rankBoxW, rankBoxY + rankBoxH);
+                    rbGrad.addColorStop(0, '#09203f');
+                    rbGrad.addColorStop(0.65, '#0d3b75');
+                    rbGrad.addColorStop(1, '#005fb8');
+                    ctx.fillStyle = rbGrad;
+                    ctx.fill();
+
+                    // শিল্ডের ওপরে গোল্ড/লাল স্ট্রিপ
+                    drawRoundRect(rankBoxX + 54, rankBoxY + 18, rankBoxW - 108, 24, 12);
+                    ctx.fillStyle = targetRank === 1 ? '#facc15' : targetRank <= 3 ? '#38bdf8' : 'rgba(255,255,255,0.16)';
+                    ctx.fill();
+                    ctx.fillStyle = targetRank <= 3 ? '#09203f' : '#ffffff';
+                    ctx.font = `800 11px ${fontMain}`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(formatOrdinal(targetRank).toUpperCase() + ' PLACE', rankBoxX + rankBoxW / 2, rankBoxY + 30);
+
+                    // বড় র‍্যাঙ্ক নম্বর (#01)
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `800 76px ${fontMain}`;
+                    ctx.fillText(`#${String(targetRank).padStart(2, '0')}`, rankBoxX + rankBoxW / 2, rankBoxY + 114);
+
+                    // মোট স্কোর পিল
+                    drawRoundRect(rankBoxX + 34, rankBoxY + 170, rankBoxW - 68, 36, 10);
+                    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+                    ctx.fill();
+                    ctx.fillStyle = '#facc15';
+                    ctx.font = `800 18px ${fontMain}`;
+                    ctx.fillText(`${targetEntry.score} / 100 PTS`, rankBoxX + rankBoxW / 2, rankBoxY + 188);
+
+                    // ৫. ৪-কলাম পারফরম্যান্স স্কোর ব্রেকডাউন স্ট্রিপ (শ্যাডোলেস মিনিমাল)
+                    const stripY = 426;
+                    const stripH = 114;
+                    const gap = 16;
+                    const cardW = (W - padX * 2 - gap * 3) / 4;
+                    const statCards = [
+                        { label: 'COURSE MODULES', val: `${targetEntry.modPoints}/40`, sub: `${targetEntry.completedMods}/${targetEntry.totalMods} completed`, color: '#005fb8', bg: '#f0f7ff', border: '#dbeafe' },
+                        { label: 'ASSIGNMENTS', val: `${targetEntry.asnPoints}/30`, sub: `${targetEntry.asnDoneCount} submitted`, color: '#7c3aed', bg: '#f5f3ff', border: '#ede9fe' },
+                        { label: 'ATTENDANCE', val: `${targetEntry.attPoints}/15`, sub: `${targetEntry.presentCount} days present`, color: '#059669', bg: '#ecfdf5', border: '#d1fae5' },
+                        { label: 'SKILL RATING', val: `${targetEntry.skillPoints}/15`, sub: `${targetEntry.skillRatio}% skill score`, color: '#d97706', bg: '#fffbeb', border: '#fef3c7' }
+                    ];
+
+                    statCards.forEach((sc, idx) => {
+                        const x = padX + idx * (cardW + gap);
+                        drawRoundRect(x, stripY, cardW, stripH, 14);
+                        ctx.fillStyle = sc.bg;
+                        ctx.fill();
+                        ctx.strokeStyle = sc.border;
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#64748b';
+                        ctx.font = `700 10.5px ${fontMain}`;
+                        ctx.fillText(sc.label, x + cardW / 2, stripY + 28);
+
+                        ctx.fillStyle = sc.color;
+                        ctx.font = `800 30px ${fontMain}`;
+                        ctx.fillText(sc.val, x + cardW / 2, stripY + 65);
+
+                        ctx.fillStyle = '#475569';
+                        ctx.font = `600 11px ${fontMain}`;
+                        ctx.fillText(sc.sub, x + cardW / 2, stripY + 95);
+                    });
+
+                    // ৬. মোটিভেশনাল ব্র্যান্ড লাইন ও ফুটার
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#334155';
+                    ctx.font = `600 14px ${fontMain}`;
+                    ctx.fillText('Inspire to Learn, Learn to Inspire  •  AI & Practical IT Skill Training', W / 2, 594);
+
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(padX, 636);
+                    ctx.lineTo(W - padX, 636);
+                    ctx.stroke();
+
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = '#09203f';
+                    ctx.font = `700 14px ${fontMain}`;
+                    ctx.fillText('Faridpur IT Institute', padX, 672);
+                    const ftW = ctx.measureText('Faridpur IT Institute').width;
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `600 13px ${fontMain}`;
+                    ctx.fillText('  •  www.faridpurit.com  •  +8801642890942', padX + ftW, 672);
+
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#dc2626';
+                    ctx.font = `700 13px ${fontMain}`;
+                    ctx.fillText('#FaridpurIT  #FaridpurITInstitute', W - padX, 672);
+
+                    // ডাউনলোড
+                    const dataUrl = canvas.toDataURL('image/png', 1.0);
+                    const safeNm = String(targetEntry.name || 'Student').replace(/\s+/g, '_');
+                    const fileName = `FaridpurIT_Rank_${targetRank}_${safeNm}.png`;
+
+                    if (window.AndroidApp && typeof window.AndroidApp.saveBase64File === 'function') {
+                        window.AndroidApp.saveBase64File(dataUrl, fileName, 'image/png');
+                    } else {
+                        const a = document.createElement('a');
+                        a.download = fileName;
+                        a.href = dataUrl;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    }
+                    if (typeof window.playSound === 'function') window.playSound('success');
+                    if (typeof addToast === 'function') addToast('4:3 Rank Photo Card ডাউনলোড হয়েছে! ফেসবুকে শেয়ার করুন।', 'success');
+                } catch (err) {
+                    if (typeof addToast === 'function') addToast('Rank Card তৈরি করা যায়নি।', 'error');
+                }
+                setDownloadingRankCard(false);
+            };
+
             return (
                 <div className="space-y-3.5 pb-10 w-full max-w-none overflow-hidden">
                     {/* Single-Row Responsive Header (Title + Print Button Always On Same Line) + Smart Filters */}
@@ -19344,15 +19784,26 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                     <button
                                         type="button"
                                         onClick={() => { playSound('click'); setShowAllRows(!showAllRows); }}
-                                        className="h-8 sm:h-9 px-2.5 sm:px-3 bg-gray-100 dark:bg-dark-800 text-gray-700 dark:text-gray-200 text-[11px] sm:text-xs font-bold rounded-lg border border-gray-200 dark:border-white/10 whitespace-nowrap shrink-0 win-button"
+                                        className="h-8 sm:h-9 px-2 sm:px-3 bg-gray-100 dark:bg-dark-800 text-gray-700 dark:text-gray-200 text-[10.5px] sm:text-xs font-bold rounded-lg border border-gray-200 dark:border-white/10 whitespace-nowrap shrink-0 win-button"
                                     >
                                         {showAllRows ? 'Top 10' : `All (${leaderboard.length})`}
                                     </button>
                                 )}
                                 <button
                                     type="button"
+                                    disabled={downloadingRankCard}
+                                    onClick={handleDownloadRankCard}
+                                    className="h-8 sm:h-9 px-2.5 sm:px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-1.5 text-[10.5px] sm:text-xs font-bold win-button rounded-lg shadow-sm whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
+                                    title="Download 4:3 Rank Photo Card"
+                                >
+                                    <Icon name={downloadingRankCard ? 'loader' : 'image'} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${downloadingRankCard ? 'animate-spin' : ''}`} />
+                                    <span className="sm:hidden">Card</span>
+                                    <span className="hidden sm:inline">Rank Card</span>
+                                </button>
+                                <button
+                                    type="button"
                                     onClick={handlePrintLeaderboard}
-                                    className="h-8 sm:h-9 px-2.5 sm:px-4 bg-[#005fb8] hover:bg-[#004a94] text-white flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-bold win-button rounded-lg shadow-sm whitespace-nowrap shrink-0 transition-colors"
+                                    className="h-8 sm:h-9 px-2.5 sm:px-4 bg-[#005fb8] hover:bg-[#004a94] text-white flex items-center justify-center gap-1.5 text-[10.5px] sm:text-xs font-bold win-button rounded-lg shadow-sm whitespace-nowrap shrink-0 transition-colors"
                                 >
                                     <Icon name="printer" className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                                     <span className="sm:hidden">Print</span>
@@ -19361,14 +19812,14 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             </div>
                         </div>
 
-                        {/* Smart Filters: Period (All Time / Monthly) + Course-wise */}
+                        {/* Smart Filters: Default This Month + Last Month + All Time */}
                         <div className="pt-2.5 border-t border-gray-100 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             {/* Period Switcher */}
                             <div className="flex items-center gap-1 bg-gray-100 dark:bg-dark-800 p-0.5 rounded-lg border border-gray-200/70 dark:border-white/10 self-start sm:self-auto shrink-0">
                                 {[
-                                    { id: 'all', label: 'All Time' },
-                                    { id: 'this_month', label: `This Month` },
-                                    { id: 'last_month', label: `Last Month` }
+                                    { id: 'this_month', label: 'This Month' },
+                                    { id: 'last_month', label: 'Last Month' },
+                                    { id: 'all', label: 'All Time' }
                                 ].map(p => (
                                     <button
                                         key={p.id}
@@ -33111,7 +33562,7 @@ const [courseModules, setCourseModules] = useState([]);
                                                     />
                                                 )}
                                                 {currentRoute === 'id-card' && <IDCardView auth={auth} addToast={addToast} students={myStudentsPanel} routineTasks={routineTasks} executeAPI={executeAPI} fetchOrders={fetchOrders} />}
-                                                {currentRoute === 'students' && <StudentsView addToast={addToast} students={myStudentsPanel} executeAPI={executeAPI} fetchOrders={fetchOrders} globalContacts={globalContacts} auth={auth} batches={batches} bookings={bookings} />}
+                                                {currentRoute === 'students' && <StudentsView addToast={addToast} students={myStudentsPanel} executeAPI={executeAPI} fetchOrders={fetchOrders} globalContacts={globalContacts} auth={auth} batches={batches} bookings={bookings} moduleProgress={moduleProgress} modules={courseModules} assignments={assignments} />}
                                                 {currentRoute === 'seats' && auth?.role === 'Student' && (
     <StudentSeatBatchView
         auth={auth}
