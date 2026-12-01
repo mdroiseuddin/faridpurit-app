@@ -14577,16 +14577,33 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             const defaultPersonName = myRecord?.name || auth?.name || auth?.username || 'Student Name';
 
             // 🟢 Admin কর্তৃক সেভ করা গ্লোবাল ফটো কার্ড টেমপ্লেট ডাটাবেস থেকে পড়া
+            const isPhotoCardRow = (t) =>
+                String(t?.title || '') === '__FIT_PHOTOCARD_CFG__' ||
+                String(t?.role || '') === '__PHOTOCARD__' ||
+                String(t?.id || '') === 'FIT_PHOTOCARD_CFG';
+
+            // সব ম্যাচিং সারি থেকে সবচেয়ে নতুন (updatedAt সর্বোচ্চ বা সর্বশেষ) টেমপ্লেটটি নেওয়া
             const dbTemplate = useMemo(() => {
-                const rec = (routineTasks || []).find(t => String(t.role || '') === '__PHOTOCARD__' || String(t.id || '') === 'FIT_PHOTOCARD_CFG');
-                if (rec && rec.description) {
+                const matches = (routineTasks || []).filter(isPhotoCardRow);
+                let latestObj = null;
+                let latestTs = -1;
+                matches.forEach((rec, idx) => {
+                    if (!rec || !rec.description) return;
                     try {
                         const parsed = JSON.parse(rec.description);
-                        if (parsed && typeof parsed === 'object') return parsed;
+                        if (parsed && typeof parsed === 'object') {
+                            const ts = Number(parsed.updatedAt) || idx;
+                            if (ts >= latestTs) {
+                                latestTs = ts;
+                                latestObj = parsed;
+                            }
+                        }
                     } catch (e) {}
-                }
-                return null;
+                });
+                return latestObj;
             }, [routineTasks]);
+
+            const dbTemplateKey = useMemo(() => JSON.stringify(dbTemplate || null), [dbTemplate]);
 
             const DEFAULT_CFG = {
                 highlightText: '১৬ই ডিসেম্বর',
@@ -14613,11 +14630,16 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             const CW = 960; // Exact 4:3 Facebook Ratio
             const CH = 720;
 
+            // পেজ ওপেন করলেই সার্ভার থেকে সর্বশেষ ফটো কার্ড ডাটা সিঙ্ক করে আনা
+            useEffect(() => {
+                if (typeof fetchOrders === 'function') fetchOrders(true);
+            }, []);
+
             useEffect(() => {
                 if (dbTemplate && (!isAdmin || !adminEditedRef.current)) {
                     setCfg({ ...DEFAULT_CFG, ...dbTemplate });
                 }
-            }, [dbTemplate, isAdmin]);
+            }, [dbTemplateKey, isAdmin]);
 
             useEffect(() => {
                 if (!isAdmin) setPersonName(defaultPersonName);
@@ -14752,23 +14774,43 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 setSavingGlobal(true);
                 playAudio('action');
                 try {
-                    const res = await executeAPI({
-                        action: 'save_routine_task',
-                        task: {
-                            id: 'FIT_PHOTOCARD_CFG',
-                            role: '__PHOTOCARD__',
-                            title: 'PhotoCardTemplate',
-                            timeSlot: '1',
-                            description: JSON.stringify(cfg)
-                        }
-                    });
-                    const data = await res.json();
-                    if (data && data.success) {
+                    const payloadDesc = JSON.stringify({ ...cfg, updatedAt: Date.now() });
+                    const targetRoles = ['Student', 'Manager'];
+                    let savedCount = 0;
+
+                    // স্টুডেন্ট ও ম্যানেজার—উভয় রোলের জন্য একে একে সেভ করা (কোনো গুগল শিট রাইট-কনফ্লিক্ট হবে না)
+                    for (const targetRole of targetRoles) {
+                        const existingRows = (routineTasks || []).filter(t =>
+                            String(t.role || '').trim().toLowerCase() === targetRole.toLowerCase() &&
+                            String(t.title || '') === '__FIT_PHOTOCARD_CFG__'
+                        );
+                        const existingRec = existingRows.length > 0 ? existingRows[existingRows.length - 1] : null;
+
+                        const res = await executeAPI({
+                            action: 'save_routine_task',
+                            task: {
+                                id: existingRec ? existingRec.id : null,
+                                role: targetRole,
+                                title: '__FIT_PHOTOCARD_CFG__',
+                                timeSlot: '999',
+                                description: payloadDesc
+                            }
+                        });
+                        const data = await res.json();
+                        if (data && data.success) savedCount++;
+                    }
+
+                    if (savedCount > 0) {
+                        adminEditedRef.current = false;
                         playAudio('success');
-                        addToast('সবার প্রোফাইলে ফটো কার্ড পাবলিশ হয়েছে!', 'success');
+                        addToast('সবার প্রোফাইলে ফটো কার্ড সফলভাবে আপডেট হয়েছে!', 'success');
                         if (typeof fetchOrders === 'function') fetchOrders(true);
-                    } else addToast('Publish failed.', 'error');
-                } catch (err) { addToast('Network error.', 'error'); }
+                    } else {
+                        addToast('Publish failed. Please try again.', 'error');
+                    }
+                } catch (err) {
+                    addToast('Network error while publishing.', 'error');
+                }
                 setSavingGlobal(false);
             };
 
@@ -15011,6 +15053,13 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                                 aria-hidden="true"
                                                 crossOrigin="anonymous"
                                                 referrerPolicy="no-referrer"
+                                                onError={(e) => {
+                                                    const m = String(cfg.bgImageUrl || '').match(/\/d\/([a-zA-Z0-9_-]+)/);
+                                                    if (!e.target.dataset.fb && m && m[1]) {
+                                                        e.target.dataset.fb = '1';
+                                                        e.target.src = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1200`;
+                                                    }
+                                                }}
                                                 style={{
                                                     position: 'absolute',
                                                     left: 0,
@@ -23461,16 +23510,24 @@ const SmartPhoneAction = ({ phone }) => {
 
             const sortBySerial = (arr) => [...arr].sort((a, b) => parseSerial(a) - parseSerial(b) || String(a.title || '').localeCompare(String(b.title || '')));
 
+            const cleanRoutineTasks = useMemo(() => {
+                return (routineTasks || []).filter(t =>
+                    String(t?.title || '') !== '__FIT_PHOTOCARD_CFG__' &&
+                    String(t?.role || '') !== '__PHOTOCARD__' &&
+                    String(t?.id || '') !== 'FIT_PHOTOCARD_CFG'
+                );
+            }, [routineTasks]);
+
             const myRoleTasks = useMemo(() => {
-                return sortBySerial((routineTasks || []).filter(t => String(t.role || '').trim().toLowerCase() === myRole.toLowerCase()));
-            }, [routineTasks, myRole]);
+                return sortBySerial(cleanRoutineTasks.filter(t => String(t.role || '').trim().toLowerCase() === myRole.toLowerCase()));
+            }, [cleanRoutineTasks, myRole]);
 
             const manageRoleTasks = useMemo(() => {
-                return sortBySerial((routineTasks || []).filter(t => String(t.role || '').trim().toLowerCase() === manageRole.toLowerCase()));
-            }, [routineTasks, manageRole]);
+                return sortBySerial(cleanRoutineTasks.filter(t => String(t.role || '').trim().toLowerCase() === manageRole.toLowerCase()));
+            }, [cleanRoutineTasks, manageRole]);
 
             const getNextSerialForRole = (roleName) => {
-                const list = (routineTasks || []).filter(t => String(t.role || '').trim().toLowerCase() === String(roleName).toLowerCase());
+                const list = cleanRoutineTasks.filter(t => String(t.role || '').trim().toLowerCase() === String(roleName).toLowerCase());
                 const maxS = list.reduce((mx, t) => Math.max(mx, parseSerial(t, 0)), 0);
                 return String(maxS + 1);
             };
@@ -23886,7 +23943,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'
                                                 }`}
                                             >
-                                                {r} ({(routineTasks || []).filter(t => String(t.role).toLowerCase() === r.toLowerCase()).length})
+                                                {r} ({cleanRoutineTasks.filter(t => String(t.role).toLowerCase() === r.toLowerCase()).length})
                                             </button>
                                         ))}
                                     </div>
