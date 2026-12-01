@@ -2819,6 +2819,108 @@
                         </div>
                     </div>
 
+                    {/* 🚨 IMPORTANT: NEW AI CHATBOT LEADS (Auto-Captured by Samira AI) */}
+                    {(() => {
+                        const isAILeadRec = (item) => {
+                            const descLow = String(item?.desc || '').toLowerCase();
+                            const srcLow = String(item?.source || '').toLowerCase();
+                            return descLow.includes('[ai lead]') || srcLow.includes('ai');
+                        };
+                        const closedStatuses = ['admitted', 'active', 'completed', 'dropped', 'not interested', 'expired'];
+                        const hotAILeads = [
+                            ...clientLeads.map(c => ({ ...c, _leadKind: 'Client Lead', _route: 'clients' })),
+                            ...studentLeads.map(s => ({ ...s, _leadKind: 'Student Lead', _route: 'enrollments' }))
+                        ]
+                            .filter(l => isAILeadRec(l) && !closedStatuses.includes(String(l.status || '').trim().toLowerCase()))
+                            .sort((a, b) => new Date(parseCustomDate(b.timestamp || b.Timestamp || 0)) - new Date(parseCustomDate(a.timestamp || a.Timestamp || 0)));
+
+                        if (hotAILeads.length === 0) return null;
+
+                        return (
+                            <div className="rounded-2xl border-2 border-rose-400/70 dark:border-rose-500/45 bg-rose-500/[0.06] dark:bg-rose-500/[0.10] overflow-hidden shadow-sm">
+                                <div className="px-4 py-3 border-b border-rose-200/70 dark:border-rose-500/25 bg-rose-500/[0.10] flex items-center justify-between gap-2 flex-nowrap">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping shrink-0" />
+                                        <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-300 truncate">
+                                            Important: New AI Leads ({hotAILeads.length})
+                                        </h3>
+                                    </div>
+                                    <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold whitespace-nowrap shrink-0">
+                                        Action Needed
+                                    </span>
+                                </div>
+
+                                <div className="divide-y divide-rose-200/50 dark:divide-white/10 max-h-[280px] overflow-y-auto hide-scrollbar">
+                                    {hotAILeads.slice(0, 6).map((ld, idx) => {
+                                        const cleanPh = String(ld.phone || '').replace(/[^0-9]/g, '');
+                                        const waPh = cleanPh.startsWith('01') && cleanPh.length === 11 ? `88${cleanPh}` : cleanPh;
+                                        const cleanNote = String(ld.desc || '').replace(/\[AI Lead\]/ig, '').trim();
+
+                                        return (
+                                            <div
+                                                key={ld.id || idx}
+                                                onClick={() => goTo(ld._route)}
+                                                className="p-3.5 hover:bg-white/60 dark:hover:bg-white/[0.04] cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors"
+                                            >
+                                                <div className="min-w-0 flex-1 space-y-1">
+                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                        <span className={`px-2 py-0.5 rounded text-[9.5px] font-bold uppercase ${
+                                                            ld._leadKind === 'Client Lead'
+                                                                ? 'bg-purple-600 text-white'
+                                                                : 'bg-[#005fb8] text-white'
+                                                        }`}>
+                                                            {ld._leadKind}
+                                                        </span>
+                                                        <span className="text-sm font-bold text-gray-900 dark:text-white truncate">{ld.name}</span>
+                                                        <span className="text-[10px] font-numbers text-gray-500 dark:text-gray-400">
+                                                            • {moment(parseCustomDate(ld.timestamp || ld.Timestamp)).fromNow()}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 truncate">
+                                                        {ld.interestedIn || ld.course || 'General Inquiry'} • <span className="font-mono-code text-[#005fb8] dark:text-[#60cdff]">{String(ld.phone || '').replace(/^'/, '')}</span>
+                                                    </p>
+                                                    {cleanNote && (
+                                                        <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1 italic">
+                                                            {cleanNote}
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex items-center gap-1.5 shrink-0" onClick={e => e.stopPropagation()}>
+                                                    {cleanPh && (
+                                                        <>
+                                                            <a
+                                                                href={`https://wa.me/${waPh}`}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 whitespace-nowrap win-button"
+                                                            >
+                                                                <Icon name="message-circle" className="w-3.5 h-3.5" /> WA
+                                                            </a>
+                                                            <a
+                                                                href={`tel:${cleanPh}`}
+                                                                className="h-8 px-2.5 rounded-lg bg-white dark:bg-dark-800 border border-gray-200 dark:border-white/10 text-gray-800 dark:text-gray-100 text-[11px] font-bold flex items-center gap-1 whitespace-nowrap win-button"
+                                                            >
+                                                                <Icon name="phone" className="w-3.5 h-3.5 text-[#005fb8]" /> Call
+                                                            </a>
+                                                        </>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => goTo(ld._route)}
+                                                        className="h-8 px-2.5 rounded-lg bg-[#005fb8] hover:bg-[#004a94] text-white text-[11px] font-bold whitespace-nowrap win-button"
+                                                    >
+                                                        Open →
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        );
+                    })()}
+
                     {/* ৩. ২-কলাম কাজের তালিকা: চলমান এজেন্সি প্রজেক্ট ও আজকের ফলো-আপ */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         {/* Ongoing Agency Projects */}
