@@ -2716,9 +2716,9 @@
               return (
                 <div className="space-y-6 md:space-y-8">
 
-                    {/* 🟢 Hide Global Revenue from Students */}
-                    {auth?.role !== 'Student' && (
-                        <LevelProgressSection revenue={metrics.revenue} balance={auth?.role === 'Affiliator' ? metrics.myAvailableBalance : metrics.netProfit} lastPayment={metrics.lastPaymentAmount} metrics={metrics} />
+                    {/* 🛡️ Level & Revenue Banner only for Affiliators (Admin/Manager finance stays strictly inside Finance section) */}
+                    {auth?.role === 'Affiliator' && (
+                        <LevelProgressSection revenue={metrics.revenue} balance={metrics.myAvailableBalance} lastPayment={metrics.lastPaymentAmount} metrics={metrics} />
                     )}
 
                     {/* Agency & Academy Dynamic Quests */}
@@ -2773,43 +2773,104 @@
                         )}
                     </div>
                     
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-                        {['Admin', 'Manager', 'Team'].includes(auth?.role) ? (
-                            <>
-                                {auth?.role === 'Admin' && (
-    <>
-        <StatCard title="Total Revenue" value={`${CURRENCY_SYMBOL} ${Number(metrics.revenue).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon="dollar-sign" color="blue" />
-                                        <StatCard title="Total Expense" value={`${CURRENCY_SYMBOL} ${Number(metrics.totalExpense).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon="activity" color="orange" />
-                                        <StatCard title="Net Profit" value={`${(!isProfit) ? '-' : ''}${CURRENCY_SYMBOL} ${Math.abs(metrics.netProfit).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={profitIcon} color={profitColor} />
-                                    </>
-                                )}
-                                <StatCard title="Completed Projects/Courses" value={metrics.delivered} icon="check-circle" color="purple" />
-                                
-                                <div className="glass-panel p-4 rounded-xl shadow-win dark:shadow-win-dark flex flex-col justify-center relative overflow-hidden group border border-gray-200/50 dark:border-white/5">
-                                    <p className="text-xs text-blue-600 dark:text-blue-400 font-bold mb-1 relative z-10 uppercase tracking-widest">Active Students</p>
-                                    <p className="text-2xl md:text-3xl  text-gray-900 dark:text-white relative z-10">{studentsPanel.filter(s => s.status === 'Active' || s.status === 'Admitted').length} <span className="text-xs font-semibold text-gray-500">Learning</span></p>
-                                    <Icon name="graduation-cap" className="absolute -right-2 -bottom-2 w-16 h-16 text-blue-500/10 group-hover:scale-110 transition-transform" />
-                                </div>
-                                <div className="glass-panel p-4 rounded-xl shadow-win dark:shadow-win-dark flex flex-col justify-center relative overflow-hidden group border border-gray-200/50 dark:border-white/5">
-                                    <p className="text-xs text-purple-600 dark:text-purple-400 font-bold mb-1 relative z-10 uppercase tracking-widest">Active Projects</p>
-                                    <p className="text-2xl md:text-3xl  text-gray-900 dark:text-white relative z-10">{projects.filter(p => p.status === 'Ongoing').length} <span className="text-xs font-semibold text-gray-500">Ongoing</span></p>
-                                    <Icon name="briefcase" className="absolute -right-2 -bottom-2 w-16 h-16 text-purple-500/10 group-hover:scale-110 transition-transform" />
-                                </div>
-                                {auth?.role === 'Admin' && (
-    <>
-    <div className="glass-panel p-4 rounded-xl shadow-win dark:shadow-win-dark flex flex-col justify-center relative overflow-hidden group border border-gray-200/50 dark:border-white/5">
-        <p className="text-xs text-red-600 dark:text-red-400 font-bold mb-1 relative z-10 uppercase tracking-widest">Rejected Rate</p>
-                                        <p className="text-2xl md:text-3xl  text-gray-900 dark:text-white relative z-10">{metrics.fakeRate || 0}%</p>
-                                        <Icon name="alert-triangle" className="absolute -right-2 -bottom-2 w-16 h-16 text-red-500/10 group-hover:scale-110 transition-transform" />
+                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                        {['Admin', 'Manager', 'Team'].includes(auth?.role) ? (() => {
+                            const thisYM = moment().format('YYYY-MM');
+                            const lastYM = moment().subtract(1, 'months').format('YYYY-MM');
+                            const thisMoAdmitted = studentLeads.filter(s => ['Admitted', 'Active'].includes(s.status) && moment(parseCustomDate(s.admissionDate || s.timestamp)).format('YYYY-MM') === thisYM).length;
+                            const lastMoAdmitted = studentLeads.filter(s => ['Admitted', 'Active'].includes(s.status) && moment(parseCustomDate(s.admissionDate || s.timestamp)).format('YYYY-MM') === lastYM).length;
+                            const admDiff = thisMoAdmitted - lastMoAdmitted;
+
+                            const activeStudentsCnt = studentsPanel.filter(s => s.status === 'Active' || s.status === 'Admitted').length;
+                            const ongoingProjectsCnt = projects.filter(p => p.status === 'Ongoing').length;
+                            const completedProjectsCnt = projects.filter(p => p.status === 'Completed').length;
+
+                            const todayStr = moment().format('YYYY-MM-DD');
+                            const dueFollowupsCnt = [...clientLeads, ...studentLeads].filter(l => {
+                                if (!l.nextContact || l.nextContact === '-' || ['Admitted', 'Active', 'Completed', 'Dropped', 'Not Interested'].includes(l.status)) return false;
+                                const m = moment(l.nextContact);
+                                return m.isValid() && m.format('YYYY-MM-DD') <= todayStr;
+                            }).length;
+                            const uncontactedCnt = clientLeads.filter(c => c.contacted !== 'Yes' && !['Active', 'Completed', 'Dropped', 'Not Interested'].includes(c.status)).length + studentLeads.filter(s => s.status === 'Pending').length;
+
+                            const totalSeatsCap = Math.max(1, (seatConfig?.totalSeats || 30) * Math.max(1, batches.length));
+                            const labOccPct = Math.min(100, Math.round((bookings.length / totalSeatsCap) * 100));
+                            const atRiskCnt = studentsPanel.filter(s => {
+                                const arr = Array.isArray(s.attendance) ? s.attendance : [];
+                                if (arr.length < 2 || s.status !== 'Active') return false;
+                                const sorted = [...arr].sort((a, b) => new Date(b.date) - new Date(a.date));
+                                return sorted[0]?.status === 'absent' && sorted[1]?.status === 'absent';
+                            }).length;
+
+                            return (
+                                <>
+                                    {/* 1. This Month Admissions vs Last Month */}
+                                    <div onClick={() => { playSound('click'); window.location.hash = 'enrollments'; }} className="glass-panel p-4 rounded-2xl border border-blue-200/60 dark:border-blue-500/20 bg-blue-500/[0.05] dark:bg-blue-500/[0.09] cursor-pointer hover:border-[#005fb8] transition-all">
+                                        <div className="flex items-center justify-between gap-1 mb-1">
+                                            <p className="text-[10px] font-bold uppercase tracking-widest text-[#005fb8] dark:text-[#60cdff] truncate">Admissions (This Mo)</p>
+                                            <span className={`text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded ${admDiff >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
+                                                {admDiff >= 0 ? `+${admDiff}` : admDiff}
+                                            </span>
+                                        </div>
+                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{thisMoAdmitted}</p>
+                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Last Month: <strong className="font-numbers">{lastMoAdmitted}</strong></p>
                                     </div>
-                                    <div className="glass-panel p-4 rounded-xl shadow-win dark:shadow-win-dark flex flex-col justify-center relative overflow-hidden group border border-gray-200/50 dark:border-white/5">
-                                        <p className="text-xs text-orange-600 dark:text-orange-400 font-bold mb-1 relative z-10 uppercase tracking-widest">Pending Work</p>
-                                        <p className="text-2xl md:text-3xl  text-gray-900 dark:text-white relative z-10">{metrics.abandonedCount || 0} <span className="text-xs font-semibold text-gray-500">Tasks</span></p>
-                                        <Icon name="clock" className="absolute -right-2 -bottom-2 w-16 h-16 text-orange-500/10 group-hover:scale-110 transition-transform" />
+
+                                    {/* 2. Active Students */}
+                                    <div onClick={() => { playSound('click'); window.location.hash = 'students'; }} className="glass-panel p-4 rounded-2xl border border-emerald-200/60 dark:border-emerald-500/20 bg-emerald-500/[0.05] dark:bg-emerald-500/[0.09] cursor-pointer hover:border-emerald-500 transition-all">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1 truncate">Active Students</p>
+                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{activeStudentsCnt}</p>
+                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Currently learning</p>
                                     </div>
-                                    </>
-                                )}
-                            </>
+
+                                    {/* 3. Ongoing Agency Projects */}
+                                    <div onClick={() => { playSound('click'); window.location.hash = 'projects'; }} className="glass-panel p-4 rounded-2xl border border-purple-200/60 dark:border-purple-500/20 bg-purple-500/[0.05] dark:bg-purple-500/[0.09] cursor-pointer hover:border-purple-500 transition-all">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-purple-700 dark:text-purple-400 mb-1 truncate">Ongoing Projects</p>
+                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{ongoingProjectsCnt}</p>
+                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">{completedProjectsCnt} completed</p>
+                                    </div>
+
+                                    {/* 4. Today's Follow-ups */}
+                                    <div onClick={() => { playSound('click'); window.location.hash = 'clients'; }} className="glass-panel p-4 rounded-2xl border border-amber-200/60 dark:border-amber-500/20 bg-amber-500/[0.06] dark:bg-amber-500/[0.10] cursor-pointer hover:border-amber-500 transition-all">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400 mb-1 truncate">Follow-ups Due</p>
+                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-amber-600 dark:text-amber-400">{dueFollowupsCnt}</p>
+                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Calls scheduled today</p>
+                                    </div>
+
+                                    {/* 5. Uncontacted Leads */}
+                                    <div onClick={() => { playSound('click'); window.location.hash = 'clients'; }} className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 cursor-pointer hover:border-rose-400 transition-all">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-rose-500 mb-1 truncate">Uncontacted Leads</p>
+                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{uncontactedCnt}</p>
+                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Client + Student pending</p>
+                                    </div>
+
+                                    {/* 6. Lab Seat Occupancy */}
+                                    <div onClick={() => { playSound('click'); window.location.hash = 'seats'; }} className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 cursor-pointer hover:border-[#005fb8] transition-all">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-1 truncate">Lab Occupancy</p>
+                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{labOccPct}%</p>
+                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">{bookings.length}/{totalSeatsCap} seats booked</p>
+                                    </div>
+
+                                    {/* 7. At-Risk Students */}
+                                    <div onClick={() => { playSound('click'); window.location.hash = 'students'; }} className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 cursor-pointer hover:border-rose-400 transition-all">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-rose-600 dark:text-rose-400 mb-1 truncate">At-Risk Students</p>
+                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{atRiskCnt}</p>
+                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">2+ consecutive absences</p>
+                                    </div>
+
+                                    {/* 8. Finance Vault Shortcut (Zero Money Exposed Here!) */}
+                                    {auth?.role === 'Admin' && (
+                                        <div onClick={() => { playSound('click'); window.location.hash = 'expenses'; }} className="glass-panel p-4 rounded-2xl border border-dashed border-emerald-400/70 dark:border-emerald-500/35 bg-emerald-500/[0.04] cursor-pointer hover:bg-emerald-500/[0.10] transition-all flex flex-col justify-center">
+                                            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1 flex items-center gap-1">
+                                                <Icon name="lock" className="w-3 h-3" /> Finance Vault
+                                            </p>
+                                            <p className="text-sm md:text-base font-bold text-gray-900 dark:text-white">Open POS Finance →</p>
+                                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Monthly Income, Expense &amp; Pace</p>
+                                        </div>
+                                    )}
+                                </>
+                            );
+                        })()
                         ) : auth?.role === 'Affiliator' ? (
                             <>
                                 {/* 🟢 AFFILIATOR SPECIFIC METRICS */}
@@ -3062,7 +3123,7 @@
                     {/* Total Analytics Included Directly in Dashboard at the bottom */}
                     {auth?.role === 'Admin' && (
                         <div className="mt-8 pt-6 border-t border-gray-200/50 dark:border-white/10">
-                           <AnalyticsView orders={orders} metrics={metrics} startDate={startDate} endDate={endDate} auth={auth} projects={projects} clientLeads={clientLeads} studentLeads={studentLeads} studentsPanel={studentsPanel} batches={batches} bookings={bookings} videos={videos} seatConfig={seatConfig} activityLogs={activityLogs} onAddExpense={onAddExpense} />
+                           <AnalyticsView hideFinancials={true} orders={orders} metrics={metrics} startDate={startDate} endDate={endDate} auth={auth} projects={projects} clientLeads={clientLeads} studentLeads={studentLeads} studentsPanel={studentsPanel} batches={batches} bookings={bookings} videos={videos} seatConfig={seatConfig} activityLogs={activityLogs} onAddExpense={onAddExpense} />
                         </div>
                     )}
                 </div>
@@ -3557,7 +3618,7 @@
         };
 
        const ExpensesView = ({ expenses = [], incomes = [], orders = [], startDate = '', endDate = '', financeConfig = { savingsGoal: 10000, budgets: {}, balanceAdjustment: 0 }, setFinanceConfig, onAddExpense, executeAPI, fetchOrders, addToast }) => {
-            const [periodMode, setPeriodMode] = useState('all'); // 'all' | 'year' | 'month'
+            const [periodMode, setPeriodMode] = useState('month'); // 'month' (POS Default) | 'year' | 'all'
             const [selectedYear, setSelectedYear] = useState(moment().year());
             const [selectedMonthNum, setSelectedMonthNum] = useState(moment().month()); // 0-11
             const [pipelineTab, setPipelineTab] = useState('Income'); // 'Income' | 'Expense'
@@ -3635,18 +3696,23 @@
                 return m.format('YYYY-MM') === activeMonthKey;
             }, [hasGlobalDateFilter, startDate, endDate, periodMode, selectedYear, activeMonthKey]);
 
-            // 🟢 UNIFIED ALL INCOMES: Academy / Freelancing Course Admissions -> Office (Not Tuition)
+           // 🟢 UNIFIED ALL INCOMES (Tagged with Department: Academy vs Agency vs Direct for POS Comparison)
             const allUnifiedIncomes = useMemo(() => {
-                const manualList = incomes.map((inc, idx) => ({
-                    id: inc.id || `INC-${idx}`,
-                    Date: inc.Date || inc.Timestamp,
-                    Category: normalizeCategory(inc.Category, 'Income'),
-                    Note: inc.Note || '',
-                    Amount: parseAmt(inc.Amount),
-                    Timestamp: inc.Timestamp || inc.Date,
-                    isAutoSynced: false,
-                    sourceLabel: 'Manual Income'
-                }));
+                const manualList = incomes.map((inc, idx) => {
+                    const cat = normalizeCategory(inc.Category, 'Income');
+                    const dept = cat === 'Tuition' ? 'Academy' : (['Project', 'Freelancing'].includes(cat) ? 'Agency' : 'Direct');
+                    return {
+                        id: inc.id || `INC-${idx}`,
+                        Date: inc.Date || inc.Timestamp,
+                        Category: cat,
+                        dept,
+                        Note: inc.Note || '',
+                        Amount: parseAmt(inc.Amount),
+                        Timestamp: inc.Timestamp || inc.Date,
+                        isAutoSynced: false,
+                        sourceLabel: 'Manual Income'
+                    };
+                });
 
                 const autoOrderList = orders
                     .filter(o => {
@@ -3659,17 +3725,23 @@
                         const addrLow = String(o.Address || '').toLowerCase();
                         const crsLow = String(o.CourseName || '').toLowerCase();
                         let mappedCat = 'Profit';
-                        // Course admissions (including Freelancing / Academy) & Client services -> Office
-                        if (addrLow.includes('academy') || addrLow.includes('student') || crsLow.includes('(academy)') || addrLow.includes('client') || addrLow.includes('service') || crsLow.includes('(service)')) {
+                        let dept = 'Direct';
+                        if (addrLow.includes('academy') || addrLow.includes('student') || crsLow.includes('(academy)')) {
                             mappedCat = 'Office';
+                            dept = 'Academy';
+                        } else if (addrLow.includes('agency') || addrLow.includes('client') || addrLow.includes('service') || crsLow.includes('(service)')) {
+                            mappedCat = 'Office';
+                            dept = 'Agency';
                         } else if (addrLow.includes('project') || crsLow.includes('(project)')) {
                             mappedCat = 'Project';
+                            dept = 'Agency';
                         }
 
                         return {
                             id: o.TrxID,
                             Date: o.Timestamp,
                             Category: mappedCat,
+                            dept,
                             Note: `${o.Name || 'Client'} • ${o.CourseName || o.Address || 'Payment'}${parseAmt(o.Due) > 0 ? ` (Due: ${CURRENCY_SYMBOL}${parseAmt(o.Due).toLocaleString()})` : ''}`,
                             Amount: parseAmt(o.Paid),
                             Timestamp: o.Timestamp,
@@ -3680,6 +3752,92 @@
 
                 return [...manualList, ...autoOrderList];
             }, [incomes, orders]);
+
+            // 🧾 POS MONTHLY COMPARISON ENGINE (This Month vs Last Month + Same-Day Pace + Academy vs Agency Split)
+            const posCompare = useMemo(() => {
+                const nowM = moment();
+                const isViewingSelectedMonth = periodMode === 'month' && !hasGlobalDateFilter;
+                const targetMoment = isViewingSelectedMonth
+                    ? moment({ year: selectedYear, month: selectedMonthNum, day: 1 })
+                    : moment().startOf('month');
+                const prevMoment = moment(targetMoment).subtract(1, 'months');
+
+                const curYM = targetMoment.format('YYYY-MM');
+                const prevYM = prevMoment.format('YYYY-MM');
+                const isRunningMonth = curYM === nowM.format('YYYY-MM');
+                const dayOfMonth = isRunningMonth ? nowM.date() : targetMoment.daysInMonth();
+                const totalDaysInMonth = targetMoment.daysInMonth();
+
+                let curInc = 0, curExp = 0, curAcademy = 0, curAgency = 0, curDirect = 0, curIncCount = 0, curExpCount = 0;
+                let prevInc = 0, prevExp = 0, prevAcademy = 0, prevAgency = 0, prevDirect = 0;
+                let prevPaceInc = 0, prevPaceExp = 0;
+
+                allUnifiedIncomes.forEach(item => {
+                    const m = moment(parseCustomDate(item.Date || item.Timestamp));
+                    if (!m.isValid()) return;
+                    const ym = m.format('YYYY-MM');
+                    const amt = parseAmt(item.Amount);
+                    if (ym === curYM) {
+                        curInc += amt;
+                        curIncCount++;
+                        if (item.dept === 'Academy') curAcademy += amt;
+                        else if (item.dept === 'Agency') curAgency += amt;
+                        else curDirect += amt;
+                    } else if (ym === prevYM) {
+                        prevInc += amt;
+                        if (m.date() <= dayOfMonth) prevPaceInc += amt;
+                        if (item.dept === 'Academy') prevAcademy += amt;
+                        else if (item.dept === 'Agency') prevAgency += amt;
+                        else prevDirect += amt;
+                    }
+                });
+
+                expenses.forEach(e => {
+                    const m = moment(parseCustomDate(e.Date || e.Timestamp));
+                    if (!m.isValid()) return;
+                    const ym = m.format('YYYY-MM');
+                    const amt = parseAmt(e.Amount);
+                    if (ym === curYM) {
+                        curExp += amt;
+                        curExpCount++;
+                    } else if (ym === prevYM) {
+                        prevExp += amt;
+                        if (m.date() <= dayOfMonth) prevPaceExp += amt;
+                    }
+                });
+
+                const curNet = curInc - curExp;
+                const prevNet = prevInc - prevExp;
+                const prevPaceNet = prevPaceInc - prevPaceExp;
+
+                const pctChange = (cur, prev) => {
+                    if (prev > 0) return Math.round(((cur - prev) / prev) * 100);
+                    return cur > 0 ? 100 : 0;
+                };
+
+                // চলতি মাসে Same-Day Pace এর সাথে তুলনা (যেমন ১-১০ তারিখ বনাম গত মাসের ১-১০ তারিখ), আর পুরোনো মাসে পুরো মাসের তুলনা
+                const incCompareBase = isRunningMonth ? prevPaceInc : prevInc;
+                const expCompareBase = isRunningMonth ? prevPaceExp : prevExp;
+                const netCompareBase = isRunningMonth ? prevPaceNet : prevNet;
+
+                return {
+                    curLabel: targetMoment.format('MMM YYYY'),
+                    prevLabel: prevMoment.format('MMM YYYY'),
+                    isRunningMonth,
+                    dayOfMonth,
+                    totalDaysInMonth,
+                    curInc, curExp, curNet, curIncCount, curExpCount,
+                    prevInc, prevExp, prevNet,
+                    prevPaceInc, prevPaceExp, prevPaceNet,
+                    incGrowth: pctChange(curInc, incCompareBase),
+                    expGrowth: pctChange(curExp, expCompareBase),
+                    netGrowth: pctChange(curNet, Math.abs(netCompareBase)),
+                    curAcademy, prevAcademy, academyGrowth: pctChange(curAcademy, prevAcademy),
+                    curAgency, prevAgency, agencyGrowth: pctChange(curAgency, prevAgency),
+                    curDirect, prevDirect,
+                    curMargin: curInc > 0 ? Math.round((curNet / curInc) * 100) : 0
+                };
+            }, [allUnifiedIncomes, expenses, periodMode, hasGlobalDateFilter, selectedYear, selectedMonthNum]);
 
             // 🟢 LIVE RUNNING TOTAL FUND (All-Time Net + Reconciliation Adjustment)
             const { systemAllTimeNet, balanceAdjustment, totalFund } = useMemo(() => {
@@ -4252,62 +4410,182 @@
                         </div>
                     </div>
 
-                   {/* 4 Clean Normal-Border KPI Cards with Distinct Soft-Opacity Tints */}
+                   {/* 🧾 POS MONTHLY PERFORMANCE CARDS (Always Shows Active Month vs Last Month Comparison) */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                        {/* 1. TOTAL FUND (Standout Soft Blue/Indigo Opacity Tint) */}
-                        <div className={`p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 border transition-colors ${
-                            totalFund >= 0
+                        {/* 1. THIS MONTH REVENUE / INCOME */}
+                        <div className="p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 bg-emerald-500/[0.07] dark:bg-emerald-500/[0.11] border border-emerald-200/70 dark:border-emerald-500/25">
+                            <div className="flex justify-between items-center gap-1 mb-1">
+                                <p className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider truncate">
+                                    Income ({posCompare.curLabel})
+                                </p>
+                                <span className={`text-[9px] font-numbers font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                    posCompare.incGrowth >= 0
+                                        ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                                        : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                                }`}>
+                                    {posCompare.incGrowth >= 0 ? '▲' : '▼'} {Math.abs(posCompare.incGrowth)}%
+                                </span>
+                            </div>
+                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white truncate">
+                                {CURRENCY_SYMBOL} {posCompare.curInc.toLocaleString()}
+                            </p>
+                            <div className="mt-1.5 pt-1.5 border-t border-emerald-200/50 dark:border-white/10 space-y-0.5 text-[10px] text-gray-600 dark:text-gray-400 font-numbers">
+                                <div className="flex justify-between gap-1">
+                                    <span className="truncate">{posCompare.prevLabel} Full:</span>
+                                    <strong className="text-gray-800 dark:text-gray-200 shrink-0">{CURRENCY_SYMBOL}{posCompare.prevInc.toLocaleString()}</strong>
+                                </div>
+                                {posCompare.isRunningMonth && (
+                                    <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
+                                        <span className="truncate">Day 1–{posCompare.dayOfMonth} Last Mo:</span>
+                                        <span className="shrink-0">{CURRENCY_SYMBOL}{posCompare.prevPaceInc.toLocaleString()}</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* 2. THIS MONTH EXPENSE */}
+                        <div className="p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 bg-rose-500/[0.07] dark:bg-rose-500/[0.11] border border-rose-200/70 dark:border-rose-500/25">
+                            <div className="flex justify-between items-center gap-1 mb-1">
+                                <p className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider truncate">
+                                    Expense ({posCompare.curLabel})
+                                </p>
+                                <span className={`text-[9px] font-numbers font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                    posCompare.expGrowth <= 0
+                                        ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                                        : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                                }`}>
+                                    {posCompare.expGrowth > 0 ? '▲' : '▼'} {Math.abs(posCompare.expGrowth)}%
+                                </span>
+                            </div>
+                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white truncate">
+                                {CURRENCY_SYMBOL} {posCompare.curExp.toLocaleString()}
+                            </p>
+                            <div className="mt-1.5 pt-1.5 border-t border-rose-200/50 dark:border-white/10 space-y-0.5 text-[10px] text-gray-600 dark:text-gray-400 font-numbers">
+                                <div className="flex justify-between gap-1">
+                                    <span className="truncate">{posCompare.prevLabel} Full:</span>
+                                    <strong className="text-gray-800 dark:text-gray-200 shrink-0">{CURRENCY_SYMBOL}{posCompare.prevExp.toLocaleString()}</strong>
+                                </div>
+                                {posCompare.isRunningMonth && (
+                                    <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
+                                        <span className="truncate">Day 1–{posCompare.dayOfMonth} Last Mo:</span>
+                                        <span className="shrink-0">{CURRENCY_SYMBOL}{posCompare.prevPaceExp.toLocaleString()}</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* 3. THIS MONTH NET PROFIT / REVENUE */}
+                        <div className={`p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 border ${
+                            posCompare.curNet >= 0
                                 ? 'bg-blue-500/[0.08] dark:bg-blue-500/[0.13] border-blue-200/70 dark:border-blue-500/25'
                                 : 'bg-rose-500/[0.09] dark:bg-rose-500/[0.14] border-rose-200/70 dark:border-rose-500/25'
                         }`}>
-                            <div className="flex justify-between items-center gap-1 mb-1.5">
-                                <p className="text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase tracking-wider truncate">Total Fund</p>
-                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                                    savingsRate >= 30
-                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                        : savingsRate >= 15
-                                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                                }`}>{savingsRate}%</span>
+                            <div className="flex justify-between items-center gap-1 mb-1">
+                                <p className="text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase tracking-wider truncate">
+                                    Net Profit ({posCompare.curLabel})
+                                </p>
+                                <span className={`text-[9px] font-numbers font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                    posCompare.curMargin >= 30
+                                        ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                                        : posCompare.curMargin >= 10
+                                            ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                                            : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                                }`}>
+                                    {posCompare.curMargin}%
+                                </span>
                             </div>
-                            <p className={`text-lg sm:text-2xl font-numbers font-bold truncate ${totalFund >= 0 ? 'text-[#004a94] dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
-                                {totalFund < 0 ? '-' : ''}{CURRENCY_SYMBOL} {Math.abs(totalFund).toLocaleString()}
+                            <p className={`text-lg sm:text-2xl font-numbers font-bold truncate ${posCompare.curNet >= 0 ? 'text-[#004a94] dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
+                                {posCompare.curNet < 0 ? '-' : ''}{CURRENCY_SYMBOL} {Math.abs(posCompare.curNet).toLocaleString()}
                             </p>
-                            <p className="text-[10px] text-gray-600 dark:text-gray-400 mt-1 truncate">
-                                Net: {netSavings < 0 ? '-' : '+'}{CURRENCY_SYMBOL}{Math.abs(netSavings).toLocaleString()}{balanceAdjustment !== 0 ? ' • Synced' : ''}
-                            </p>
+                            <div className="mt-1.5 pt-1.5 border-t border-blue-200/50 dark:border-white/10 space-y-0.5 text-[10px] text-gray-600 dark:text-gray-400 font-numbers">
+                                <div className="flex justify-between gap-1">
+                                    <span className="truncate">{posCompare.prevLabel} Net:</span>
+                                    <strong className="text-gray-800 dark:text-gray-200 shrink-0">{posCompare.prevNet < 0 ? '-' : ''}{CURRENCY_SYMBOL}{Math.abs(posCompare.prevNet).toLocaleString()}</strong>
+                                </div>
+                                <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
+                                    <span className="truncate">Safe Daily:</span>
+                                    <span className="shrink-0">{CURRENCY_SYMBOL}{safeDailySpend.toLocaleString()}/d</span>
+                                </div>
+                            </div>
                         </div>
 
-                        {/* 2. TOTAL INCOME (Soft Emerald Opacity Tint) */}
-                        <div className="p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.09] border border-emerald-200/60 dark:border-emerald-500/20">
-                            <p className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider mb-1.5 truncate">Total Income</p>
-                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white truncate">{CURRENCY_SYMBOL} {totalIncome.toLocaleString()}</p>
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1 truncate">{periodIncomes.length} entries</p>
-                        </div>
-
-                        {/* 3. TOTAL EXPENSE (Soft Rose Opacity Tint) */}
-                        <div className="p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 bg-rose-500/[0.06] dark:bg-rose-500/[0.09] border border-rose-200/60 dark:border-rose-500/20">
-                            <p className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider mb-1.5 truncate">Total Expense</p>
-                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white truncate">{CURRENCY_SYMBOL} {totalExpense.toLocaleString()}</p>
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1 truncate">{periodExpenses.length} entries</p>
-                        </div>
-
-                        {/* 4. SAFE DAILY SPEND (Soft Amber Opacity Tint) */}
+                        {/* 4. RUNNING TOTAL FUND & RECEIVABLES */}
                         <div className="p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 bg-amber-500/[0.06] dark:bg-amber-500/[0.09] border border-amber-200/60 dark:border-amber-500/20">
-                            <div className="flex justify-between items-center gap-1 mb-1.5">
-                                <p className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider truncate">Safe Daily</p>
+                            <div className="flex justify-between items-center gap-1 mb-1">
+                                <p className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider truncate">Total Fund</p>
                                 {totalPendingDue > 0 && (
-                                    <a href="#orders" onClick={() => playSound('click')} className="text-[9px] font-bold font-numbers px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 shrink-0 hover:underline truncate max-w-[85px]" title="View Pending Dues in All Transactions">
+                                    <a href="#orders" onClick={() => playSound('click')} className="text-[9px] font-bold font-numbers px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 shrink-0 hover:underline truncate max-w-[90px]" title="View Pending Dues in All Transactions">
                                         Due: {CURRENCY_SYMBOL}{formatCompactMoney(totalPendingDue)}
                                     </a>
                                 )}
                             </div>
-                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white truncate">
-                                {CURRENCY_SYMBOL} {safeDailySpend.toLocaleString()}
+                            <p className={`text-lg sm:text-2xl font-numbers font-bold truncate ${totalFund >= 0 ? 'text-gray-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
+                                {totalFund < 0 ? '-' : ''}{CURRENCY_SYMBOL} {Math.abs(totalFund).toLocaleString()}
                             </p>
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1 truncate">
-                                {remainingDays}d left this month
-                            </p>
+                            <div className="mt-1.5 pt-1.5 border-t border-amber-200/50 dark:border-white/10 space-y-0.5 text-[10px] text-gray-600 dark:text-gray-400 font-numbers">
+                                <div className="flex justify-between gap-1">
+                                    <span className="truncate">Month Day:</span>
+                                    <strong className="text-gray-800 dark:text-gray-200 shrink-0">Day {posCompare.dayOfMonth}/{posCompare.totalDaysInMonth}</strong>
+                                </div>
+                                <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
+                                    <span className="truncate">{remainingDays}d left this month</span>
+                                    <span className="shrink-0">{balanceAdjustment !== 0 ? 'Synced ✓' : 'Live'}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 🏢 POS DEPARTMENT SPLIT: IT CENTER (ACADEMY) vs AGENCY — THIS MONTH vs LAST MONTH */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
+                        <div className="glass-panel p-3.5 rounded-2xl border border-blue-200/60 dark:border-blue-500/20 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#005fb8] dark:text-[#60cdff] flex items-center gap-1">
+                                    <Icon name="graduation-cap" className="w-3.5 h-3.5 shrink-0" /> IT Center (Academy)
+                                </span>
+                                <p className="text-base sm:text-lg font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
+                                    {CURRENCY_SYMBOL}{posCompare.curAcademy.toLocaleString()}
+                                </p>
+                                <p className="text-[10px] text-gray-500 font-numbers">
+                                    {posCompare.prevLabel}: {CURRENCY_SYMBOL}{posCompare.prevAcademy.toLocaleString()}
+                                </p>
+                            </div>
+                            <span className={`px-2 py-1 rounded-lg text-[10px] font-numbers font-bold shrink-0 ${posCompare.academyGrowth >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
+                                {posCompare.academyGrowth >= 0 ? '▲' : '▼'} {Math.abs(posCompare.academyGrowth)}%
+                            </span>
+                        </div>
+
+                        <div className="glass-panel p-3.5 rounded-2xl border border-purple-200/60 dark:border-purple-500/20 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1">
+                                    <Icon name="briefcase" className="w-3.5 h-3.5 shrink-0" /> Agency (Projects &amp; Clients)
+                                </span>
+                                <p className="text-base sm:text-lg font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
+                                    {CURRENCY_SYMBOL}{posCompare.curAgency.toLocaleString()}
+                                </p>
+                                <p className="text-[10px] text-gray-500 font-numbers">
+                                    {posCompare.prevLabel}: {CURRENCY_SYMBOL}{posCompare.prevAgency.toLocaleString()}
+                                </p>
+                            </div>
+                            <span className={`px-2 py-1 rounded-lg text-[10px] font-numbers font-bold shrink-0 ${posCompare.agencyGrowth >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
+                                {posCompare.agencyGrowth >= 0 ? '▲' : '▼'} {Math.abs(posCompare.agencyGrowth)}%
+                            </span>
+                        </div>
+
+                        <div className="glass-panel p-3.5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                                    <Icon name="wallet" className="w-3.5 h-3.5 shrink-0" /> Other / Direct Income
+                                </span>
+                                <p className="text-base sm:text-lg font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
+                                    {CURRENCY_SYMBOL}{posCompare.curDirect.toLocaleString()}
+                                </p>
+                                <p className="text-[10px] text-gray-500 font-numbers">
+                                    {posCompare.prevLabel}: {CURRENCY_SYMBOL}{posCompare.prevDirect.toLocaleString()}
+                                </p>
+                            </div>
+                            <span className="px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/10 text-[10px] font-numbers font-bold text-gray-600 dark:text-gray-300 shrink-0">
+                                {posCompare.curIncCount} in / {posCompare.curExpCount} out
+                            </span>
                         </div>
                     </div>
 
@@ -4955,7 +5233,7 @@
 // ==========================================
         // ULTIMATE 360° AGENCY & ACADEMY COMMAND CENTER
         // ==========================================
-        const AnalyticsView = ({ orders, expenses = [], metrics, startDate, endDate, auth, projects=[], clientLeads=[], studentLeads=[], studentsPanel=[], batches=[], bookings=[], videos=[], seatConfig={totalSeats:30}, activityLogs=[], onAddExpense }) => {
+        const AnalyticsView = ({ hideFinancials = false, orders, expenses = [], metrics, startDate, endDate, auth, projects=[], clientLeads=[], studentLeads=[], studentsPanel=[], batches=[], bookings=[], videos=[], seatConfig={totalSeats:30}, activityLogs=[], onAddExpense }) => {
             const [activeFunnelSection, setActiveFunnelSection] = useState(null); // 🟢 NEW STATE FOR INTERACTIVE FUNNEL
             const [visibleLogs, setVisibleLogs] = useState(20); // 🟢 FIX: State added here for Activity Logs
             
@@ -5302,8 +5580,8 @@
                         )}
                     </div>
 
-                    {/* 🟢 NEW MONEY MANAGEMENT CALENDAR COMPONENT PLACED HERE */}
-                    <SmartFinancialCalendar orders={orders} expenses={expenses} onAddExpense={onAddExpense} goTo={goTo} />
+                    {/* 🟢 NEW MONEY MANAGEMENT CALENDAR COMPONENT PLACED HERE (Hidden on Dashboard for Privacy) */}
+                    {!hideFinancials && <SmartFinancialCalendar orders={orders} expenses={expenses} onAddExpense={onAddExpense} goTo={goTo} />}
 
                     {/* ============================================================== */}
                     {/* WIDGET 2 & 3: ADVANCED AGENCY & ACADEMY HEALTH METRICS         */}
@@ -5330,7 +5608,7 @@
                                 <div className="w-full bg-gray-200/50 dark:bg-dark-700/50 rounded-full h-2 shadow-inner overflow-hidden">
                                     <div className="bg-teal-500 h-2 rounded-full transition-all" style={{width: `${sysData.metrics.projects.totalBudget > 0 ? Math.round((sysData.metrics.projects.collected / sysData.metrics.projects.totalBudget) * 100) : 0}%`}}></div>
                                 </div>
-                                <p className="text-[10px] text-gray-400 mt-1 font-numbers">({CURRENCY_SYMBOL}{(sysData.metrics.projects.collected/1000).toFixed(1)}k / {CURRENCY_SYMBOL}{(sysData.metrics.projects.totalBudget/1000).toFixed(1)}k)</p>
+                                {!hideFinancials && <p className="text-[10px] text-gray-400 mt-1 font-numbers">({CURRENCY_SYMBOL}{(sysData.metrics.projects.collected/1000).toFixed(1)}k / {CURRENCY_SYMBOL}{(sysData.metrics.projects.totalBudget/1000).toFixed(1)}k)</p>}
                             </div>
                         </div>
 
@@ -5418,21 +5696,23 @@
                             </div>
                         </div>
 
-                        {/* Widget 6: Outstanding Due Pipeline */}
-                        <div className="glass-panel p-5 rounded-2xl border border-gray-200/50 dark:border-white/5 shadow-sm">
-                            <h3 className="text-xs font-bold text-gray-800 dark:text-white uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-gray-100 dark:border-white/5 pb-2"><Icon name="dollar-sign" className="w-4 h-4 text-orange-500"/> Outstanding Dues</h3>
-                            <div className="space-y-3">
-                                {sysData.dueTracker.map((due, i) => (
-                                    <div key={i} onClick={() => goTo(due.route)} className="flex justify-between items-center p-2 hover:bg-gray-50 dark:hover:bg-dark-800 rounded-lg cursor-pointer transition-colors group">
-                                        <div className="min-w-0 pr-2">
-                                            <p className="text-sm font-semibold text-gray-800 dark:text-gray-200 truncate group-hover:text-orange-500 transition-colors">{due.name}</p>
-                                            <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-0.5">{due.type}</p>
+                        {/* Widget 6: Outstanding Due Pipeline (Hidden on Dashboard for Privacy) */}
+                        {!hideFinancials && (
+                            <div className="glass-panel p-5 rounded-2xl border border-gray-200/50 dark:border-white/5 shadow-sm">
+                                <h3 className="text-xs font-bold text-gray-800 dark:text-white uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-gray-100 dark:border-white/5 pb-2"><Icon name="dollar-sign" className="w-4 h-4 text-orange-500"/> Outstanding Dues</h3>
+                                <div className="space-y-3">
+                                    {sysData.dueTracker.map((due, i) => (
+                                        <div key={i} onClick={() => goTo(due.route)} className="flex justify-between items-center p-2 hover:bg-gray-50 dark:hover:bg-dark-800 rounded-lg cursor-pointer transition-colors group">
+                                            <div className="min-w-0 pr-2">
+                                                <p className="text-sm font-semibold text-gray-800 dark:text-gray-200 truncate group-hover:text-orange-500 transition-colors">{due.name}</p>
+                                                <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-0.5">{due.type}</p>
+                                            </div>
+                                            <span className="font-bold font-numbers text-red-500 whitespace-nowrap">{CURRENCY_SYMBOL}{due.amount.toLocaleString()}</span>
                                         </div>
-                                        <span className="font-bold font-numbers text-red-500 whitespace-nowrap">{CURRENCY_SYMBOL}{due.amount.toLocaleString()}</span>
-                                    </div>
-                                ))}
+                                    ))}
+                                </div>
                             </div>
-                        </div>
+                        )}
 
                         {/* Widget 7: Academy At-Risk Board */}
                         <div className="glass-panel p-5 rounded-2xl border border-gray-200/50 dark:border-white/5 shadow-sm">
@@ -7191,6 +7471,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
     const [showAddModal, setShowAddModal] = useState(false);
     const [isFetching, setIsFetching] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [showMoney, setShowMoney] = useState(false); 
 
     // 🟢 Dynamic Unique Services Extractor (This was missing earlier!)
     const uniqueServices = useMemo(() => {
@@ -7442,8 +7723,14 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
 
     const totalLeadsCount = filteredLeads.length;
     const convertedCount = filteredLeads.filter(l => ['Active', 'Completed'].includes(l.status)).length;
-    const totalRevenue = filteredLeads.reduce((sum, l) => sum + (Number(l.paid) || 0), 0);
-    const totalDue = filteredLeads.reduce((sum, l) => sum + (Number(l.due) || 0), 0);
+    const conversionRate = totalLeadsCount > 0 ? Math.round((convertedCount / totalLeadsCount) * 100) : 0;
+    const awaitingContactCount = filteredLeads.filter(l => l.contacted !== 'Yes' && !['Active', 'Completed', 'Dropped', 'Not Interested'].includes(l.status)).length;
+    const todayYMD = moment().format('YYYY-MM-DD');
+    const dueFollowupsCount = filteredLeads.filter(l => {
+        if (!l.nextContact || l.nextContact === '-' || ['Active', 'Completed', 'Dropped', 'Not Interested'].includes(l.status)) return false;
+        const m = moment(l.nextContact);
+        return m.isValid() && m.format('YYYY-MM-DD') <= todayYMD;
+    }).length;
 
     const funnelStats = [
         { name: 'Contacted', count: filteredLeads.filter(l => l.contacted === 'Yes').length, color: 'bg-blue-500' },
@@ -7480,33 +7767,52 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                     </h2>
                     <p className="hidden sm:block text-xs text-gray-500 mt-0.5 truncate">Manage service inquiries &amp; follow-ups.</p>
                 </div>
-                <button onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setFormData(defaultFormState); setShowAddModal(true); }} className="h-9 px-3.5 sm:px-4 bg-[#facc15] hover:bg-[#eab308] text-gray-900 rounded-xl font-bold shadow-sm flex items-center justify-center gap-1.5 text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 win-button">
-                    <Icon name="plus" className="w-4 h-4 shrink-0" /> <span>Add Client</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+                    {auth?.role === 'Admin' && (
+                        <button
+                            type="button"
+                            onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setShowMoney(prev => !prev); }}
+                            className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors win-button ${
+                                showMoney
+                                    ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-white dark:bg-dark-800 border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300'
+                            }`}
+                            title={showMoney ? 'Hide Amounts' : 'Show Amounts'}
+                        >
+                            <Icon name={showMoney ? 'eye' : 'eye-off'} className="w-3.5 h-3.5 shrink-0" />
+                            <span className="hidden sm:inline">{showMoney ? 'Hide ৳' : 'Show ৳'}</span>
+                        </button>
+                    )}
+                    <button onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setFormData(defaultFormState); setShowAddModal(true); }} className="h-9 px-3.5 sm:px-4 bg-[#facc15] hover:bg-[#eab308] text-gray-900 rounded-xl font-bold shadow-sm flex items-center justify-center gap-1.5 text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 win-button">
+                        <Icon name="plus" className="w-4 h-4 shrink-0" /> <span>Add Client</span>
+                    </button>
+                </div>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 transition-transform hover:-translate-y-1">
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-bold uppercase tracking-widest">Total Clients</p>
-                    <p className="text-3xl md:text-4xl font-normal text-gray-900 dark:text-white font-numbers">{totalLeadsCount}</p>
+            {/* 🛡️ Privacy-Safe Operational Sales KPIs (Zero Money Exposed on Screen) */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5">
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-1.5 font-bold uppercase tracking-widest">Total Clients</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white font-numbers">{totalLeadsCount}</p>
+                    <p className="text-[10px] text-gray-400 mt-1">Agency lead pipeline</p>
                 </div>
-                <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 transition-transform hover:-translate-y-1">
-                    <p className="text-xs text-blue-500 dark:text-blue-400 mb-2 font-bold uppercase tracking-widest">Converted</p>
-                    <p className="text-3xl md:text-4xl font-normal text-blue-600 dark:text-blue-400 font-numbers">{convertedCount}</p>
+                <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5">
+                    <p className="text-[11px] text-[#005fb8] dark:text-[#60cdff] mb-1.5 font-bold uppercase tracking-widest">Converted</p>
+                    <div className="flex items-baseline gap-2">
+                        <p className="text-2xl sm:text-3xl font-bold text-[#005fb8] dark:text-[#60cdff] font-numbers">{convertedCount}</p>
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-numbers font-bold">{conversionRate}%</span>
+                    </div>
+                    <p className="text-[10px] text-gray-400 mt-1">Conversion rate</p>
                 </div>
-                <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 transition-transform hover:-translate-y-1">
-                    <p className="text-xs text-green-500 dark:text-green-400 mb-2 font-bold uppercase tracking-widest">Collection</p>
-                    <p className="text-2xl md:text-3xl font-bold text-green-600 dark:text-green-400 font-numbers">
-                        <span style={{ fontFamily: "'Hind Siliguri', sans-serif" }} className="font-normal text-green-500 dark:text-green-500 mr-1">৳</span>
-                        {formatCompactAmount(totalRevenue)}
-                    </p>
+                <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5">
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400 mb-1.5 font-bold uppercase tracking-widest">Follow-up Due</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 font-numbers">{dueFollowupsCount}</p>
+                    <p className="text-[10px] text-gray-400 mt-1">Scheduled today / overdue</p>
                 </div>
-                <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 transition-transform hover:-translate-y-1">
-                    <p className="text-xs text-red-500 dark:text-red-400 mb-2 font-bold uppercase tracking-widest">Total Due</p>
-                    <p className="text-2xl md:text-3xl font-bold text-red-500 font-numbers">
-                        <span style={{ fontFamily: "'Hind Siliguri', sans-serif" }} className="font-normal text-red-400 dark:text-red-400 mr-1">৳</span>
-                        {formatCompactAmount(totalDue)}
-                    </p>
+                <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5">
+                    <p className="text-[11px] text-rose-500 dark:text-rose-400 mb-1.5 font-bold uppercase tracking-widest">Awaiting Call</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-rose-500 dark:text-rose-400 font-numbers">{awaitingContactCount}</p>
+                    <p className="text-[10px] text-gray-400 mt-1">Not contacted yet</p>
                 </div>
             </div>
 
@@ -7544,7 +7850,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                                     <th className="px-4 py-3 font-bold w-[140px] max-w-[160px]">Contact Info</th>
                                     <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">Service</th>
                                     <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">Status</th>
-                                    {auth?.role === 'Admin' && <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">Financial</th>}
+                                    {auth?.role === 'Admin' && showMoney && <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">Financial</th>}
                                     <th className="px-4 py-3 font-bold w-[140px] max-w-[160px]">Timeline</th>
                                     <th className="px-4 py-3 font-bold w-[130px] max-w-[150px]">Last Updated</th>
                                     <th className="px-4 py-3 font-bold w-[80px] sticky right-0 z-10 bg-gray-50/90 dark:bg-[#1a1a1a]/90 backdrop-blur shadow-[-4px_0_10px_rgba(0,0,0,0.02)] border-l border-gray-200/50 dark:border-white/5"></th>
@@ -7647,7 +7953,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                                             </div>
                                         </td>
                                         
-                                        {auth?.role === 'Admin' && (
+                                        {auth?.role === 'Admin' && showMoney && (
 <td className="px-4 py-3 align-middle font-numbers w-[120px] max-w-[140px]">
     <div className="flex flex-col gap-0.5 w-full min-w-0">
         <p className="text-green-600 dark:text-green-400 font-bold text-[11px] truncate flex items-center gap-1"><Icon name="check-circle" className="w-3 h-3 shrink-0"/> Paid: ৳{(Number(lead.paid)||0).toLocaleString()}</p>
@@ -11179,6 +11485,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
     const [showAddModal, setShowAddModal] = useState(false);
     const [isFetching, setIsFetching] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [showMoney, setShowMoney] = useState(false); // 🔒 ডিফল্টভাবে টাকার কলাম হাইড থাকবে
 
     const [globalCourseList] = useGlobalCourses();
     const categories = ['All', ...globalCourseList];
@@ -11406,8 +11713,20 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
     const totalLeadsCount = filteredLeads.length;
     const admittedCount = filteredLeads.filter(l => ['Admitted', 'Active'].includes(l.status)).length;
-    const totalRevenue = filteredLeads.reduce((sum, l) => sum + (Number(l.paid) || 0), 0);
-    const totalDue = filteredLeads.reduce((sum, l) => sum + (Number(l.due) || 0), 0);
+    const admissionRate = totalLeadsCount > 0 ? Math.round((admittedCount / totalLeadsCount) * 100) : 0;
+    const thisMonthYM = moment().format('YYYY-MM');
+    const thisMonthAdmitted = filteredLeads.filter(l => ['Admitted', 'Active'].includes(l.status) && moment(parseCustomDate(l.admissionDate || l.timestamp)).format('YYYY-MM') === thisMonthYM).length;
+    const hotInterestedCount = filteredLeads.filter(l => ['Interested', 'Following'].includes(l.status)).length;
+    const todayYMD = moment().format('YYYY-MM-DD');
+    const pendingFollowupsCount = filteredLeads.filter(l => {
+        if (['Admitted', 'Active', 'Completed', 'Dropped', 'Not Interested'].includes(l.status)) return false;
+        if (l.status === 'Pending') return true;
+        if (l.nextContact && l.nextContact !== '-') {
+            const m = moment(l.nextContact);
+            return m.isValid() && m.format('YYYY-MM-DD') <= todayYMD;
+        }
+        return false;
+    }).length;
 
     const statusStats = [
         { name: 'Admitted', count: admittedCount, color: 'bg-blue-500' },
@@ -11428,45 +11747,54 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     </h2>
                     <p className="hidden sm:block text-xs text-gray-500 mt-0.5 truncate">Manage course inquiries &amp; admissions.</p>
                 </div>
-                <button onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setFormData(defaultFormState); setShowAddModal(true); }} className="h-9 px-3.5 sm:px-4 bg-[#facc15] hover:bg-[#eab308] text-gray-900 rounded-xl font-bold shadow-sm flex items-center justify-center gap-1.5 text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 win-button">
-                    <Icon name="plus" className="w-4 h-4 shrink-0" /> <span>Add Student</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+                    {auth?.role === 'Admin' && (
+                        <button
+                            type="button"
+                            onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setShowMoney(prev => !prev); }}
+                            className={`h-9 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors win-button ${
+                                showMoney
+                                    ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-white dark:bg-dark-800 border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300'
+                            }`}
+                            title={showMoney ? 'Hide Amounts' : 'Show Amounts'}
+                        >
+                            <Icon name={showMoney ? 'eye' : 'eye-off'} className="w-3.5 h-3.5 shrink-0" />
+                            <span className="hidden sm:inline">{showMoney ? 'Hide ৳' : 'Show ৳'}</span>
+                        </button>
+                    )}
+                    <button onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setFormData(defaultFormState); setShowAddModal(true); }} className="h-9 px-3.5 sm:px-4 bg-[#facc15] hover:bg-[#eab308] text-gray-900 rounded-xl font-bold shadow-sm flex items-center justify-center gap-1.5 text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 win-button">
+                        <Icon name="plus" className="w-4 h-4 shrink-0" /> <span>Add Student</span>
+                    </button>
+                </div>
             </div>
 
-           {/* 🟢 Compact Amount Formatter (Always in 'k') */}
-            {(() => {
-                const formatCompactAmount = (num) => {
-                    if (!num || num === 0) return '0';
-                    return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-                };
-
-                return (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 transition-transform hover:-translate-y-1">
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-bold uppercase tracking-widest">Total Inquiries</p>
-                            <p className="text-3xl md:text-4xl font-normal text-gray-900 dark:text-white font-numbers">{totalLeadsCount}</p>
-                        </div>
-                        <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 transition-transform hover:-translate-y-1">
-                            <p className="text-xs text-blue-500 dark:text-blue-400 mb-2 font-bold uppercase tracking-widest">Admitted</p>
-                            <p className="text-3xl md:text-4xl font-normal text-blue-600 dark:text-blue-400 font-numbers">{admittedCount}</p>
-                        </div>
-                        <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 transition-transform hover:-translate-y-1">
-                            <p className="text-xs text-green-500 dark:text-green-400 mb-2 font-bold uppercase tracking-widest">Collection</p>
-                            <p className="text-2xl md:text-3xl font-bold text-green-600 dark:text-green-400 font-numbers">
-                                <span style={{ fontFamily: "'Hind Siliguri', sans-serif" }} className="font-normal text-green-500 dark:text-green-500 mr-1">৳</span>
-                                {formatCompactAmount(totalRevenue)}
-                            </p>
-                        </div>
-                        <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 transition-transform hover:-translate-y-1">
-                            <p className="text-xs text-red-500 dark:text-red-400 mb-2 font-bold uppercase tracking-widest">Total Due</p>
-                            <p className="text-2xl md:text-3xl font-bold text-red-500 font-numbers">
-                                <span style={{ fontFamily: "'Hind Siliguri', sans-serif" }} className="font-normal text-red-400 dark:text-red-400 mr-1">৳</span>
-                                {formatCompactAmount(totalDue)}
-                            </p>
-                        </div>
+            {/* 🛡️ Privacy-Safe Academy Admissions KPIs (Zero Money Exposed on Screen) */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5">
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-1.5 font-bold uppercase tracking-widest">Total Inquiries</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white font-numbers">{totalLeadsCount}</p>
+                    <p className="text-[10px] text-gray-400 mt-1">Academy lead pipeline</p>
+                </div>
+                <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5">
+                    <p className="text-[11px] text-[#005fb8] dark:text-[#60cdff] mb-1.5 font-bold uppercase tracking-widest">Admitted</p>
+                    <div className="flex items-baseline gap-2">
+                        <p className="text-2xl sm:text-3xl font-bold text-[#005fb8] dark:text-[#60cdff] font-numbers">{admittedCount}</p>
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-numbers font-bold">{admissionRate}%</span>
                     </div>
-                );
-            })()}
+                    <p className="text-[10px] text-gray-400 mt-1">This month: <strong className="font-numbers text-gray-600 dark:text-gray-300">{thisMonthAdmitted}</strong></p>
+                </div>
+                <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5">
+                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mb-1.5 font-bold uppercase tracking-widest">Hot / Interested</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400 font-numbers">{hotInterestedCount}</p>
+                    <p className="text-[10px] text-gray-400 mt-1">Ready to enroll</p>
+                </div>
+                <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5">
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400 mb-1.5 font-bold uppercase tracking-widest">Pending / Call Due</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 font-numbers">{pendingFollowupsCount}</p>
+                    <p className="text-[10px] text-gray-400 mt-1">Needs follow-up today</p>
+                </div>
+            </div>
 
             <div className="flex flex-col xl:flex-row gap-5 items-start">
                 <div className="flex-1 bg-white dark:bg-[#1f1f1f] rounded-3xl shadow-sm border border-gray-100/50 dark:border-white/5 w-full overflow-hidden pb-4 relative z-0">
@@ -11504,7 +11832,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     <th className="px-4 py-3 font-bold w-[140px] max-w-[160px]">Contact Info</th>
                                     <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">Course</th>
                                     <th className="px-4 py-3 font-bold w-[100px] max-w-[120px]">Status</th>
-                                    {auth?.role === 'Admin' && <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">Financial</th>}
+                                    {auth?.role === 'Admin' && showMoney && <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">Financial</th>}
                                     <th className="px-4 py-3 font-bold w-[140px] max-w-[160px]">Timeline</th>
                                     <th className="px-4 py-3 font-bold w-[130px] max-w-[150px]">Last Updated</th>
                                     {/* 🟢 Sticky Actions Header */}
@@ -11589,7 +11917,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         </td>
                                         
                                         {/* 5. Financial (Paid, Due) */}
-                                        {auth?.role === 'Admin' && (
+                                        {auth?.role === 'Admin' && showMoney && (
 <td className="px-4 py-3 align-middle font-numbers w-[120px] max-w-[140px]">
     <div className="flex flex-col gap-0.5 w-full min-w-0">
         <p className="text-green-600 dark:text-green-400 font-bold text-[11px] truncate flex items-center gap-1"><Icon name="check-circle" className="w-3 h-3 shrink-0"/> Paid: ৳{(Number(lead.paid)||0).toLocaleString()}</p>
@@ -14056,33 +14384,54 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
     // ==========================================
         // 📄 OFFICIAL A4 OFFICE PAD / NOTICE GENERATOR (NARROW MARGIN + ULTRA HD PNG & PDF)
         // ==========================================
-        const OfficePadWidget = ({ auth, addToast }) => {
+       const OfficePadWidget = ({ auth, addToast }) => {
             const playAudio = (t) => { if (typeof window.playSound === 'function') window.playSound(t); };
             const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
             const LOGO_ICON = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp';
 
+            // 📐 ৪টি প্রফেশনাল পেপার ও সোশ্যাল মিডিয়া ক্যানভাস সাইজ
+            const PAD_SIZES = {
+                'a4': { id: 'a4', label: 'A4 Pad', badge: '210×297 mm', w: 794, h: 1123, mmW: 210, mmH: 297, orient: 'portrait', padX: 48, topPad: 36, logoH: 60, wmSize: 330, compact: false },
+                '1:1': { id: '1:1', label: '1:1 Post', badge: 'Square (1:1)', w: 900, h: 900, mmW: 210, mmH: 210, orient: 'portrait', padX: 48, topPad: 28, logoH: 54, wmSize: 300, compact: false },
+                '4:3': { id: '4:3', label: '4:3 Notice', badge: 'Landscape (4:3)', w: 960, h: 720, mmW: 240, mmH: 180, orient: 'landscape', padX: 44, topPad: 22, logoH: 46, wmSize: 230, compact: true },
+                '9:16': { id: '9:16', label: '9:16 Story', badge: 'Vertical (9:16)', w: 720, h: 1280, mmW: 180, mmH: 320, orient: 'portrait', padX: 42, topPad: 42, logoH: 56, wmSize: 310, compact: false }
+            };
+
             const [pad, setPad] = useState({
+                sizeId: 'a4',
+                headerSubtitle: 'IT Training  •  Freelancing  •  Digital Agency  •  AI Solutions',
                 refNo: `FIT/${moment().format('YYYY')}/${moment().format('MMDD')}`,
                 date: moment().format('YYYY-MM-DD'),
                 title: 'জরুরি বিজ্ঞপ্তি',
-                body: 'এতদ্বারা ফরিদপুর আইটি ইনস্টিটিউটের সকল ব্যাচের শিক্ষার্থীদের অবগতির জন্য জানানো যাচ্ছে যে,\n\nআপনার নোটিশ বা বিজ্ঞপ্তির মূল বক্তব্য এখানে লিখুন। ন্যারো মার্জিন (0.5 ইঞ্চি) অনুযায়ী প্রতিটি লাইন সুন্দরভাবে A4 প্যাডের ভেতরে বসে যাবে।\n\nধন্যবাদান্তে,\nকর্তৃপক্ষ, ফরিদপুর আইটি ইনস্টিটিউট।',
+                body: 'এতদ্বারা ফরিদপুর আইটি ইনস্টিটিউটের সকল ব্যাচের শিক্ষার্থীদের অবগতির জন্য জানানো যাচ্ছে যে,\n\nআপনার নোটিশ বা বিজ্ঞপ্তির মূল বক্তব্য এখানে লিখুন। ন্যারো মার্জিন অনুযায়ী প্রতিটি লাইন সুন্দরভাবে প্যাডের ভেতরে বসে যাবে।\n\nধন্যবাদান্তে,\nকর্তৃপক্ষ, ফরিদপুর আইটি ইনস্টিটিউট।',
+                footerAddress: '19/A, Sharmin Villa (4th Floor), Rajendra College Road, Faridpur Sadar',
+                footerContact: '+8801642890942  |  info@faridpurit.com  |  www.faridpurit.com',
                 signerName: auth?.name || 'Md. Roise Uddin',
                 signerTitle: 'Director, Faridpur IT Institute',
                 fontSize: 15,
                 align: 'left',
-                showSignature: true
+                showSignature: true,
+                signatureImg: null
             });
+
+            const [sigInkColor, setSigInkColor] = useState('#09203f');
+            const [showSigDraw, setShowSigDraw] = useState(false);
+            const sigCanvasRef = useRef(null);
+            const isDrawingSigRef = useRef(false);
+
             const [exporting, setExporting] = useState(''); // '' | 'png' | 'pdf'
             const previewHostRef = useRef(null);
             const [previewScale, setPreviewScale] = useState(0.75);
 
-            // 📱 মোবাইল, ট্যাব ও পিসিতে A4 (794x1123) প্রিভিউ অটো-ফিট করা (জিরো হরিজন্টাল স্ক্রল)
+            const activeSize = PAD_SIZES[pad.sizeId] || PAD_SIZES['a4'];
+
+            // 📱 মোবাইল, ট্যাব ও পিসিতে যেকোনো সাইজ (A4, 1:1, 4:3, 9:16) অটো-ফিট করা
             useEffect(() => {
                 const updateScale = () => {
                     if (!previewHostRef.current) return;
                     const availW = previewHostRef.current.clientWidth - 16;
                     if (availW > 100) {
-                        setPreviewScale(Math.min(1, Math.max(0.32, availW / 794)));
+                        setPreviewScale(Math.min(1, Math.max(0.28, availW / activeSize.w)));
                     }
                 };
                 updateScale();
@@ -14096,9 +14445,74 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     if (ro) ro.disconnect();
                     window.removeEventListener('resize', updateScale);
                 };
-            }, []);
+            }, [activeSize.w]);
 
-            // ⚡ Ultra HD Unscaled A4 Canvas Capture (300–400 DPI, Zero Broken Shapes)
+            // ✍️ ইলেকট্রনিক সিগনেচার (Draw + Upload PNG)
+            const getSigPoint = (e) => {
+                const canvas = sigCanvasRef.current;
+                if (!canvas) return { x: 0, y: 0 };
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+                    y: (e.clientY - rect.top) * (canvas.height / rect.height)
+                };
+            };
+
+            const handleSigDown = (e) => {
+                const canvas = sigCanvasRef.current;
+                if (!canvas) return;
+                if (e.pointerId !== undefined && canvas.setPointerCapture) {
+                    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+                }
+                isDrawingSigRef.current = true;
+                const ctx = canvas.getContext('2d');
+                const pt = getSigPoint(e);
+                ctx.beginPath();
+                ctx.moveTo(pt.x, pt.y);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = 3.2;
+                ctx.strokeStyle = sigInkColor;
+            };
+
+            const handleSigMove = (e) => {
+                if (!isDrawingSigRef.current || !sigCanvasRef.current) return;
+                const ctx = sigCanvasRef.current.getContext('2d');
+                const pt = getSigPoint(e);
+                ctx.lineTo(pt.x, pt.y);
+                ctx.stroke();
+            };
+
+            const handleSigUp = () => {
+                if (!isDrawingSigRef.current || !sigCanvasRef.current) return;
+                isDrawingSigRef.current = false;
+                const dataUrl = sigCanvasRef.current.toDataURL('image/png');
+                setPad(p => ({ ...p, signatureImg: dataUrl }));
+            };
+
+            const handleClearSignature = () => {
+                playAudio('click');
+                if (sigCanvasRef.current) {
+                    const ctx = sigCanvasRef.current.getContext('2d');
+                    ctx.clearRect(0, 0, sigCanvasRef.current.width, sigCanvasRef.current.height);
+                }
+                setPad(p => ({ ...p, signatureImg: null }));
+            };
+
+            const handleUploadSignature = (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    setPad(p => ({ ...p, signatureImg: ev.target.result }));
+                    playAudio('success');
+                    addToast('ইলেকট্রনিক সিগনেচার যুক্ত হয়েছে!', 'success');
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            };
+
+            // ⚡ Ultra HD Unscaled Canvas Capture (যেকোনো সাইজে 3K–4K ক্রিস্প এক্সপোর্ট)
             const captureOfficePadCanvas = async () => {
                 const el = document.getElementById('fitOfficePadA4');
                 if (!el) throw new Error('Office Pad canvas not found');
@@ -14123,10 +14537,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     try {
                         const canvas = await html2canvas(el, {
                             scale: sc,
-                            width: 794,
-                            height: 1123,
-                            windowWidth: 1200,
-                            windowHeight: 1400,
+                            width: activeSize.w,
+                            height: activeSize.h,
+                            windowWidth: Math.max(1200, activeSize.w + 100),
+                            windowHeight: Math.max(1400, activeSize.h + 100),
                             useCORS: true,
                             allowTaint: false,
                             backgroundColor: '#ffffff',
@@ -14137,8 +14551,8 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 const clonedPad = clonedDoc.getElementById('fitOfficePadA4');
                                 const clonedShell = clonedDoc.getElementById('fitOfficePadScaleShell');
                                 if (clonedShell) {
-                                    clonedShell.style.width = '794px';
-                                    clonedShell.style.height = '1123px';
+                                    clonedShell.style.width = `${activeSize.w}px`;
+                                    clonedShell.style.height = `${activeSize.h}px`;
                                     clonedShell.style.overflow = 'visible';
                                 }
                                 if (clonedPad) {
@@ -14160,10 +14574,11 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 playAudio('action');
                 setExporting('png');
                 try {
-                    addToast('Ultra HD PNG তৈরি হচ্ছে...', 'info');
+                    addToast(`Ultra HD PNG (${activeSize.label}) তৈরি হচ্ছে...`, 'info');
                     const canvas = await captureOfficePadCanvas();
                     const dataUrl = canvas.toDataURL('image/png', 1.0);
-                    const fileName = `FaridpurIT_Pad_${pad.date || moment().format('YYYY-MM-DD')}.png`;
+                    const tag = activeSize.id.replace(':', 'x');
+                    const fileName = `FaridpurIT_Pad_${tag}_${pad.date || moment().format('YYYY-MM-DD')}.png`;
 
                     if (window.AndroidApp && typeof window.AndroidApp.saveBase64File === 'function') {
                         window.AndroidApp.saveBase64File(dataUrl, fileName, 'image/png');
@@ -14197,20 +14612,21 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             document.head.appendChild(script);
                         });
                     }
-                    addToast('Ultra HD A4 PDF তৈরি হচ্ছে...', 'info');
+                    addToast(`Ultra HD PDF (${activeSize.label}) তৈরি হচ্ছে...`, 'info');
                     const canvas = await captureOfficePadCanvas();
                     const imgData = canvas.toDataURL('image/png', 1.0);
                     const { jsPDF } = window.jspdf;
                     const pdf = new jsPDF({
-                        orientation: 'portrait',
+                        orientation: activeSize.orient,
                         unit: 'mm',
-                        format: 'a4',
+                        format: activeSize.id === 'a4' ? 'a4' : [activeSize.mmW, activeSize.mmH],
                         compress: false
                     });
-                    pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'NONE');
-                    pdf.save(`FaridpurIT_Notice_A4_${pad.date || moment().format('YYYY-MM-DD')}.pdf`);
+                    pdf.addImage(imgData, 'PNG', 0, 0, activeSize.mmW, activeSize.mmH, undefined, 'NONE');
+                    const tag = activeSize.id.replace(':', 'x');
+                    pdf.save(`FaridpurIT_Notice_${tag}_${pad.date || moment().format('YYYY-MM-DD')}.pdf`);
                     playAudio('success');
-                    addToast('Ultra HD A4 PDF ডাউনলোড হয়েছে!', 'success');
+                    addToast(`Ultra HD PDF (${activeSize.label}) ডাউনলোড হয়েছে!`, 'success');
                 } catch (err) {
                     addToast('PDF এক্সপোর্ট করা যায়নি। আবার চেষ্টা করুন।', 'error');
                 }
@@ -14237,6 +14653,8 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             };
 
             const formattedPadDate = pad.date ? moment(pad.date).format('DD MMM YYYY') : '';
+            const wmLeft = Math.round((activeSize.w - activeSize.wmSize) / 2);
+            const wmTop = Math.round((activeSize.h - activeSize.wmSize) / 2);
 
             return (
                 <div className="space-y-4 pt-4 border-t border-gray-200/70 dark:border-white/10 w-full max-w-full overflow-x-hidden">
@@ -14253,10 +14671,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         <div className="min-w-0">
                             <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
                                 <Icon name="file-text" className="w-5 h-5 text-rose-600 shrink-0" />
-                                <span className="truncate">Official Office Pad (A4)</span>
+                                <span className="truncate">Official Office Pad &amp; Notice Studio</span>
                             </h2>
                             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                                নোটিশ, বিজ্ঞপ্তি বা অফিশিয়াল চিঠি লিখে Ultra HD PDF বা PNG হিসেবে ডাউনলোড ও শেয়ার করুন।
+                                A4, 1:1, 4:3 বা 9:16 সাইজে নোটিশ, বিজ্ঞপ্তি ও ডিজিটাল সিগনেচারসহ Ultra HD PNG/PDF তৈরি করুন।
                             </p>
                         </div>
 
@@ -14282,10 +14700,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         </div>
                     </div>
 
-                    {/* Responsive 2-Column Builder: Left Editor (5) | Right Live A4 Canvas (7) */}
+                    {/* Responsive 2-Column Builder: Left Editor (5) | Right Live Canvas (7) */}
                     <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
 
-                        {/* LEFT: Clean Editor Controls */}
+                        {/* LEFT: Full Editable Controls */}
                         <div className="xl:col-span-5 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3.5 min-w-0">
                             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-white/10 flex-wrap">
                                 <span className="text-xs font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
@@ -14298,9 +14716,42 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 </div>
                             </div>
 
+                            {/* 📐 Paper / Social Canvas Size Selector */}
+                            <div>
+                                <label className="block text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase mb-1.5">Paper / Post Size</label>
+                                <div className="grid grid-cols-4 gap-1.5">
+                                    {Object.values(PAD_SIZES).map(sz => (
+                                        <button
+                                            key={sz.id}
+                                            type="button"
+                                            onClick={() => { playAudio('click'); setPad(p => ({ ...p, sizeId: sz.id })); }}
+                                            className={`py-2 px-1.5 rounded-xl border text-center transition-all ${
+                                                pad.sizeId === sz.id
+                                                    ? 'bg-[#005fb8] text-white border-[#005fb8] shadow-sm'
+                                                    : 'bg-white dark:bg-dark-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-white/10 hover:border-[#005fb8]/50'
+                                            }`}
+                                        >
+                                            <span className="block text-[11px] font-bold leading-tight whitespace-nowrap">{sz.label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* ✏️ Editable Header Tagline Below Logo */}
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Header Subtitle (Below Logo)</label>
+                                <input
+                                    type="text"
+                                    value={pad.headerSubtitle}
+                                    onChange={e => setPad(p => ({ ...p, headerSubtitle: e.target.value }))}
+                                    placeholder="IT Training • Freelancing • Digital Agency"
+                                    className="w-full input-style px-3 py-2 text-xs font-semibold"
+                                />
+                            </div>
+
                             <div className="grid grid-cols-2 gap-2.5">
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Ref / Memo No (Optional)</label>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Ref / Memo No</label>
                                     <input
                                         type="text"
                                         value={pad.refNo}
@@ -14333,11 +14784,11 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                             <div>
                                 <div className="flex items-center justify-between mb-1">
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase">Body Text (Narrow Margin Auto-Fit)</label>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase">Body Text (Narrow Margin)</label>
                                     <span className="text-[10px] font-numbers text-gray-400">{pad.body.length} chars</span>
                                 </div>
                                 <textarea
-                                    rows="9"
+                                    rows="7"
                                     value={pad.body}
                                     onChange={e => setPad(p => ({ ...p, body: e.target.value }))}
                                     placeholder="আপনার নোটিশ বা বিজ্ঞপ্তির বিস্তারিত এখানে লিখুন..."
@@ -14346,16 +14797,11 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             </div>
 
                             {/* Typography & Alignment Controls */}
-                            <div className="grid grid-cols-2 gap-2.5 pt-1">
+                            <div className="grid grid-cols-2 gap-2.5">
                                 <div>
                                     <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Font Size</label>
                                     <div className="grid grid-cols-4 gap-1 bg-gray-100 dark:bg-dark-900 p-1 rounded-lg">
-                                        {[
-                                            { v: 13, l: 'S' },
-                                            { v: 15, l: 'M' },
-                                            { v: 17, l: 'L' },
-                                            { v: 20, l: 'XL' }
-                                        ].map(sz => (
+                                        {[{ v: 13, l: 'S' }, { v: 15, l: 'M' }, { v: 17, l: 'L' }, { v: 20, l: 'XL' }].map(sz => (
                                             <button
                                                 key={sz.v}
                                                 type="button"
@@ -14367,15 +14813,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         ))}
                                     </div>
                                 </div>
-
                                 <div>
                                     <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Text Align</label>
                                     <div className="grid grid-cols-3 gap-1 bg-gray-100 dark:bg-dark-900 p-1 rounded-lg">
-                                        {[
-                                            { v: 'left', l: 'Left' },
-                                            { v: 'justify', l: 'Justify' },
-                                            { v: 'center', l: 'Center' }
-                                        ].map(al => (
+                                        {[{ v: 'left', l: 'Left' }, { v: 'justify', l: 'Justify' }, { v: 'center', l: 'Center' }].map(al => (
                                             <button
                                                 key={al.v}
                                                 type="button"
@@ -14389,10 +14830,12 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 </div>
                             </div>
 
-                            {/* Optional Signature Block Controls */}
-                            <div className="p-3 rounded-xl bg-gray-50/90 dark:bg-dark-900/40 border border-gray-200/70 dark:border-white/10 space-y-2">
+                            {/* ✍️ Electronic Signature (Draw Pad + PNG Upload) & Signatory Block */}
+                            <div className="p-3 rounded-xl bg-gray-50/90 dark:bg-dark-900/40 border border-gray-200/70 dark:border-white/10 space-y-2.5">
                                 <label className="flex items-center justify-between cursor-pointer">
-                                    <span className="text-[11px] font-bold text-gray-700 dark:text-gray-200">Show Authority Signature Block</span>
+                                    <span className="text-[11px] font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                                        <Icon name="pen-tool" className="w-3.5 h-3.5 text-[#005fb8]" /> Authority &amp; E-Signature
+                                    </span>
                                     <input
                                         type="checkbox"
                                         checked={pad.showSignature}
@@ -14400,24 +14843,108 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         className="w-4 h-4 accent-[#005fb8]"
                                     />
                                 </label>
+
                                 {pad.showSignature && (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                                        <input
-                                            type="text"
-                                            value={pad.signerName}
-                                            onChange={e => setPad(p => ({ ...p, signerName: e.target.value }))}
-                                            placeholder="Signatory Name"
-                                            className="w-full input-style px-2.5 py-1.5 text-xs font-semibold"
-                                        />
-                                        <input
-                                            type="text"
-                                            value={pad.signerTitle}
-                                            onChange={e => setPad(p => ({ ...p, signerTitle: e.target.value }))}
-                                            placeholder="Designation"
-                                            className="w-full input-style px-2.5 py-1.5 text-xs"
-                                        />
+                                    <div className="space-y-2.5 pt-1">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            <input
+                                                type="text"
+                                                value={pad.signerName}
+                                                onChange={e => setPad(p => ({ ...p, signerName: e.target.value }))}
+                                                placeholder="Signatory Name"
+                                                className="w-full input-style px-2.5 py-1.5 text-xs font-semibold"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={pad.signerTitle}
+                                                onChange={e => setPad(p => ({ ...p, signerTitle: e.target.value }))}
+                                                placeholder="Designation"
+                                                className="w-full input-style px-2.5 py-1.5 text-xs"
+                                            />
+                                        </div>
+
+                                        {/* E-Signature Action Row */}
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            <button
+                                                type="button"
+                                                onClick={() => { playAudio('click'); setShowSigDraw(prev => !prev); }}
+                                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition-colors ${
+                                                    showSigDraw
+                                                        ? 'bg-[#005fb8] text-white border-[#005fb8]'
+                                                        : 'bg-white dark:bg-dark-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-white/10'
+                                                }`}
+                                            >
+                                                <Icon name="pen-tool" className="w-3 h-3" /> {showSigDraw ? 'Hide Draw Pad' : 'Draw E-Sign'}
+                                            </button>
+
+                                            <label className="px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                                                <Icon name="upload" className="w-3 h-3" /> Upload PNG
+                                                <input type="file" accept="image/*" onChange={handleUploadSignature} className="hidden" />
+                                            </label>
+
+                                            {pad.signatureImg && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleClearSignature}
+                                                    className="px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 text-[11px] font-bold ml-auto"
+                                                >
+                                                    Clear Sign
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {/* Interactive Touch & Mouse Signature Drawing Canvas */}
+                                        {showSigDraw && (
+                                            <div className="space-y-1.5">
+                                                <div className="flex items-center justify-between text-[10px] text-gray-500">
+                                                    <span>নিচের সাদা বক্সে স্বাক্ষর আঁকুন (মাউস বা আঙুলে):</span>
+                                                    <div className="flex items-center gap-1.5">
+                                                        {['#09203f', '#000000', '#005fb8'].map(c => (
+                                                            <button
+                                                                key={c}
+                                                                type="button"
+                                                                onClick={() => setSigInkColor(c)}
+                                                                className={`w-4 h-4 rounded-full border ${sigInkColor === c ? 'ring-2 ring-offset-1 ring-[#005fb8]' : 'border-gray-300'}`}
+                                                                style={{ backgroundColor: c }}
+                                                                title="Ink Color"
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                                <canvas
+                                                    ref={sigCanvasRef}
+                                                    width={420}
+                                                    height={130}
+                                                    onPointerDown={handleSigDown}
+                                                    onPointerMove={handleSigMove}
+                                                    onPointerUp={handleSigUp}
+                                                    onPointerLeave={handleSigUp}
+                                                    style={{ touchAction: 'none' }}
+                                                    className="w-full h-24 bg-white rounded-xl border border-dashed border-gray-300 cursor-crosshair block"
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 )}
+                            </div>
+
+                            {/* ✏️ Editable Footer Lines */}
+                            <div className="p-3 rounded-xl bg-gray-50/90 dark:bg-dark-900/40 border border-gray-200/70 dark:border-white/10 space-y-2">
+                                <span className="block text-[10px] font-bold text-gray-500 uppercase">Editable Footer Content</span>
+                                <input
+                                    type="text"
+                                    value={pad.footerAddress}
+                                    onChange={e => setPad(p => ({ ...p, footerAddress: e.target.value }))}
+                                    placeholder="Footer Line 1 (Address / Notice)"
+                                    className="w-full input-style px-2.5 py-1.5 text-xs font-semibold"
+                                />
+                                <input
+                                    type="text"
+                                    value={pad.footerContact}
+                                    onChange={e => setPad(p => ({ ...p, footerContact: e.target.value }))}
+                                    placeholder="Footer Line 2 (Phone | Email | Website)"
+                                    className="w-full input-style px-2.5 py-1.5 text-xs"
+                                />
                             </div>
 
                             {/* Bottom Export Action Row */}
@@ -14438,41 +14965,41 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     className="py-2.5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 win-button"
                                 >
                                     <Icon name={exporting === 'pdf' ? 'loader' : 'file-text'} className={`w-4 h-4 ${exporting === 'pdf' ? 'animate-spin' : ''}`} />
-                                    <span>Save A4 PDF</span>
+                                    <span>Save {activeSize.label} PDF</span>
                                 </button>
                             </div>
                         </div>
 
-                        {/* RIGHT: Responsive Live A4 Office Pad Canvas (Zero Extra Shapes, Export-Proof) */}
+                        {/* RIGHT: Responsive Live Multi-Size Office Pad Canvas */}
                         <div
                             ref={previewHostRef}
                             className="xl:col-span-7 glass-panel p-2 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 bg-[#e9eef5] dark:bg-[#111114] flex flex-col items-center justify-start overflow-hidden min-w-0"
                         >
                             <div className="w-full flex items-center justify-between px-1 pb-2 text-[11px] text-gray-500 dark:text-gray-400">
                                 <span className="font-bold flex items-center gap-1.5">
-                                    <Icon name="eye" className="w-3.5 h-3.5 text-[#005fb8]" /> Live A4 Preview (Narrow Margin)
+                                    <Icon name="eye" className="w-3.5 h-3.5 text-[#005fb8]" /> Live Preview ({activeSize.label})
                                 </span>
-                                <span className="font-mono-code font-semibold">210 × 297 mm</span>
+                                <span className="font-mono-code font-semibold">{activeSize.badge}</span>
                             </div>
 
                             {/* Responsive Auto-Scaled Wrapper */}
                             <div
                                 id="fitOfficePadScaleShell"
                                 style={{
-                                    width: `${Math.round(794 * previewScale)}px`,
-                                    height: `${Math.round(1123 * previewScale)}px`,
+                                    width: `${Math.round(activeSize.w * previewScale)}px`,
+                                    height: `${Math.round(activeSize.h * previewScale)}px`,
                                     overflow: 'hidden',
                                     position: 'relative',
                                     boxShadow: '0 10px 30px rgba(15, 23, 42, 0.14)',
                                     backgroundColor: '#ffffff'
                                 }}
                             >
-                                {/* Fixed True A4 Sheet (794px × 1123px) — Zero Shapes, 100% Crisp Export */}
+                                {/* Dynamic Multi-Size True Canvas — Zero Shapes, 100% Crisp Export */}
                                 <div
                                     id="fitOfficePadA4"
                                     style={{
-                                        width: '794px',
-                                        height: '1123px',
+                                        width: `${activeSize.w}px`,
+                                        height: `${activeSize.h}px`,
                                         backgroundColor: '#ffffff',
                                         color: '#0f172a',
                                         position: 'relative',
@@ -14483,14 +15010,14 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         transformOrigin: 'top left'
                                     }}
                                 >
-                                    {/* Subtle Top Brand Wash (Matching Reference Letterhead — Zero Shapes) */}
+                                    {/* Subtle Top Brand Wash */}
                                     <div
                                         style={{
                                             position: 'absolute',
                                             top: 0,
                                             left: 0,
-                                            width: '794px',
-                                            height: '155px',
+                                            width: `${activeSize.w}px`,
+                                            height: activeSize.compact ? '120px' : '150px',
                                             background: 'linear-gradient(180deg, rgba(220, 38, 38, 0.08) 0%, rgba(0, 95, 184, 0.035) 55%, rgba(255, 255, 255, 0) 100%)',
                                             pointerEvents: 'none',
                                             zIndex: 0
@@ -14506,10 +15033,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         referrerPolicy="no-referrer"
                                         style={{
                                             position: 'absolute',
-                                            left: '227px',
-                                            top: '391px',
-                                            width: '340px',
-                                            height: '340px',
+                                            left: `${wmLeft}px`,
+                                            top: `${wmTop}px`,
+                                            width: `${activeSize.wmSize}px`,
+                                            height: `${activeSize.wmSize}px`,
                                             opacity: 0.055,
                                             objectFit: 'contain',
                                             pointerEvents: 'none',
@@ -14518,12 +15045,12 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         }}
                                     />
 
-                                    {/* TOP HEADER (Official Centered Logo + Clean Subtitle, Inside 48px Narrow Margin) */}
+                                    {/* TOP HEADER (Official Centered Logo + Editable Subtitle) */}
                                     <div
                                         style={{
                                             position: 'relative',
                                             zIndex: 2,
-                                            padding: '38px 48px 18px 48px',
+                                            padding: `${activeSize.topPad}px ${activeSize.padX}px ${activeSize.compact ? 12 : 16}px ${activeSize.padX}px`,
                                             textAlign: 'center'
                                         }}
                                     >
@@ -14533,37 +15060,39 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                             crossOrigin="anonymous"
                                             referrerPolicy="no-referrer"
                                             style={{
-                                                height: '62px',
+                                                height: `${activeSize.logoH}px`,
                                                 width: 'auto',
                                                 maxWidth: '320px',
                                                 objectFit: 'contain',
-                                                margin: '0 auto 10px auto',
+                                                margin: '0 auto 8px auto',
                                                 display: 'block'
                                             }}
                                         />
-                                        <div
-                                            style={{
-                                                fontSize: '12px',
-                                                fontWeight: 600,
-                                                letterSpacing: '1.6px',
-                                                textTransform: 'uppercase',
-                                                color: '#334155',
-                                                paddingTop: '6px',
-                                                paddingBottom: '12px',
-                                                borderBottom: '1.5px solid #cbd5e1'
-                                            }}
-                                        >
-                                            IT Training &nbsp;•&nbsp; Freelancing &nbsp;•&nbsp; Digital Agency &nbsp;•&nbsp; AI Solutions
-                                        </div>
+                                        {pad.headerSubtitle.trim() && (
+                                            <div
+                                                style={{
+                                                    fontSize: activeSize.compact ? '11px' : '12px',
+                                                    fontWeight: 600,
+                                                    letterSpacing: '1.4px',
+                                                    textTransform: 'uppercase',
+                                                    color: '#334155',
+                                                    paddingTop: '4px',
+                                                    paddingBottom: activeSize.compact ? '8px' : '12px',
+                                                    borderBottom: '1.5px solid #cbd5e1'
+                                                }}
+                                            >
+                                                {pad.headerSubtitle}
+                                            </div>
+                                        )}
                                     </div>
 
-                                    {/* MAIN BODY AREA (Exact 48px = 0.5 inch Narrow Margin Left & Right) */}
+                                    {/* MAIN BODY AREA (Narrow Margin) */}
                                     <div
                                         style={{
                                             position: 'relative',
                                             zIndex: 2,
                                             flex: 1,
-                                            padding: '10px 48px 24px 48px',
+                                            padding: `${activeSize.compact ? 6 : 10}px ${activeSize.padX}px ${activeSize.compact ? 14 : 22}px ${activeSize.padX}px`,
                                             display: 'flex',
                                             flexDirection: 'column',
                                             minHeight: 0
@@ -14576,10 +15105,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                                     display: 'flex',
                                                     justifyContent: 'space-between',
                                                     alignItems: 'center',
-                                                    fontSize: '13px',
+                                                    fontSize: activeSize.compact ? '12px' : '13px',
                                                     fontWeight: 600,
                                                     color: '#334155',
-                                                    marginBottom: '22px'
+                                                    marginBottom: activeSize.compact ? '12px' : '20px'
                                                 }}
                                             >
                                                 <span>{pad.refNo.trim() ? `Ref: ${pad.refNo.trim()}` : ''}</span>
@@ -14589,15 +15118,15 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                                         {/* Document / Notice Title */}
                                         {pad.title.trim() && (
-                                            <div style={{ textAlign: 'center', marginBottom: '22px' }}>
+                                            <div style={{ textAlign: 'center', marginBottom: activeSize.compact ? '12px' : '20px' }}>
                                                 <div
                                                     style={{
                                                         display: 'inline-block',
-                                                        fontSize: '22px',
+                                                        fontSize: activeSize.compact ? '19px' : '22px',
                                                         fontWeight: 700,
                                                         color: '#09203f',
                                                         lineHeight: 1.35,
-                                                        paddingBottom: '5px',
+                                                        paddingBottom: '4px',
                                                         borderBottom: '2px solid #09203f'
                                                     }}
                                                 >
@@ -14611,7 +15140,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                             style={{
                                                 flex: 1,
                                                 fontSize: `${pad.fontSize}px`,
-                                                lineHeight: 1.8,
+                                                lineHeight: activeSize.compact ? 1.65 : 1.8,
                                                 color: '#0f172a',
                                                 textAlign: pad.align,
                                                 whiteSpace: 'pre-wrap',
@@ -14623,25 +15152,38 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                             {pad.body}
                                         </div>
 
-                                        {/* Optional Authority Signature Area */}
-                                        {pad.showSignature && (pad.signerName.trim() || pad.signerTitle.trim()) && (
+                                        {/* Authority Signature Area with Electronic Signature Image */}
+                                        {pad.showSignature && (pad.signatureImg || pad.signerName.trim() || pad.signerTitle.trim()) && (
                                             <div
                                                 style={{
                                                     display: 'flex',
                                                     justifyContent: 'flex-end',
-                                                    marginTop: '28px',
-                                                    paddingTop: '12px'
+                                                    marginTop: activeSize.compact ? '12px' : '24px',
+                                                    paddingTop: '8px'
                                                 }}
                                             >
-                                                <div style={{ textAlign: 'center', minWidth: '210px' }}>
-                                                    <div style={{ borderTop: '1.25px solid #334155', marginBottom: '6px', width: '100%' }} />
+                                                <div style={{ textAlign: 'center', minWidth: '215px' }}>
+                                                    {pad.signatureImg && (
+                                                        <img
+                                                            src={pad.signatureImg}
+                                                            alt="Signature"
+                                                            style={{
+                                                                height: activeSize.compact ? '46px' : '58px',
+                                                                maxWidth: '190px',
+                                                                objectFit: 'contain',
+                                                                margin: '0 auto -4px auto',
+                                                                display: 'block'
+                                                            }}
+                                                        />
+                                                    )}
+                                                    <div style={{ borderTop: '1.25px solid #334155', marginBottom: '5px', width: '100%' }} />
                                                     {pad.signerName.trim() && (
-                                                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
+                                                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
                                                             {pad.signerName.trim()}
                                                         </div>
                                                     )}
                                                     {pad.signerTitle.trim() && (
-                                                        <div style={{ fontSize: '12px', fontWeight: 500, color: '#475569', lineHeight: 1.3 }}>
+                                                        <div style={{ fontSize: '11.5px', fontWeight: 500, color: '#475569', lineHeight: 1.3 }}>
                                                             {pad.signerTitle.trim()}
                                                         </div>
                                                     )}
@@ -14650,29 +15192,30 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         )}
                                     </div>
 
-                                    {/* BOTTOM FOOTER (Thin Hairline + Clean Contact Info + Flat Two-Tone Bottom Bar) */}
+                                    {/* BOTTOM FOOTER (Editable Address & Contact + Flat Two-Tone Bar) */}
                                     <div style={{ position: 'relative', zIndex: 2, marginTop: 'auto' }}>
-                                        <div
-                                            style={{
-                                                margin: '0 48px',
-                                                padding: '14px 0 16px 0',
-                                                borderTop: '1.25px solid #1e293b',
-                                                textAlign: 'center',
-                                                fontSize: '12px',
-                                                color: '#334155',
-                                                lineHeight: 1.65
-                                            }}
-                                        >
-                                            <div style={{ fontWeight: 600, color: '#0f172a' }}>
-                                                19/A, Sharmin Villa (4th Floor), Rajendra College Road, Faridpur Sadar
+                                        {(pad.footerAddress.trim() || pad.footerContact.trim()) && (
+                                            <div
+                                                style={{
+                                                    margin: `0 ${activeSize.padX}px`,
+                                                    padding: activeSize.compact ? '10px 0 12px 0' : '14px 0 16px 0',
+                                                    borderTop: '1.25px solid #1e293b',
+                                                    textAlign: 'center',
+                                                    fontSize: activeSize.compact ? '11px' : '12px',
+                                                    color: '#334155',
+                                                    lineHeight: 1.6
+                                                }}
+                                            >
+                                                {pad.footerAddress.trim() && (
+                                                    <div style={{ fontWeight: 600, color: '#0f172a' }}>{pad.footerAddress}</div>
+                                                )}
+                                                {pad.footerContact.trim() && (
+                                                    <div>{pad.footerContact}</div>
+                                                )}
                                             </div>
-                                            <div>
-                                                +8801642890942 &nbsp;|&nbsp; info@faridpurit.com &nbsp;|&nbsp; www.faridpurit.com
-                                            </div>
-                                        </div>
+                                        )}
 
-                                        {/* Flat Crisp Two-Tone Bottom Bar (Zero Complex Shapes) */}
-                                        <div style={{ display: 'flex', width: '100%', height: '14px' }}>
+                                        <div style={{ display: 'flex', width: '100%', height: activeSize.compact ? '11px' : '14px' }}>
                                             <div style={{ width: '55%', height: '100%', backgroundColor: '#dc2626' }} />
                                             <div style={{ width: '45%', height: '100%', backgroundColor: '#09203f' }} />
                                         </div>
@@ -14689,29 +15232,118 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
         // ==========================================
         // PROFESSIONAL ID CARD GENERATOR (PREMIUM CLASSIC)
         // ==========================================
-        const IDCardView = ({ auth, addToast, students = [] }) => {
-            const [photo, setPhoto] = useState(null);
-            const [dob, setDob] = useState('');
+       const IDCardView = ({ auth, addToast, students = [] }) => {
+            const isAdmin = auth?.role === 'Admin';
+            const roleRaw = String(auth?.role || 'Student').trim();
+            const roleLow = roleRaw.toLowerCase();
 
-            const myInfo = students.find(s =>
-                String(s.name).toLowerCase() === String(auth?.name || auth?.username).toLowerCase() ||
-                String(s.phone).replace(/^'/, '') === String(auth?.userId || '').replace(/^'/, '')
-            );
+            // স্টুডেন্ট বা ম্যাচ করা রেকর্ড খোঁজা (ম্যানেজার সবসময় নিজের ম্যানেজার কার্ডই দেখবে)
+            const myInfo = useMemo(() => {
+                if (roleLow === 'manager') return null;
+                return (students || []).find(s =>
+                    String(s.name || '').trim().toLowerCase() === String(auth?.name || auth?.username || '').trim().toLowerCase() ||
+                    String(s.phone || '').replace(/^'/, '').trim() === String(auth?.userId || '').replace(/^'/, '').trim()
+                ) || null;
+            }, [students, auth, roleLow]);
 
-            const detectedPhone = String(myInfo?.phone || auth?.phone || auth?.Phone || '').replace(/^'/, '').trim();
-            const [customPhone, setCustomPhone] = useState(detectedPhone);
+            const computeDefaultId = (rec, uRole, uId, uName) => {
+                if (rec?.id && String(rec.id).trim()) return String(rec.id).trim().toUpperCase();
+                const rawUid = String(uId || '').replace(/^'/, '').trim();
+                if (/^(STU|ADM|MGR|TRN|TM|CL|CLT|FIT|AFF)-/i.test(rawUid)) return rawUid.toUpperCase();
+                const rLow = String(uRole || 'student').toLowerCase();
+                const prefixMap = { student: 'STU', admin: 'ADM', manager: 'MGR', trainer: 'TRN', team: 'TM', client: 'CLT', affiliator: 'AFF' };
+                const prefix = prefixMap[rLow] || 'FIT';
+                const digits = String(rec?.phone || rawUid).replace(/[^0-9]/g, '');
+                if (digits.length >= 4) return `${prefix}-${digits.slice(-4)}`;
+                let hash = 0;
+                const seed = `${rLow}_${String(uName || rawUid || 'user').toLowerCase()}`;
+                for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+                return `${prefix}-${1000 + (Math.abs(hash) % 9000)}`;
+            };
 
+            const buildMyDefaultCard = () => {
+                const baseName = myInfo?.name || auth?.name || auth?.username || 'John Doe';
+                const baseId = computeDefaultId(myInfo, roleRaw, auth?.userId, baseName);
+                const authCourse = auth?.course || '';
+                const infoCourse = myInfo?.course || '';
+                const baseRoleOrCourse = roleLow === 'manager'
+                    ? 'Manager'
+                    : (authCourse.length > infoCourse.length ? authCourse : (infoCourse || (roleLow === 'student' ? 'Web Development' : roleRaw)));
+                const baseLabel = roleLow === 'student'
+                    ? (baseRoleOrCourse.includes(',') ? 'Courses' : 'Course')
+                    : 'Role';
+
+                return {
+                    name: baseName,
+                    idNo: baseId,
+                    infoLabel: baseLabel,
+                    courseOrRole: baseRoleOrCourse,
+                    phone: String(myInfo?.phone || auth?.phone || auth?.Phone || '').replace(/^'/, '').trim(),
+                    email: myInfo?.email || auth?.email || 'info@faridpurit.com',
+                    dob: '',
+                    photo: null,
+                    footerTitle: 'FARIDPUR IT',
+                    footerSubtitle: 'www.faridpurit.com',
+                    qrUrl: 'https://faridpurit.com',
+                    backHeader: 'Terms and Conditions',
+                    backTerms: [
+                        'This card is the property of Faridpur IT and must be returned upon request.',
+                        'If found, please return to the address mentioned below.',
+                        'Cardholder is responsible for the safe custody of this card.',
+                        'Valid for the duration of the enrolled course only.'
+                    ].join('\n'),
+                    backPhone: '+8801642890942',
+                    backEmail: 'support@faridpurit.com',
+                    backWeb: 'www.faridpurit.com',
+                    signatureText: 'Authority Signature'
+                };
+            };
+
+            const [card, setCard] = useState(buildMyDefaultCard);
+            const [editTab, setEditTab] = useState('front'); // 'front' | 'back' (Admin only)
+
+            // ডেটাবেস লোড হলে নন-অ্যাডমিনের ডিফল্ট তথ্য সিঙ্ক করা
             useEffect(() => {
-                if (!customPhone && detectedPhone) {
-                    setCustomPhone(detectedPhone);
+                if (!isAdmin) {
+                    const def = buildMyDefaultCard();
+                    setCard(prev => ({
+                        ...def,
+                        photo: prev.photo,
+                        dob: prev.dob,
+                        phone: prev.phone || def.phone
+                    }));
                 }
-            }, [detectedPhone]);
+            }, [myInfo?.id, myInfo?.phone, myInfo?.course, auth?.userId, isAdmin]);
+
+            // 🔎 Admin নামের ঘরে টাইপ করলে ডেটাবেসের সাথে অটো-ম্যাচ (না থাকলে কাস্টম থাকবে)
+            const handleAdminNameChange = (val) => {
+                const cleanLow = String(val || '').trim().toLowerCase();
+                const matched = cleanLow
+                    ? (students || []).find(s => String(s.name || '').trim().toLowerCase() === cleanLow)
+                    : null;
+
+                if (matched) {
+                    const mCourse = String(matched.course || 'Web Development').trim();
+                    const mId = computeDefaultId(matched, 'Student', matched.phone, matched.name);
+                    setCard(prev => ({
+                        ...prev,
+                        name: matched.name || val,
+                        idNo: mId,
+                        infoLabel: mCourse.includes(',') ? 'Courses' : 'Course',
+                        courseOrRole: mCourse,
+                        phone: String(matched.phone || '').replace(/^'/, '').trim(),
+                        email: matched.email || prev.email
+                    }));
+                } else {
+                    setCard(prev => ({ ...prev, name: val }));
+                }
+            };
 
             const handlePhotoUpload = (e) => {
                 const file = e.target.files?.[0];
                 if (file) {
                     const url = URL.createObjectURL(file);
-                    setPhoto(url);
+                    setCard(prev => ({ ...prev, photo: url }));
                     addToast("Photo uploaded successfully!", "success");
                 }
                 e.target.value = '';
@@ -14735,8 +15367,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                 try {
                     addToast("Rendering Ultra HD Print-Ready PDF...", 'info');
-
-                    // ১. Poppins ফন্ট ও কার্ডের সব ছবি পুরোপুরি লোড হওয়া নিশ্চিত করা
                     if (document.fonts && document.fonts.ready) {
                         await document.fonts.ready;
                     }
@@ -14750,7 +15380,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         });
                     }));
 
-                    // ২. সর্বোচ্চ নিরাপদ Ultra HD স্কেল (PC: 10x ≈ 6K/8K ~1,175 DPI | Mobile: 6x ≈ 4K ~705 DPI)
                     const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
                     const scaleCandidates = isMobileDevice ? [6, 5, 4] : [10, 8, 6];
 
@@ -14788,7 +15417,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                     if (!canvas) throw new Error('Ultra HD capture failed');
 
-                    // ৩. ১০০% লসলেস PNG (কোনো কম্প্রেশন ছাড়া) + আসল CR80 PVC কার্ড মাপ (54mm প্রস্থ)
                     const imgData = canvas.toDataURL('image/png', 1.0);
                     const { jsPDF } = window.jspdf;
                     const mmPerCssPx = 54 / 250;
@@ -14803,8 +15431,9 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         compress: false
                     });
 
+                    const safeFileId = String(card.idNo || 'Card').replace(/[^a-zA-Z0-9_-]/g, '');
                     pdf.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH, undefined, 'NONE');
-                    pdf.save(`FaridpurIT_ID_UltraHD_${studentId}.pdf`);
+                    pdf.save(`FaridpurIT_ID_UltraHD_${safeFileId}.pdf`);
 
                     if (typeof window.playSound === 'function') window.playSound('success');
                     addToast(`Ultra HD PDF Ready! (${canvas.width}×${canvas.height}px)`, 'success');
@@ -14813,49 +15442,18 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 }
             };
 
-            const studentName = myInfo?.name || auth?.name || auth?.username || 'John Doe';
-            const roleRaw = String(auth?.role || 'Student').trim();
-            const roleLow = roleRaw.toLowerCase();
-
-            // 🆔 রোল-ভিত্তিক স্মার্ট আইডি কোড (Student -> STU-XXXX, Client -> CLT-XXXX, Admin -> ADM-XXXX)
-            const studentId = useMemo(() => {
-                if (myInfo?.id && String(myInfo.id).trim()) {
-                    return String(myInfo.id).trim().toUpperCase();
-                }
-                const rawUid = String(auth?.userId || '').replace(/^'/, '').trim();
-                if (/^(STU|ADM|MGR|TRN|TM|CL|CLT|FIT|AFF)-/i.test(rawUid)) {
-                    return rawUid.toUpperCase();
-                }
-                const prefixMap = {
-                    student: 'STU',
-                    admin: 'ADM',
-                    manager: 'MGR',
-                    trainer: 'TRN',
-                    team: 'TM',
-                    client: 'CLT',
-                    affiliator: 'AFF'
-                };
-                const prefix = prefixMap[roleLow] || 'FIT';
-                const digits = String(myInfo?.phone || rawUid).replace(/[^0-9]/g, '');
-                if (digits.length >= 4) return `${prefix}-${digits.slice(-4)}`;
-
-                let hash = 0;
-                const seed = `${roleLow}_${String(studentName || rawUid || 'user').toLowerCase()}`;
-                for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash) + seed.charCodeAt(i);
-                return `${prefix}-${1000 + (Math.abs(hash) % 9000)}`;
-            }, [myInfo?.id, myInfo?.phone, auth?.userId, roleLow, studentName]);
-
-            const authCourse = auth?.course || '';
-            const infoCourse = myInfo?.course || '';
-            const courseStr = authCourse.length > infoCourse.length
-                ? authCourse
-                : (infoCourse || (roleLow === 'student' ? 'Web Development' : roleRaw));
-            const isMultiCourse = courseStr.includes(',');
-
-            const phoneStr = customPhone.trim() || 'Not Provided';
-            const emailStr = myInfo?.email || auth?.email || 'info@faridpurit.com';
-            const dobStr = dob ? moment(dob).format('DD MMM YYYY') : 'Not Provided';
-            const qrData = 'https://faridpurit.com';
+            const displayName = card.name.trim() || 'Name Here';
+            const displayId = card.idNo.trim() || 'FIT-0000';
+            const displayCourse = card.courseOrRole.trim() || roleRaw;
+            const isMultiCourse = displayCourse.includes(',');
+            const displayPhone = card.phone.trim() || 'Not Provided';
+            const displayEmail = card.email.trim() || 'info@faridpurit.com';
+            const displayDob = card.dob ? moment(card.dob).format('DD MMM YYYY') : 'Not Provided';
+            const qrData = card.qrUrl.trim() || 'https://faridpurit.com';
+            const backTermsArr = String(card.backTerms || '')
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean);
 
             return (
                 <div className="space-y-5 pb-12 w-full max-w-full overflow-x-hidden">
@@ -14865,14 +15463,11 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                         .classic-id-card { width: 250px; height: 410px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; position: relative; display: flex; flex-direction: column; flex-shrink: 0; }
 
-                        /* ক্লিপ/পাঞ্চ হোলের নিরাপদ স্পেস রেখে লোগো বড় ও স্পষ্ট করা */
                         .classic-front-header { background: transparent; text-align: center; padding: 20px 14px 6px 14px; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; }
                         .classic-header-logo { width: 182px; max-width: 206px; max-height: 52px; height: auto; object-fit: contain; display: block; pointer-events: none; user-select: none; }
 
-                        /* হালকা অপাসিটির ব্যাকগ্রাউন্ড ওয়াটারমার্ক (Image 02) */
                         .classic-bg-watermark { position: absolute; right: -28px; bottom: 60px; width: 172px; height: 172px; opacity: 0.065; object-fit: contain; pointer-events: none; user-select: none; z-index: 1; }
 
-                        /* প্রোফাইল ও তথ্যের ভারসাম্যপূর্ণ স্পেসিং + Poppins টাইপোগ্রাফি */
                         .classic-profile-section { display: flex; flex-direction: column; align-items: center; margin-top: 8px; position: relative; z-index: 2; }
                         .classic-profile-img-container { width: 90px; height: 106px; border-radius: 8px; background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); padding: 0; border: 1.5px solid #0d3b75; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 3px 10px rgba(9, 32, 63, 0.12); }
                         .classic-profile-img { width: 100%; height: 100%; border-radius: 6px; object-fit: cover; display: block; background-color: #e2e8f0; }
@@ -14885,7 +15480,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         .classic-info-colon { width: 9px; color: #64748b; font-weight: 500; }
                         .classic-info-value { color: #0f172a; font-weight: 600; word-break: break-word; }
 
-                        /* প্রফেশনাল ডিপ নেভি-ব্লু গ্রেডিয়েন্ট + লাল ব্র্যান্ড অ্যাকসেন্ট (ব্যাক হেডার) */
                         .classic-back-header { background: linear-gradient(135deg, #09203f 0%, #0d3b75 58%, #005fb8 100%); color: #ffffff; border-bottom: 2.5px solid #dc2626; text-align: center; padding: 12px 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.9px; text-transform: uppercase; }
                         .classic-back-content { padding: 15px 20px; flex-grow: 1; display: flex; flex-direction: column; font-size: 9.8px; color: #475569; position: relative; z-index: 2; }
 
@@ -14901,7 +15495,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         .classic-signature-line { width: 88px; border-top: 1px solid #334155; margin: 0 auto 4px auto; }
                         .classic-signature-text { font-size: 9.5px; font-weight: 600; color: #0f172a; letter-spacing: 0.2px; }
 
-                        /* প্রফেশনাল ডিপ নেভি-ব্লু গ্রেডিয়েন্ট + লাল ব্র্যান্ড অ্যাকসেন্ট (ফুটার) */
                         .classic-card-footer { background: linear-gradient(135deg, #09203f 0%, #0d3b75 58%, #005fb8 100%); border-top: 2.5px solid #dc2626; padding: 11px 15px; display: flex; justify-content: space-between; align-items: center; margin-top: auto; position: relative; z-index: 2; }
                         .classic-footer-text { color: #ffffff; }
                         .classic-footer-title { font-size: 12px; font-weight: 700; letter-spacing: 0.7px; margin: 0; line-height: 1.25; color: #ffffff; }
@@ -14914,10 +15507,12 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         <div className="min-w-0">
                             <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
                                 <Icon name="badge-check" className="w-5 h-5 text-[#005fb8] shrink-0" />
-                                <span className="truncate">Official ID Card</span>
+                                <span className="truncate">{roleLow === 'manager' ? 'Manager ID Card' : 'Official ID Card'}</span>
                             </h2>
                             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                                Customize your photo, phone number &amp; date of birth, then download a print-ready PDF.
+                                {isAdmin
+                                    ? 'Admin Mode: যেকোনো স্টুডেন্ট/টিমের Front ও Back সাইডের প্রতিটি তথ্য এডিট করে Ultra HD PDF ডাউনলোড করুন।'
+                                    : 'আপনার ছবি, ফোন নাম্বার ও জন্মতারিখ আপডেট করে Ultra HD Print-Ready PDF ডাউনলোড করুন।'}
                             </p>
                         </div>
                         <button
@@ -14926,20 +15521,19 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             className="hidden sm:inline-flex h-10 px-5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs sm:text-sm font-bold items-center gap-2 shadow-sm shrink-0 whitespace-nowrap win-button"
                         >
                             <Icon name="download" className="w-4 h-4 shrink-0" />
-                            <span>Download PDF</span>
+                            <span>Download Ultra HD PDF</span>
                         </button>
                     </div>
 
-                    {/* Responsive 2-Column Workspace (Left: Live Preview | Right: Customization Controls) */}
+                    {/* Responsive 2-Column Workspace (Left: Live Preview | Right: Role-Protected Customization) */}
                     <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
 
                         {/* Live Front & Back ID Card Preview Stage */}
-                        <div className="xl:col-span-8 glass-panel p-4 sm:p-6 rounded-2xl border border-gray-200/70 dark:border-white/10 flex justify-center overflow-x-auto hide-scrollbar bg-[#f4f7fb] dark:bg-[#141417]">
+                        <div className="xl:col-span-7 glass-panel p-4 sm:p-6 rounded-2xl border border-gray-200/70 dark:border-white/10 flex justify-center overflow-x-auto hide-scrollbar bg-[#f4f7fb] dark:bg-[#141417]">
                             <div id="idCardContainer" className="premium-id-wrapper flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-[28px] bg-white p-5 sm:p-[28px] rounded-[12px] w-max mx-auto shadow-sm">
 
                                 {/* --- FRONT SIDE --- */}
                                 <div className="classic-id-card shadow-md">
-                                    {/* Background Low-Opacity Brand Icon Watermark (Image 02) */}
                                     <img
                                         src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
                                         alt=""
@@ -14949,7 +15543,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         referrerPolicy="no-referrer"
                                     />
 
-                                    {/* Clean Top Logo Positioned Safely Below Clip Punch Zone (Image 01) */}
                                     <div className="classic-front-header">
                                         <img
                                             src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png"
@@ -14963,51 +15556,51 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     <div className="classic-profile-section">
                                         <div className="classic-profile-img-container">
                                             <img
-                                                src={photo || `https://api.dicebear.com/9.x/micah/png?seed=${encodeURIComponent(studentName)}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0&size=1024`}
-                                                alt={studentName}
+                                                src={card.photo || `https://api.dicebear.com/9.x/micah/png?seed=${encodeURIComponent(displayName)}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0&size=1024`}
+                                                alt={displayName}
                                                 className="classic-profile-img"
                                                 crossOrigin="anonymous"
                                                 onError={(e) => {
                                                     e.target.onerror = null;
-                                                    e.target.src = `https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(studentName)}&backgroundColor=e2e8f0`;
+                                                    e.target.src = `https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(displayName)}&backgroundColor=e2e8f0`;
                                                 }}
                                             />
                                         </div>
-                                        <div className="classic-student-name">{studentName}</div>
+                                        <div className="classic-student-name">{displayName}</div>
                                     </div>
 
                                     <div className="classic-student-info">
                                         <div className="classic-info-row">
                                             <div className="classic-info-label">ID No</div>
                                             <div className="classic-info-colon">:</div>
-                                            <div className="classic-info-value">{studentId}</div>
+                                            <div className="classic-info-value">{displayId}</div>
                                         </div>
                                         <div className="classic-info-row">
-                                            <div className="classic-info-label">{roleLow === 'student' ? (isMultiCourse ? 'Courses' : 'Course') : 'Role'}</div>
+                                            <div className="classic-info-label">{card.infoLabel || 'Role'}</div>
                                             <div className="classic-info-colon">:</div>
-                                            <div className="classic-info-value" style={{ fontSize: isMultiCourse ? '8.5px' : '9.8px', lineHeight: '1.25' }}>{courseStr}</div>
+                                            <div className="classic-info-value" style={{ fontSize: isMultiCourse ? '8.5px' : '9.6px', lineHeight: '1.25' }}>{displayCourse}</div>
                                         </div>
                                         <div className="classic-info-row">
                                             <div className="classic-info-label">Phone</div>
                                             <div className="classic-info-colon">:</div>
-                                            <div className="classic-info-value">{phoneStr}</div>
+                                            <div className="classic-info-value">{displayPhone}</div>
                                         </div>
                                         <div className="classic-info-row">
                                             <div className="classic-info-label">Email</div>
                                             <div className="classic-info-colon">:</div>
-                                            <div className="classic-info-value" style={{ fontSize: '8.5px', wordBreak: 'break-all' }}>{emailStr}</div>
+                                            <div className="classic-info-value" style={{ fontSize: '8.5px', wordBreak: 'break-all' }}>{displayEmail}</div>
                                         </div>
                                         <div className="classic-info-row">
                                             <div className="classic-info-label">D.O.B</div>
                                             <div className="classic-info-colon">:</div>
-                                            <div className="classic-info-value">{dobStr}</div>
+                                            <div className="classic-info-value">{displayDob}</div>
                                         </div>
                                     </div>
 
                                     <div className="classic-card-footer">
                                         <div className="classic-footer-text">
-                                            <div className="classic-footer-title">FARIDPUR IT</div>
-                                            <div className="classic-footer-subtitle">www.faridpurit.com</div>
+                                            <div className="classic-footer-title">{card.footerTitle || 'FARIDPUR IT'}</div>
+                                            <div className="classic-footer-subtitle">{card.footerSubtitle || 'www.faridpurit.com'}</div>
                                         </div>
                                         <img src={`https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(qrData)}`} alt="QR Code" className="classic-qr-code" crossOrigin="anonymous" />
                                     </div>
@@ -15015,81 +15608,71 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                                 {/* --- BACK SIDE --- */}
                                 <div className="classic-id-card shadow-md">
-                                    <div className="classic-back-header">Terms and Conditions</div>
+                                    <div className="classic-back-header">{card.backHeader || 'Terms and Conditions'}</div>
                                     <div className="classic-back-content">
                                         <ul className="classic-terms-list">
-                                            <li>This card is the property of Faridpur IT and must be returned upon request.</li>
-                                            <li>If found, please return to the address mentioned below.</li>
-                                            <li>Cardholder is responsible for the safe custody of this card.</li>
-                                            <li>Valid for the duration of the enrolled course only.</li>
+                                            {backTermsArr.map((line, i) => (
+                                                <li key={i}>{line}</li>
+                                            ))}
                                         </ul>
 
                                         <div className="classic-contact-info">
                                             <div className="classic-contact-row">
                                                 <div className="classic-contact-label">Phone</div>
                                                 <div className="classic-info-colon">:</div>
-                                                <div className="classic-info-value">+8801642890942</div>
+                                                <div className="classic-info-value">{card.backPhone}</div>
                                             </div>
                                             <div className="classic-contact-row">
                                                 <div className="classic-contact-label">Email</div>
                                                 <div className="classic-info-colon">:</div>
-                                                <div className="classic-info-value">support@faridpurit.com</div>
+                                                <div className="classic-info-value">{card.backEmail}</div>
                                             </div>
                                             <div className="classic-contact-row">
                                                 <div className="classic-contact-label">Web</div>
                                                 <div className="classic-info-colon">:</div>
-                                                <div className="classic-info-value">www.faridpurit.com</div>
+                                                <div className="classic-info-value">{card.backWeb}</div>
                                             </div>
                                         </div>
 
                                         <div className="classic-signature-section">
                                             <div className="classic-signature-line"></div>
-                                            <div className="classic-signature-text">Authority Signature</div>
+                                            <div className="classic-signature-text">{card.signatureText || 'Authority Signature'}</div>
                                         </div>
                                     </div>
 
                                     <div className="classic-card-footer">
                                         <div className="classic-footer-text">
-                                            <div className="classic-footer-title">FARIDPUR IT</div>
-                                            <div className="classic-footer-subtitle">www.faridpurit.com</div>
+                                            <div className="classic-footer-title">{card.footerTitle || 'FARIDPUR IT'}</div>
+                                            <div className="classic-footer-subtitle">{card.footerSubtitle || 'www.faridpurit.com'}</div>
                                         </div>
-                                        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=${encodeURIComponent(qrData)}`} alt="QR Code" className="classic-qr-code" crossOrigin="anonymous" />
+                                        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(qrData)}`} alt="QR Code" className="classic-qr-code" crossOrigin="anonymous" />
                                     </div>
                                 </div>
 
                             </div>
                         </div>
 
-                        {/* Right Customization Panel */}
-                        <div className="xl:col-span-4 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-4">
-                            <div className="flex items-center justify-between pb-2.5 border-b border-gray-100 dark:border-white/10">
+                        {/* Right Customization Panel (Full Front+Back Editor for Admin Only | Personal View for Manager/Student) */}
+                        <div className="xl:col-span-5 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3.5">
+                            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-white/10">
                                 <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                                     <Icon name="sliders" className="w-4 h-4 text-[#005fb8]" />
-                                    <span>Customize ID Card</span>
+                                    <span>{isAdmin ? 'Admin Full Card Editor' : 'Customize My Card'}</span>
                                 </h3>
-                                <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-mono-code font-bold">
-                                    {studentId}
-                                </span>
-                            </div>
-
-                            {/* 1. Photo Upload & Reset */}
-                            <div className="space-y-1.5">
-                                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">Profile Photo</label>
-                                <div className="flex items-center gap-2">
-                                    <label className="flex-1 h-10 px-4 rounded-xl bg-blue-500/10 hover:bg-[#005fb8] text-[#005fb8] hover:text-white dark:text-[#60cdff] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors border border-blue-200/60 dark:border-blue-500/25 win-button">
-                                        <Icon name="camera" className="w-4 h-4 shrink-0" />
-                                        <span>{photo ? 'Change Photo' : 'Upload Photo'}</span>
-                                        <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-                                    </label>
-                                    {photo && (
+                                <div className="flex items-center gap-1.5">
+                                    <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-mono-code font-bold">
+                                        {displayId}
+                                    </span>
+                                    {isAdmin && (
                                         <button
                                             type="button"
                                             onClick={() => {
                                                 if (typeof window.playSound === 'function') window.playSound('click');
-                                                setPhoto(null);
-                                                addToast('Default profile restored.', 'info');
+                                                setCard(buildMyDefaultCard());
+                                                addToast('Default Admin ID restored.', 'info');
                                             }}
-                                            className="h-10 px-3.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:text-rose-500 text-xs font-bold border border-gray-200 dark:border-white/10 transition-colors win-button shrink-0"
+                                            className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-dark-800 text-[10px] font-bold text-gray-600 dark:text-gray-300 hover:text-[#005fb8]"
+                                            title="Reset to My Card"
                                         >
                                             Reset
                                         </button>
@@ -15097,31 +15680,209 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 </div>
                             </div>
 
-                            {/* 2. Editable Phone Number */}
-                            <div className="space-y-1.5">
-                                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">Phone Number</label>
-                                <input
-                                    type="tel"
-                                    value={customPhone}
-                                    onChange={e => setCustomPhone(e.target.value)}
-                                    placeholder="+880 17XXXXXXXX"
-                                    className="w-full input-style px-3 py-2.5 text-sm font-mono-code font-semibold"
-                                />
-                            </div>
+                            {/* Admin-Only Front / Back Editor Tabs */}
+                            {isAdmin && (
+                                <div className="grid grid-cols-2 gap-1 bg-gray-100 dark:bg-dark-900 p-1 rounded-xl border border-gray-200/70 dark:border-white/10">
+                                    <button
+                                        type="button"
+                                        onClick={() => setEditTab('front')}
+                                        className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${editTab === 'front' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}
+                                    >
+                                        Front Side
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setEditTab('back')}
+                                        className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${editTab === 'back' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}
+                                    >
+                                        Back Side
+                                    </button>
+                                </div>
+                            )}
 
-                            {/* 3. Editable Date of Birth */}
-                            <div className="space-y-1.5">
-                                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">Date of Birth</label>
-                                <input
-                                    type="date"
-                                    value={dob}
-                                    onChange={e => setDob(e.target.value)}
-                                    className="w-full input-style px-3 py-2.5 text-sm font-semibold dark:[color-scheme:dark]"
-                                />
-                            </div>
+                            {/* FRONT SIDE CONTROLS */}
+                            {(!isAdmin || editTab === 'front') && (
+                                <div className="space-y-3">
+                                    {/* Profile Photo */}
+                                    <div className="space-y-1">
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Profile Photo</label>
+                                        <div className="flex items-center gap-2">
+                                            <label className="flex-1 h-9 px-3.5 rounded-xl bg-blue-500/10 hover:bg-[#005fb8] text-[#005fb8] hover:text-white dark:text-[#60cdff] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors border border-blue-200/60 dark:border-blue-500/25 win-button">
+                                                <Icon name="camera" className="w-4 h-4 shrink-0" />
+                                                <span>{card.photo ? 'Change Photo' : 'Upload Photo'}</span>
+                                                <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                                            </label>
+                                            {card.photo && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setCard(p => ({ ...p, photo: null }))}
+                                                    className="h-9 px-3 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:text-rose-500 text-xs font-bold border border-gray-200 dark:border-white/10 shrink-0"
+                                                >
+                                                    Remove
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Admin-Only Full Identity Fields (Name Auto-Matches Students DB + Custom Input) */}
+                                    {isAdmin && (
+                                        <>
+                                            <div className="space-y-1">
+                                                <label className="block text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase tracking-wider">
+                                                    Full Name (ডেটায় থাকলে ID অটো আসবে / কাস্টম লিখুন)
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    list="fit-idcard-students-dl"
+                                                    value={card.name}
+                                                    onChange={e => handleAdminNameChange(e.target.value)}
+                                                    placeholder="Type student/member name..."
+                                                    className="w-full input-style px-3 py-2 text-sm font-bold"
+                                                />
+                                                <datalist id="fit-idcard-students-dl">
+                                                    {(students || []).map((st, idx) => (
+                                                        <option key={st.id || idx} value={st.name}>
+                                                            {st.id ? `${st.id} • ${st.course || ''}` : st.course || ''}
+                                                        </option>
+                                                    ))}
+                                                </datalist>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">ID Number (Custom / Auto)</label>
+                                                    <input
+                                                        type="text"
+                                                        value={card.idNo}
+                                                        onChange={e => setCard(p => ({ ...p, idNo: e.target.value }))}
+                                                        placeholder="STU-1024 / ADM-01"
+                                                        className="w-full input-style px-3 py-2 text-xs font-mono-code font-bold"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Field Label</label>
+                                                    <select
+                                                        value={card.infoLabel}
+                                                        onChange={e => setCard(p => ({ ...p, infoLabel: e.target.value }))}
+                                                        className="w-full input-style px-2.5 py-2 text-xs font-bold"
+                                                    >
+                                                        <option value="Course">Course</option>
+                                                        <option value="Courses">Courses</option>
+                                                        <option value="Role">Role</option>
+                                                        <option value="Post">Post</option>
+                                                        <option value="Dept">Dept</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Role / Course Name</label>
+                                                <input
+                                                    type="text"
+                                                    value={card.courseOrRole}
+                                                    onChange={e => setCard(p => ({ ...p, courseOrRole: e.target.value }))}
+                                                    placeholder="e.g. Digital Marketing / Manager"
+                                                    className="w-full input-style px-3 py-2 text-xs font-semibold"
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Email Address</label>
+                                                <input
+                                                    type="email"
+                                                    value={card.email}
+                                                    onChange={e => setCard(p => ({ ...p, email: e.target.value }))}
+                                                    placeholder="name@faridpurit.com"
+                                                    className="w-full input-style px-3 py-2 text-xs font-semibold"
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {/* Editable for All Roles: Phone Number & Date of Birth */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Phone Number</label>
+                                            <input
+                                                type="tel"
+                                                value={card.phone}
+                                                onChange={e => setCard(p => ({ ...p, phone: e.target.value }))}
+                                                placeholder="+880 17XXXXXXXX"
+                                                className="w-full input-style px-3 py-2 text-xs font-mono-code font-semibold"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Date of Birth</label>
+                                            <input
+                                                type="date"
+                                                value={card.dob}
+                                                onChange={e => setCard(p => ({ ...p, dob: e.target.value }))}
+                                                className="w-full input-style px-3 py-2 text-xs font-semibold dark:[color-scheme:dark]"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* BACK SIDE & FOOTER CONTROLS (ADMIN ONLY) */}
+                            {isAdmin && editTab === 'back' && (
+                                <div className="space-y-2.5">
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Back Header Title</label>
+                                        <input
+                                            type="text"
+                                            value={card.backHeader}
+                                            onChange={e => setCard(p => ({ ...p, backHeader: e.target.value }))}
+                                            className="w-full input-style px-3 py-2 text-xs font-bold"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Terms &amp; Conditions (প্রতি লাইন ১টি পয়েন্ট)</label>
+                                        <textarea
+                                            rows="4"
+                                            value={card.backTerms}
+                                            onChange={e => setCard(p => ({ ...p, backTerms: e.target.value }))}
+                                            className="w-full input-style px-3 py-2 text-xs leading-relaxed resize-y"
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Back Phone</label>
+                                            <input type="text" value={card.backPhone} onChange={e => setCard(p => ({ ...p, backPhone: e.target.value }))} className="w-full input-style px-2.5 py-1.5 text-xs font-mono-code" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Back Email</label>
+                                            <input type="text" value={card.backEmail} onChange={e => setCard(p => ({ ...p, backEmail: e.target.value }))} className="w-full input-style px-2.5 py-1.5 text-xs" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Back Website</label>
+                                            <input type="text" value={card.backWeb} onChange={e => setCard(p => ({ ...p, backWeb: e.target.value }))} className="w-full input-style px-2.5 py-1.5 text-xs" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Signature Label</label>
+                                            <input type="text" value={card.signatureText} onChange={e => setCard(p => ({ ...p, signatureText: e.target.value }))} className="w-full input-style px-2.5 py-1.5 text-xs" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Footer Title</label>
+                                            <input type="text" value={card.footerTitle} onChange={e => setCard(p => ({ ...p, footerTitle: e.target.value }))} className="w-full input-style px-2.5 py-1.5 text-xs font-bold" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Footer Subtitle</label>
+                                            <input type="text" value={card.footerSubtitle} onChange={e => setCard(p => ({ ...p, footerSubtitle: e.target.value }))} className="w-full input-style px-2.5 py-1.5 text-xs" />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">QR Code Link</label>
+                                        <input type="url" value={card.qrUrl} onChange={e => setCard(p => ({ ...p, qrUrl: e.target.value }))} className="w-full input-style px-2.5 py-1.5 text-xs font-mono-code" />
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Print-Safe Info Note */}
-                            <div className="p-3 rounded-xl bg-amber-500/[0.08] border border-amber-300/50 dark:border-amber-500/25 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed flex items-start gap-2">
+                            <div className="p-2.5 rounded-xl bg-amber-500/[0.08] border border-amber-300/50 dark:border-amber-500/25 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed flex items-start gap-2">
                                 <Icon name="info" className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                                 <span>উপরে ফিতা/ক্লিপ পাঞ্চ করার জন্য নিরাপদ ফাঁকা জায়গা রাখা হয়েছে যাতে লোগোটি নষ্ট না হয়।</span>
                             </div>
@@ -15133,13 +15894,13 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 className="w-full py-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white font-bold shadow-sm flex items-center justify-center gap-2 transition-colors win-button text-sm"
                             >
                                 <Icon name="file-text" className="w-4 h-4 shrink-0" />
-                                <span>Download Official PDF</span>
+                                <span>Download Official Ultra HD PDF</span>
                             </button>
                         </div>
 
                     </div>
 
-                    {/* 📄 Official A4 Office Pad & Notice Generator (Admin & Manager Only) */}
+                    {/* 📄 Official Office Pad & Notice Studio (Admin & Manager Only) */}
                     {['Admin', 'Manager'].includes(auth?.role) && (
                         <OfficePadWidget auth={auth} addToast={addToast} />
                     )}
