@@ -2662,469 +2662,289 @@
         };
 
       const DashboardView = ({ orders, metrics, recentOrders, bulkUpdateStatus, onPreviewInvoice, onOpenDelivery, trxCounts, startDate, endDate, onAddExpense, auth, templates, projects=[], clientLeads=[], studentLeads=[], studentsPanel=[], batches=[], bookings=[], videos=[], seatConfig={totalSeats:30}, modules=[], moduleProgress=[], assignments=[], activityLogs=[] }) => {
-            const handleQuickHold = (order) => bulkUpdateStatus([order], 'On Hold');
-            const handleQuickRejected = (order) => bulkUpdateStatus([order], 'Rejected');
-
-            // 🟢 FIXED: Uncropped Full-Height & Full-Width Image Download for DashboardView
-            const downloadImage = async (elementId, filename) => {
-                try {
-                    if (typeof window.playSound === 'function') window.playSound('action');
-                    const element = document.getElementById(elementId);
-                    if (!element) return;
-                    
-                    const canvas = await html2canvas(element, {
-                        scale: 2.5,
-                        useCORS: true,
-                        backgroundColor: '#ffffff',
-                        width: element.scrollWidth,
-                        height: element.scrollHeight,
-                        windowWidth: element.scrollWidth + 100,
-                        windowHeight: element.scrollHeight + 100,
-                        scrollX: 0,
-                        scrollY: 0,
-                        x: 0,
-                        y: 0
-                    });
-                    const link = document.createElement('a');
-                    link.download = filename;
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                    
-                    if (typeof window.playSound === 'function') window.playSound('success');
-                } catch (err) {
-                    console.error("Image generation failed:", err);
-                    alert("Could not generate image. Please try again.");
-                }
+            const goTo = (route) => {
+                if (typeof window.playSound === 'function') window.playSound('click');
+                window.location.hash = route;
             };
 
-            const today = moment().format('YYYY-MM-DD');
-            const isTodayOnly = startDate === today && endDate === today;
-            const subtitle = isTodayOnly 
-                ? "Here's what's happening with your workspace today." 
-                : (!startDate && !endDate) 
-                    ? "Overview of your Agency and Academy data." 
-                    : `Data filtered from ${startDate || 'Start'} to ${endDate || 'End'}.`;
+            const formatTime12 = (timeInput) => {
+                if (!timeInput) return 'TBA';
+                const str = String(timeInput).replace(/^'/, '').trim();
+                if (str.includes('1899') || str.includes('GMT') || str.includes('T')) {
+                    const d = new Date(str);
+                    if (!isNaN(d.getTime())) return moment(d).format('hh:mm A');
+                }
+                const m = moment(str, ['HH:mm', 'HH:mm:ss', 'hh:mm A']);
+                return m.isValid() ? m.format('hh:mm A') : str;
+            };
 
-            const isProfit = metrics.netProfit >= 0;
-            const profitColor = isProfit ? 'green' : 'red';
-            const profitIcon = isProfit ? 'trending-up' : 'trending-down';
-
-          // State & Logic for New Pipeline Tasks
-            const [currentTime, setCurrentTime] = useState(new Date());
-            useEffect(() => { const timer = setInterval(() => setCurrentTime(new Date()), 1000); return () => clearInterval(timer); }, []);
-
-              return (
-                <div className="space-y-6 md:space-y-8">
-
-                    {/* 🛡️ Level & Revenue Banner only for Affiliators (Admin/Manager finance stays strictly inside Finance section) */}
-                    {auth?.role === 'Affiliator' && (
+            // Affiliator-দের জন্য আগের মতোই কমিশন ড্যাশবোর্ড থাকবে
+            if (auth?.role === 'Affiliator') {
+                return (
+                    <div className="space-y-5 pb-10">
                         <LevelProgressSection revenue={metrics.revenue} balance={metrics.myAvailableBalance} lastPayment={metrics.lastPaymentAmount} metrics={metrics} />
-                    )}
-
-                    {/* Agency & Academy Dynamic Quests */}
-                    {auth?.role === 'Affiliator' && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 -mt-2">
-                            <div className={`glass-panel px-3 py-2.5 rounded-xl shadow-sm flex items-center justify-between border ${metrics.todaySalesCount >= 3 ? 'border-green-400/50 dark:border-green-500/50 bg-green-50/50 dark:bg-green-900/10' : 'border-blue-400/50 dark:border-blue-500/50 bg-blue-50/50 dark:bg-blue-900/10'}`}>
-                                <div className="flex items-center gap-2.5">
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm ${metrics.todaySalesCount >= 3 ? 'bg-green-500 text-white' : 'bg-[#005fb8] text-white'}`}>
-                                        <Icon name={metrics.todaySalesCount >= 3 ? 'check' : 'target'} className={`w-4 h-4 ${metrics.todaySalesCount < 3 ? 'animate-[spin_3s_linear_infinite]' : ''}`} />
-                                    </div>
-                                    <div>
-                                        <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 leading-none mb-0.5">Daily Quest</p>
-                                        <h3 className="text-xs font-bold text-gray-900 dark:text-white leading-tight">
-                                            {metrics.todaySalesCount >= 3 ? '✅ Quest Completed! ৫% এক্সট্রা কমিশন' : '৩টি প্রজেক্ট/অ্যাডমিশন আনুন, ৫% এক্সট্রা কমিশন জিতুন!'}
-                                        </h3>
-                                    </div>
-                                </div>
-                                <div className="text-right pl-2">
-                                    <span className={`text-lg  ${metrics.todaySalesCount >= 3 ? 'text-green-600 dark:text-green-400' : 'text-[#005fb8] dark:text-[#60cdff]'}`}>{metrics.todaySalesCount}/3</span>
-                                </div>
-                            </div>
-
-                            <div className="glass-panel px-3 py-2.5 rounded-xl shadow-sm flex items-center gap-2.5 border border-purple-400/50 dark:border-purple-500/50 bg-purple-50/50 dark:bg-purple-900/10">
-                                <div className="w-8 h-8 rounded-full bg-purple-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-                                    <Icon name="zap" className="w-4 h-4" />
-                                </div>
-                                <div>
-                                    <p className="text-[9px] font-bold uppercase tracking-widest text-purple-600/70 dark:text-purple-400/70 leading-none mb-0.5">AI Earning Projection</p>
-                                    <h3 className="text-xs font-bold text-gray-900 dark:text-white leading-tight">
-                                        মাস শেষে আয় হতে পারে <span className="text-purple-600 dark:text-purple-400 ">{CURRENCY_SYMBOL}{metrics.projectedEarnings.toLocaleString()}</span>
-                                    </h3>
-                                </div>
-                            </div>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                            <StatCard title="My Referrals" value={metrics.delivered} icon="check-circle" color="green" />
+                            <StatCard title="Pending Leads" value={clientLeads.length + studentLeads.length} icon="users" color="purple" />
+                            <StatCard title="Total Income" value={`${CURRENCY_SYMBOL}${Number(metrics.myTotalCommission || 0).toLocaleString()}`} icon="dollar-sign" color="orange" />
+                            <StatCard title="Available Balance" value={`${CURRENCY_SYMBOL}${Number(metrics.myAvailableBalance || 0).toLocaleString()}`} icon="credit-card" color="blue" />
                         </div>
-                    )}
-	
-
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                            <h2 className="text-lg md:text-2xl font-semibold text-gray-900 dark:text-white tracking-tight flex items-center gap-2 flex-wrap">
-                                <span className="whitespace-nowrap">Workspace Overview</span> 
-                                {isTodayOnly && <span className="bg-blue-100/80 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400 text-[9px] md:text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border border-blue-200/50 dark:border-blue-800/50 whitespace-nowrap">Today</span>}
-                            </h2>
-                            <p className="text-[11px] md:text-sm text-gray-500 dark:text-gray-400 mt-0.5 truncate">{subtitle}</p>
-                        </div>
-                        {auth?.role === 'Admin' && (
-                            <button onClick={onAddExpense} className="bg-[#facc15] hover:bg-[#eab308] text-gray-900 px-4 md:px-5 py-2.5 rounded-full font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors text-xs md:text-sm whitespace-nowrap shrink-0">
-                                <Icon name="plus-circle" className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" /> 
-                                <span className="hidden md:inline">Record Expense</span>
-                                <span className="md:hidden">Spend</span>
-                            </button>
-                        )}
                     </div>
-                    
-                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-                        {['Admin', 'Manager', 'Team'].includes(auth?.role) ? (() => {
-                            const thisYM = moment().format('YYYY-MM');
-                            const lastYM = moment().subtract(1, 'months').format('YYYY-MM');
-                            const thisMoAdmitted = studentLeads.filter(s => ['Admitted', 'Active'].includes(s.status) && moment(parseCustomDate(s.admissionDate || s.timestamp)).format('YYYY-MM') === thisYM).length;
-                            const lastMoAdmitted = studentLeads.filter(s => ['Admitted', 'Active'].includes(s.status) && moment(parseCustomDate(s.admissionDate || s.timestamp)).format('YYYY-MM') === lastYM).length;
-                            const admDiff = thisMoAdmitted - lastMoAdmitted;
+                );
+            }
 
-                            const activeStudentsCnt = studentsPanel.filter(s => s.status === 'Active' || s.status === 'Admitted').length;
-                            const ongoingProjectsCnt = projects.filter(p => p.status === 'Ongoing').length;
-                            const completedProjectsCnt = projects.filter(p => p.status === 'Completed').length;
+            // Admin / Manager / Trainer / Team — সহজ ও পরিচ্ছন্ন অপারেশনাল ড্যাশবোর্ড
+            const todayStr = moment().format('YYYY-MM-DD');
+            const todayDayShort = moment().format('ddd');
+            const thisYM = moment().format('YYYY-MM');
+            const lastYM = moment().subtract(1, 'months').format('YYYY-MM');
 
-                            const todayStr = moment().format('YYYY-MM-DD');
-                            const dueFollowupsCnt = [...clientLeads, ...studentLeads].filter(l => {
-                                if (!l.nextContact || l.nextContact === '-' || ['Admitted', 'Active', 'Completed', 'Dropped', 'Not Interested'].includes(l.status)) return false;
-                                const m = moment(l.nextContact);
-                                return m.isValid() && m.format('YYYY-MM-DD') <= todayStr;
-                            }).length;
-                            const uncontactedCnt = clientLeads.filter(c => c.contacted !== 'Yes' && !['Active', 'Completed', 'Dropped', 'Not Interested'].includes(c.status)).length + studentLeads.filter(s => s.status === 'Pending').length;
+            const activeStudentsCnt = studentsPanel.filter(s => s.status === 'Active' || s.status === 'Admitted').length;
+            const thisMoAdmitted = studentLeads.filter(s => ['Admitted', 'Active'].includes(s.status) && moment(parseCustomDate(s.admissionDate || s.timestamp)).format('YYYY-MM') === thisYM).length;
+            const lastMoAdmitted = studentLeads.filter(s => ['Admitted', 'Active'].includes(s.status) && moment(parseCustomDate(s.admissionDate || s.timestamp)).format('YYYY-MM') === lastYM).length;
+            const admDiff = thisMoAdmitted - lastMoAdmitted;
 
-                            const totalSeatsCap = Math.max(1, (seatConfig?.totalSeats || 30) * Math.max(1, batches.length));
-                            const labOccPct = Math.min(100, Math.round((bookings.length / totalSeatsCap) * 100));
-                            const atRiskCnt = studentsPanel.filter(s => {
-                                const arr = Array.isArray(s.attendance) ? s.attendance : [];
-                                if (arr.length < 2 || s.status !== 'Active') return false;
-                                const sorted = [...arr].sort((a, b) => new Date(b.date) - new Date(a.date));
-                                return sorted[0]?.status === 'absent' && sorted[1]?.status === 'absent';
-                            }).length;
+            const ongoingProjects = projects
+                .filter(p => p.status === 'Ongoing')
+                .sort((a, b) => new Date(parseCustomDate(a.deadline)) - new Date(parseCustomDate(b.deadline)));
+            const urgentProjectsCnt = ongoingProjects.filter(p => moment(parseCustomDate(p.deadline)).diff(moment(), 'days') <= 2).length;
 
-                            return (
-                                <>
-                                    {/* 1. This Month Admissions vs Last Month */}
-                                    <div onClick={() => { playSound('click'); window.location.hash = 'enrollments'; }} className="glass-panel p-4 rounded-2xl border border-blue-200/60 dark:border-blue-500/20 bg-blue-500/[0.05] dark:bg-blue-500/[0.09] cursor-pointer hover:border-[#005fb8] transition-all">
-                                        <div className="flex items-center justify-between gap-1 mb-1">
-                                            <p className="text-[10px] font-bold uppercase tracking-widest text-[#005fb8] dark:text-[#60cdff] truncate">Admissions (This Mo)</p>
-                                            <span className={`text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded ${admDiff >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
-                                                {admDiff >= 0 ? `+${admDiff}` : admDiff}
+            const upcomingFollowups = [
+                ...studentLeads.map(s => ({ ...s, lType: 'Student', link: 'enrollments' })),
+                ...clientLeads.map(c => ({ ...c, lType: 'Client', link: 'clients' }))
+            ].filter(l => {
+                if (['Admitted', 'Active', 'Completed', 'Dropped', 'Not Interested', 'Expired'].includes(l.status)) return false;
+                if (String(l.desc || '').includes('(Added by:')) return false;
+                return Boolean((l.nextContact && l.nextContact !== '-') || l.status === 'Pending');
+            }).sort((a, b) => {
+                const ta = a.nextContact && a.nextContact !== '-' ? new Date(a.nextContact).getTime() : Number.MAX_SAFE_INTEGER;
+                const tb = b.nextContact && b.nextContact !== '-' ? new Date(b.nextContact).getTime() : Number.MAX_SAFE_INTEGER;
+                return ta - tb;
+            });
+
+            const todayDueCallsCnt = upcomingFollowups.filter(l => l.nextContact && l.nextContact !== '-' && moment(l.nextContact).format('YYYY-MM-DD') <= todayStr).length;
+            const totalSeatsCap = Math.max(1, (seatConfig?.totalSeats || 30) * Math.max(1, batches.length));
+            const labOccPct = Math.min(100, Math.round((bookings.length / totalSeatsCap) * 100));
+
+            const atRiskStudentsCnt = studentsPanel.filter(s => {
+                const arr = Array.isArray(s.attendance) ? s.attendance : [];
+                if (arr.length < 2 || s.status !== 'Active') return false;
+                const sorted = [...arr].sort((a, b) => new Date(b.date) - new Date(a.date));
+                return sorted[0]?.status === 'absent' && sorted[1]?.status === 'absent';
+            }).length;
+
+            const todayBatches = batches
+                .filter(b => (b.days || []).includes(todayDayShort) && bookings.some(bk => bk.batchId === b.id))
+                .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')));
+
+            return (
+                <div className="space-y-5 pb-10">
+                    {/* ১. ক্লিন টপ বার + কুইক শর্টকাট */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white tracking-tight truncate">
+                                Workspace Overview
+                            </h2>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">
+                                {moment().format('dddd, DD MMM YYYY')}
+                            </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-nowrap">
+                            <button type="button" onClick={() => goTo('enrollments')} className="h-9 px-3 rounded-xl bg-blue-500/10 hover:bg-[#005fb8] text-[#005fb8] hover:text-white dark:text-[#60cdff] text-xs font-bold whitespace-nowrap transition-colors win-button">
+                                + Student
+                            </button>
+                            <button type="button" onClick={() => goTo('clients')} className="h-9 px-3 rounded-xl bg-purple-500/10 hover:bg-purple-600 text-purple-700 hover:text-white dark:text-purple-300 text-xs font-bold whitespace-nowrap transition-colors win-button">
+                                + Client
+                            </button>
+                            <button type="button" onClick={() => goTo('projects')} className="h-9 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-800 hover:text-white dark:text-amber-300 text-xs font-bold whitespace-nowrap transition-colors win-button">
+                                + Project
+                            </button>
+                            {auth?.role === 'Admin' && (
+                                <button type="button" onClick={() => goTo('expenses')} className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap shadow-sm win-button">
+                                    <Icon name="wallet" className="w-3.5 h-3.5 shrink-0" /> Finance
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* ২. ৪টি মূল অপারেশনাল কার্ড (সম্পূর্ণ প্রাইভেসি-সেফ — কোনো টাকা দেখাবে না) */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div onClick={() => goTo('students')} className="glass-panel p-4 rounded-2xl border border-blue-200/60 dark:border-blue-500/20 bg-blue-500/[0.05] dark:bg-blue-500/[0.09] cursor-pointer hover:border-[#005fb8] transition-all">
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#005fb8] dark:text-[#60cdff]">Active Students</span>
+                                <span className={`text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded ${admDiff >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
+                                    +{thisMoAdmitted} mo
+                                </span>
+                            </div>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{activeStudentsCnt}</p>
+                            <p className="text-[10px] text-gray-500 mt-1">Last month: {lastMoAdmitted} admitted</p>
+                        </div>
+
+                        <div onClick={() => goTo('projects')} className="glass-panel p-4 rounded-2xl border border-purple-200/60 dark:border-purple-500/20 bg-purple-500/[0.05] dark:bg-purple-500/[0.09] cursor-pointer hover:border-purple-500 transition-all">
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400">Active Projects</span>
+                                {urgentProjectsCnt > 0 && (
+                                    <span className="text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                                        {urgentProjectsCnt} due soon
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{ongoingProjects.length}</p>
+                            <p className="text-[10px] text-gray-500 mt-1">{projects.filter(p => p.status === 'Completed').length} completed total</p>
+                        </div>
+
+                        <div onClick={() => goTo('clients')} className="glass-panel p-4 rounded-2xl border border-amber-200/60 dark:border-amber-500/20 bg-amber-500/[0.06] dark:bg-amber-500/[0.10] cursor-pointer hover:border-amber-500 transition-all">
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Follow-ups</span>
+                                <span className="text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300">
+                                    {todayDueCallsCnt} today
+                                </span>
+                            </div>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{upcomingFollowups.length}</p>
+                            <p className="text-[10px] text-gray-500 mt-1">Student &amp; Client calls</p>
+                        </div>
+
+                        <div onClick={() => goTo('seats')} className="glass-panel p-4 rounded-2xl border border-emerald-200/60 dark:border-emerald-500/20 bg-emerald-500/[0.05] dark:bg-emerald-500/[0.09] cursor-pointer hover:border-emerald-500 transition-all">
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Lab &amp; Batches</span>
+                                {atRiskStudentsCnt > 0 && (
+                                    <span className="text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                                        {atRiskStudentsCnt} gap
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{labOccPct}%</p>
+                            <p className="text-[10px] text-gray-500 mt-1">{todayBatches.length} classes today • {bookings.length}/{totalSeatsCap} seats</p>
+                        </div>
+                    </div>
+
+                    {/* ৩. ২-কলাম কাজের তালিকা: চলমান এজেন্সি প্রজেক্ট ও আজকের ফলো-আপ */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {/* Ongoing Agency Projects */}
+                        <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden flex flex-col">
+                            <div className="px-4 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-gray-50/70 dark:bg-white/[0.02]">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                                    <Icon name="briefcase" className="w-4 h-4 text-purple-600" /> Ongoing Projects ({ongoingProjects.length})
+                                </h3>
+                                <button type="button" onClick={() => goTo('projects')} className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline">
+                                    All →
+                                </button>
+                            </div>
+                            <div className="divide-y divide-gray-100 dark:divide-white/5 max-h-[320px] overflow-y-auto hide-scrollbar">
+                                {ongoingProjects.length === 0 ? (
+                                    <p className="py-10 text-center text-xs text-gray-400">No ongoing projects.</p>
+                                ) : ongoingProjects.slice(0, 6).map((p, i) => {
+                                    const diff = moment(parseCustomDate(p.deadline)).diff(moment(), 'days');
+                                    const dueLbl = diff < 0 ? 'Overdue' : diff === 0 ? 'Today' : `${diff}d left`;
+                                    return (
+                                        <div key={p.id || i} onClick={() => goTo('projects')} className="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] cursor-pointer flex items-center justify-between gap-3">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{p.name}</p>
+                                                <p className="text-[11px] text-gray-500 truncate mt-0.5">{p.client} • {Number(p.progress || 0)}%</p>
+                                            </div>
+                                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap shrink-0 ${diff <= 0 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300' : 'bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff]'}`}>
+                                                {dueLbl}
                                             </span>
                                         </div>
-                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{thisMoAdmitted}</p>
-                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Last Month: <strong className="font-numbers">{lastMoAdmitted}</strong></p>
-                                    </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
 
-                                    {/* 2. Active Students */}
-                                    <div onClick={() => { playSound('click'); window.location.hash = 'students'; }} className="glass-panel p-4 rounded-2xl border border-emerald-200/60 dark:border-emerald-500/20 bg-emerald-500/[0.05] dark:bg-emerald-500/[0.09] cursor-pointer hover:border-emerald-500 transition-all">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1 truncate">Active Students</p>
-                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{activeStudentsCnt}</p>
-                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Currently learning</p>
-                                    </div>
-
-                                    {/* 3. Ongoing Agency Projects */}
-                                    <div onClick={() => { playSound('click'); window.location.hash = 'projects'; }} className="glass-panel p-4 rounded-2xl border border-purple-200/60 dark:border-purple-500/20 bg-purple-500/[0.05] dark:bg-purple-500/[0.09] cursor-pointer hover:border-purple-500 transition-all">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-purple-700 dark:text-purple-400 mb-1 truncate">Ongoing Projects</p>
-                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{ongoingProjectsCnt}</p>
-                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">{completedProjectsCnt} completed</p>
-                                    </div>
-
-                                    {/* 4. Today's Follow-ups */}
-                                    <div onClick={() => { playSound('click'); window.location.hash = 'clients'; }} className="glass-panel p-4 rounded-2xl border border-amber-200/60 dark:border-amber-500/20 bg-amber-500/[0.06] dark:bg-amber-500/[0.10] cursor-pointer hover:border-amber-500 transition-all">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400 mb-1 truncate">Follow-ups Due</p>
-                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-amber-600 dark:text-amber-400">{dueFollowupsCnt}</p>
-                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Calls scheduled today</p>
-                                    </div>
-
-                                    {/* 5. Uncontacted Leads */}
-                                    <div onClick={() => { playSound('click'); window.location.hash = 'clients'; }} className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 cursor-pointer hover:border-rose-400 transition-all">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-rose-500 mb-1 truncate">Uncontacted Leads</p>
-                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{uncontactedCnt}</p>
-                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Client + Student pending</p>
-                                    </div>
-
-                                    {/* 6. Lab Seat Occupancy */}
-                                    <div onClick={() => { playSound('click'); window.location.hash = 'seats'; }} className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 cursor-pointer hover:border-[#005fb8] transition-all">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-1 truncate">Lab Occupancy</p>
-                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{labOccPct}%</p>
-                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">{bookings.length}/{totalSeatsCap} seats booked</p>
-                                    </div>
-
-                                    {/* 7. At-Risk Students */}
-                                    <div onClick={() => { playSound('click'); window.location.hash = 'students'; }} className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 cursor-pointer hover:border-rose-400 transition-all">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-rose-600 dark:text-rose-400 mb-1 truncate">At-Risk Students</p>
-                                        <p className="text-2xl md:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{atRiskCnt}</p>
-                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">2+ consecutive absences</p>
-                                    </div>
-
-                                    {/* 8. Finance Vault Shortcut (Zero Money Exposed Here!) */}
-                                    {auth?.role === 'Admin' && (
-                                        <div onClick={() => { playSound('click'); window.location.hash = 'expenses'; }} className="glass-panel p-4 rounded-2xl border border-dashed border-emerald-400/70 dark:border-emerald-500/35 bg-emerald-500/[0.04] cursor-pointer hover:bg-emerald-500/[0.10] transition-all flex flex-col justify-center">
-                                            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1 flex items-center gap-1">
-                                                <Icon name="lock" className="w-3 h-3" /> Finance Vault
-                                            </p>
-                                            <p className="text-sm md:text-base font-bold text-gray-900 dark:text-white">Open POS Finance →</p>
-                                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">Monthly Income, Expense &amp; Pace</p>
+                        {/* Upcoming Follow-ups (Student + Client) */}
+                        <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden flex flex-col">
+                            <div className="px-4 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-gray-50/70 dark:bg-white/[0.02]">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                                    <Icon name="phone-call" className="w-4 h-4 text-[#005fb8]" /> Lead Follow-ups ({upcomingFollowups.length})
+                                </h3>
+                                <button type="button" onClick={() => goTo('enrollments')} className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline">
+                                    Leads →
+                                </button>
+                            </div>
+                            <div className="divide-y divide-gray-100 dark:divide-white/5 max-h-[320px] overflow-y-auto hide-scrollbar">
+                                {upcomingFollowups.length === 0 ? (
+                                    <p className="py-10 text-center text-xs text-gray-400">No pending follow-ups.</p>
+                                ) : upcomingFollowups.slice(0, 6).map((ld, i) => (
+                                    <div key={ld.id || i} onClick={() => goTo(ld.link)} className="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] cursor-pointer flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <span className={`w-2 h-2 rounded-full shrink-0 ${ld.lType === 'Client' ? 'bg-purple-500' : 'bg-emerald-500'}`} />
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{ld.name}</p>
+                                                <p className="text-[11px] text-gray-500 truncate mt-0.5">{ld.interestedIn || ld.course} • {ld.lType}</p>
+                                            </div>
                                         </div>
-                                    )}
-                                </>
-                            );
-                        })() : auth?.role === 'Affiliator' ? (
-                            <>
-                                {/* 🟢 AFFILIATOR SPECIFIC METRICS */}
-                                <StatCard title="My Sales & Referrals" value={metrics.delivered} icon="check-circle" color="green" />
-                                <StatCard title="Pending Leads" value={clientLeads.length + studentLeads.length} icon="users" color="purple" />
-                                <div className="glass-panel p-4 rounded-xl shadow-win dark:shadow-win-dark flex flex-col justify-center relative overflow-hidden group border border-gray-200/50 dark:border-white/5">
-                                    <p className="text-xs text-orange-600 dark:text-orange-400 font-bold mb-1 relative z-10 uppercase tracking-widest">My Total Income</p>
-                                    <p className="text-2xl md:text-3xl  text-gray-900 dark:text-white relative z-10">{CURRENCY_SYMBOL}{Number(metrics.myTotalCommission || 0).toLocaleString()}</p>
-                                    <Icon name="dollar-sign" className="absolute -right-2 -bottom-2 w-16 h-16 text-orange-500/10 group-hover:scale-110 transition-transform" />
-                                </div>
-                                <div className="glass-panel p-4 rounded-xl shadow-win dark:shadow-win-dark flex flex-col justify-center relative overflow-hidden group border border-gray-200/50 dark:border-white/5">
-                                    <p className="text-xs text-blue-600 dark:text-blue-400 font-bold mb-1 relative z-10 uppercase tracking-widest">Available Balance</p>
-                                    <p className="text-2xl md:text-3xl  text-gray-900 dark:text-white relative z-10">{CURRENCY_SYMBOL}{Number(metrics.myAvailableBalance || 0).toLocaleString()}</p>
-                                    <Icon name="credit-card" className="absolute -right-2 -bottom-2 w-16 h-16 text-blue-500/10 group-hover:scale-110 transition-transform" />
-                                </div>
-                            </>
-                        ) : null}
-                    </div>
-
-                  {/* 🟢 DYNAMIC PIPELINE PROGRESS WIDGET (Replaces old Onboarding) */}
-                    {(() => {
-                        const pipelineTasks = [];
-                        projects.filter(p => p.status === 'Ongoing').slice(0, 5).forEach(p => {
-                            pipelineTasks.push({ id: p.id, type: 'project', title: p.name, client: p.client, badge: p.priority, deadline: p.deadline, link: 'projects', done: false });
-                        });
-                        studentLeads.filter(s => s.status === 'Pending' || s.status === 'Interested').slice(0, 5).forEach(s => {
-                            pipelineTasks.push({ id: s.id, type: 'lead', title: s.name, client: s.interestedIn, badge: s.status, deadline: s.nextContact || moment().add(1, 'days').toISOString(), link: 'enrollments', done: false });
-                        });
-                        clientLeads.filter(c => c.contacted === 'No' && c.status === 'Pending').slice(0, 5).forEach(c => {
-                            pipelineTasks.push({ id: c.id, type: 'client', title: c.name, client: c.interestedIn, badge: 'Uncontacted', deadline: c.nextContact || moment().add(1, 'days').toISOString(), link: 'clients', done: false });
-                        });
-                        pipelineTasks.sort((a,b) => new Date(a.deadline) - new Date(b.deadline));
-                        
-                        const completedTasks = pipelineTasks.filter(t => t.done).length;
-                        const pipelineProgress = pipelineTasks.length > 0 ? Math.round((completedTasks / pipelineTasks.length) * 100) : 100;
-
-                        return (
-                            <div className="mt-8 glass-panel p-5 md:p-6 rounded-2xl shadow-win dark:shadow-win-dark flex flex-col md:flex-row items-center gap-6 relative overflow-hidden border border-[#005fb8]/20 dark:border-[#60cdff]/20">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-[#005fb8]/5 dark:bg-[#60cdff]/5 rounded-full blur-[50px] pointer-events-none -translate-y-1/2 translate-x-1/4"></div>
-                                <div className="relative flex items-center justify-center w-28 h-28 shrink-0">
-                                    <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                                        <circle cx="50" cy="50" r="40" fill="transparent" stroke="currentColor" strokeWidth="8" className="text-gray-200 dark:text-dark-700" />
-                                        <circle cx="50" cy="50" r="40" fill="transparent" stroke="currentColor" strokeWidth="8" className="text-[#005fb8] dark:text-[#60cdff] drop-shadow-md transition-all duration-1000 ease-out" strokeDasharray="251.2" strokeDashoffset={251.2 - (251.2 * pipelineProgress) / 100} strokeLinecap="round" />
-                                    </svg>
-                                    <div className="absolute flex flex-col items-center justify-center">
-                                        <span className="text-2xl  text-gray-900 dark:text-white">{pipelineProgress}%</span>
-                                        <span className="text-[9px] font-bold text-gray-500 uppercase tracking-widest">Done</span>
-                                    </div>
-                                </div>
-                                <div className="flex-1 w-full relative z-10">
-                                    <div className="flex justify-between items-start mb-3">
-                                        <div>
-                                            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
-                                                <Icon name="rocket" className="w-5 h-5 text-[#facc15]" /> Workspace Pipeline Progress
-                                            </h3>
-                                            <p className="text-sm text-gray-600 dark:text-gray-400 font-medium">Your active agency projects and academy lead conversions pending for action.</p>
-                                        </div>
-                                        <span className="hidden md:inline-block bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 px-3 py-1 rounded-full text-xs font-bold border border-blue-200 dark:border-blue-800/50 whitespace-nowrap">
-                                            {completedTasks} / {pipelineTasks.length} Completed
+                                        <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
+                                            {ld.nextContact && ld.nextContact !== '-' ? moment(ld.nextContact).format('DD MMM') : ld.status}
                                         </span>
                                     </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[220px] overflow-y-auto hide-scrollbar pr-2">
-                                        {pipelineTasks.map(t => {
-                                            const diffMs = moment(t.deadline).diff(moment(currentTime));
-                                            const duration = moment.duration(diffMs);
-                                            const isPassed = diffMs < 0;
-
-                                            return (
-                                                <div key={t.id} onClick={() => { playSound('action'); window.location.hash = t.link; }} className={`flex flex-col gap-2 p-3 rounded-xl border transition-all cursor-pointer group shadow-sm ${t.done ? 'bg-gray-50 dark:bg-dark-800/50 border-gray-200 dark:border-white/5 opacity-60' : 'bg-white dark:bg-dark-800 border-gray-200/80 dark:border-white/10 hover:border-[#005fb8] dark:hover:border-[#60cdff]'}`}>
-                                                    <div className="flex justify-between items-start gap-2">
-                                                        <div className="flex items-start gap-2 min-w-0">
-                                                            <Icon name={t.done ? 'check-circle' : (t.type === 'project' ? 'briefcase' : 'user')} className={`w-4 h-4 shrink-0 mt-0.5 ${t.done ? 'text-green-500' : 'text-[#005fb8] dark:text-[#60cdff]'}`} />
-                                                            <div className="min-w-0">
-                                                                <span className={`text-sm font-bold block truncate ${t.done ? 'text-gray-500 line-through' : 'text-gray-900 dark:text-white group-hover:text-[#005fb8] dark:group-hover:text-[#60cdff] transition-colors'}`}>{t.title}</span>
-                                                                <span className="text-[10px] text-gray-500 block truncate mt-0.5">{t.client}</span>
-                                                            </div>
-                                                        </div>
-                                                        <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase font-bold tracking-widest shrink-0 ${t.done ? 'bg-gray-100 text-gray-500 dark:bg-dark-700' : 'bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400'}`}>{t.badge}</span>
-                                                    </div>
-                                                    {!t.done && (
-                                                        <div className="flex items-center gap-2 mt-1">
-                                                            <div className="flex items-center gap-1 bg-gray-100 dark:bg-dark-700 px-2 py-1 rounded text-[10px] font-mono-code font-bold text-gray-700 dark:text-gray-300">
-                                                                <Icon name="clock" className="w-3 h-3 text-red-500" />
-                                                                {isPassed ? <span className="text-red-500">Overdue</span> : `${Math.floor(duration.asHours())}h ${duration.minutes()}m left`}
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })()}
-
-                    {/* 🟢 DYNAMIC DAILY TASKS / TODAY'S ACTION ITEMS */}
-                    <div className="mt-6 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-                                <Icon name="zap" className="w-5 h-5 text-orange-500" /> Today's Action Items
-                            </h3>
-                            <span className="bg-gray-100 dark:bg-dark-700 text-gray-500 text-xs px-2.5 py-1 rounded-md font-semibold hidden md:inline-block">Priority Sorted • Max 5 per column</span>
-                        </div>
-                        
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                            {/* Urgent Projects Card (Up to 5) */}
-                            <div className="glass-panel p-4 md:p-5 rounded-2xl border border-red-200/50 dark:border-red-900/30 shadow-sm bg-red-50/30 dark:bg-red-900/10 flex flex-col h-full">
-                                <div className="flex justify-between items-center mb-3 border-b border-red-100 dark:border-red-900/50 pb-2">
-                                    <h4 className="text-[11px] font-bold text-red-600 dark:text-red-400 uppercase tracking-widest flex items-center gap-1.5">
-                                        <Icon name="briefcase" className="w-4 h-4"/> Agency Projects
-                                    </h4>
-                                    <span className="text-[10px] bg-red-100 dark:bg-red-900/40 text-red-600 px-1.5 py-0.5 rounded font-bold">5 Tasks</span>
-                                </div>
-                                <div className="space-y-3 flex-1 overflow-y-auto hide-scrollbar max-h-[350px]">
-                                    {projects.filter(p => p.status === 'Ongoing').sort((a, b) => new Date(a.deadline) - new Date(b.deadline)).slice(0, 5).map((pt, i) => {
-                                        const diff = moment(parseCustomDate(pt.deadline)).diff(moment(), 'days');
-                                        const timeStr = diff < 0 ? 'Overdue' : diff === 0 ? 'Due Today' : `Due in ${diff} Days`;
-                                        return (
-                                        <div key={i} onClick={() => { playSound('action'); window.location.hash = 'projects'; }} className="bg-white dark:bg-dark-800 p-3.5 rounded-xl border border-red-100 dark:border-white/5 cursor-pointer hover:border-red-400 transition-colors shadow-sm group flex flex-col justify-between">
-                                            <div className="flex justify-between items-start mb-1.5 gap-2">
-                                                <span className="font-bold text-sm text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors line-clamp-1">{pt.name}</span>
-                                                <span className="text-[9px] bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 px-1.5 py-0.5 rounded uppercase font-bold shrink-0 shadow-sm whitespace-nowrap">{pt.priority}</span>
-                                            </div>
-                                            <div className="flex items-center justify-between mt-2">
-                                                <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate pr-2">{pt.client}</p>
-                                                <p className={`text-[10px] font-bold flex items-center gap-1 shrink-0 whitespace-nowrap ${diff < 0 ? 'text-red-600' : 'text-red-500'}`}><Icon name="clock" className="w-3 h-3"/> {timeStr}</p>
-                                            </div>
-                                        </div>
-                                    )})}
-                                    {projects.filter(p => p.status === 'Ongoing').length === 0 && <p className="text-xs text-gray-500 p-2 text-center">No urgent projects found.</p>}
-                                </div>
-                            </div>
-
-                            {/* Lead Follow-ups Card (Academy & Agency mix - Up to 5) */}
-                            <div className="glass-panel p-4 md:p-5 rounded-2xl border border-blue-200/50 dark:border-blue-900/30 shadow-sm bg-blue-50/30 dark:bg-blue-900/10 flex flex-col h-full">
-                                <div className="flex justify-between items-center mb-3 border-b border-blue-100 dark:border-blue-900/50 pb-2">
-                                    <h4 className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase tracking-widest flex items-center gap-1.5">
-                                        <Icon name="phone-call" className="w-4 h-4"/> Lead Follow-ups
-                                    </h4>
-                                    <span className="text-[10px] bg-blue-100 dark:bg-blue-900/40 text-[#005fb8] px-1.5 py-0.5 rounded font-bold">5 Calls</span>
-                                </div>
-                                <div className="space-y-3 flex-1 overflow-y-auto hide-scrollbar max-h-[350px]">
-                                    {[...studentLeads.map(s => ({...s, type: 'Academy', link: 'enrollments'})), ...clientLeads.map(c => ({...c, type: 'Agency', link: 'clients'}))]
-                                        .filter(l => {
-                                            if (!l.nextContact || l.nextContact === '-' || ['Admitted', 'Active', 'Not Interested', 'Expired'].includes(l.status)) return false;
-                                            
-                                            // 🟢 Role based logic: Hide Student data from Admin, and restrict Students to their own data
-                                            const isStudentData = String(l.desc).includes('(Added by:');
-                                            if (auth?.role !== 'Student' && isStudentData) return false;
-                                            if (auth?.role === 'Student' && !String(l.desc).includes(`(Added by: ${auth?.name || auth?.username})`)) return false;
-                                            
-                                            return true;
-                                        })
-                                        .sort((a,b) => new Date(a.nextContact) - new Date(b.nextContact))
-                                        .slice(0, 5)
-                                        .map((ld, i) => (
-                                        <div key={i} onClick={() => { playSound('action'); window.location.hash = ld.link; }} className="bg-white dark:bg-dark-800 p-3.5 rounded-xl border border-blue-100 dark:border-white/5 cursor-pointer hover:border-[#005fb8] dark:hover:border-[#60cdff] transition-colors shadow-sm group flex flex-col justify-between">
-                                            <div className="flex justify-between items-start mb-1.5 gap-2">
-                                                <div className="flex items-center gap-2 min-w-0">
-                                                    <span className={`w-2 h-2 rounded-full shrink-0 ${ld.type === 'Agency' ? 'bg-purple-500' : 'bg-green-500'}`}></span>
-                                                    <span className="font-bold text-sm text-gray-900 dark:text-white group-hover:text-[#005fb8] dark:group-hover:text-[#60cdff] transition-colors truncate">{ld.name}</span>
-                                                </div>
-                                                <span className={`text-[9px] px-1.5 py-0.5 rounded uppercase font-bold shrink-0 shadow-sm whitespace-nowrap ${ld.status === 'Interested' || ld.status === 'Active Lead' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400' : 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400'}`}>{ld.status}</span>
-                                            </div>
-                                            <div className="flex items-center justify-between mt-2">
-                                                <p className="text-xs text-gray-500 dark:text-gray-400 font-medium truncate pr-2">{ld.interestedIn} ({ld.type})</p>
-                                                <p className="text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] flex items-center gap-1 shrink-0 whitespace-nowrap"><Icon name="phone" className="w-3 h-3"/> {moment(ld.nextContact).format('DD MMM, hh:mm A')}</p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                    {[...(clientLeads || []), ...(studentLeads || [])].filter(l => {
-                                        if (!l.nextContact || l.nextContact === '-' || ['Admitted', 'Active', 'Not Interested', 'Expired'].includes(l.status)) return false;
-                                        const isStudentData = String(l.desc).includes('(Added by:');
-                                        if (auth?.role !== 'Student' && isStudentData) return false;
-                                        if (auth?.role === 'Student' && !String(l.desc).includes(`(Added by: ${auth?.name || auth?.username})`)) return false;
-                                        return true;
-                                    }).length === 0 && <p className="text-xs text-gray-500 p-2 text-center">No pending follow-ups today.</p>}
-                                </div>
+                                ))}
                             </div>
                         </div>
                     </div>
 
-                    {/* 🟢 Pending Work / Approvals (Waiting Queue) */}
-                    <div className="glass-panel rounded-2xl shadow-win dark:shadow-win-dark overflow-hidden mt-6 flex flex-col">
-                        <div className="px-4 md:px-5 py-3 border-b border-gray-200/50 dark:border-white/5 flex justify-between items-center bg-white/50 dark:bg-dark-800/50">
-                            <div className="flex items-center gap-2 min-w-0 pr-2">
-                                <Icon name="clock" className="w-4 h-4 text-orange-500 shrink-0" />
-                                <h3 className="font-semibold text-gray-800 dark:text-gray-200 text-sm truncate">Pending Queue <span className="hidden md:inline">(Waiting for Action)</span></h3>
+                    {/* ৪. আজকের ক্লাস শিডিউল + স্টাফ ও ম্যানেজার অ্যাক্টিভিটি */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {/* Today's Classes */}
+                        <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden">
+                            <div className="px-4 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-gray-50/70 dark:bg-white/[0.02]">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                                    <Icon name="calendar-days" className="w-4 h-4 text-emerald-600" /> Today’s Classes ({todayBatches.length})
+                                </h3>
+                                <button type="button" onClick={() => goTo('seats')} className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline">
+                                    Seats →
+                                </button>
+                            </div>
+                            <div className="divide-y divide-gray-100 dark:divide-white/5">
+                                {todayBatches.length === 0 ? (
+                                    <p className="py-8 text-center text-xs text-gray-400">আজ কোনো ক্লাস শিডিউল নেই।</p>
+                                ) : todayBatches.map(b => {
+                                    const cnt = bookings.filter(bk => bk.batchId === b.id).length;
+                                    return (
+                                        <div key={b.id} onClick={() => goTo('seats')} className="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] cursor-pointer flex items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{b.name}</p>
+                                                <p className="text-[11px] text-gray-500 font-numbers mt-0.5">{cnt} Students</p>
+                                            </div>
+                                            <span className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-mono-code font-bold whitespace-nowrap shrink-0">
+                                                {formatTime12(b.startTime)} – {formatTime12(b.endTime)}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
-                        
-                        <div className="hidden md:block overflow-x-auto hide-scrollbar">
-                            <table className="w-full text-left whitespace-nowrap">
-                                <thead className="text-[10px] uppercase tracking-widest text-gray-500 dark:text-gray-400 border-b border-gray-200/50 dark:border-white/5 bg-gray-50/50 dark:bg-dark-900/30">
-                                    <tr>
-                                        <th className="px-5 py-3 font-bold">Type & ID</th>
-                                        <th className="px-5 py-3 font-bold">Details</th>
-                                        <th className="px-5 py-3 font-bold">Current Status</th>
-                                        <th className="px-5 py-3 font-bold text-right sticky-action bg-white/80 dark:bg-[#282828]/80 backdrop-blur-md">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100/50 dark:divide-white/5">
-                                    {[...projects.filter(p=>p.status==='Pending').map(p=>({...p, type:'Project', link:'projects'})), ...studentLeads.filter(s=>s.status==='Pending').map(s=>({...s, type:'Student Lead', link:'enrollments'})), ...clientLeads.filter(c=>c.status==='Pending').map(c=>({...c, type:'Client Lead', link:'clients'}))].slice(0, 10).map((req, i) => (
-                                        <tr key={i} className="border-b border-gray-100/50 dark:border-white/5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-                                            <td className="px-5 py-3.5">
-                                                <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase block w-max mb-1 shadow-sm ${req.type==='Project' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400' : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'}`}>{req.type}</span>
-                                                <span className="font-mono-code text-sm font-semibold text-gray-800 dark:text-gray-200">{req.id}</span>
-                                            </td>
-                                            <td className="px-5 py-3.5">
-                                                <p className="font-bold text-gray-800 dark:text-gray-200 text-sm truncate max-w-[200px]">{req.name}</p>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">{req.client || req.interestedIn || 'N/A'}</p>
-                                            </td>
-                                            <td className="px-5 py-3.5"><StatusBadge status={req.status} /></td>
-                                            <td className="px-5 py-3.5 text-right sticky-action bg-white/80 dark:bg-[#282828]/80 backdrop-blur-md group-hover:bg-transparent transition-colors">
-                                                <button onClick={() => window.location.hash = req.link} className="px-4 py-2 bg-[#005fb8] hover:bg-[#004a94] text-white font-semibold text-xs rounded-lg shadow-sm win-button transition-colors flex items-center gap-1.5 ml-auto">
-                                                    <Icon name={req.type === 'Project' ? "play" : "edit-2"} className="w-3.5 h-3.5" /> Action
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {[...projects.filter(p=>p.status==='Pending'), ...studentLeads.filter(s=>s.status==='Pending'), ...clientLeads.filter(c=>c.status==='Pending')].length === 0 && <tr><td colSpan="4" className="text-center py-8 text-gray-500">Queue is clear!</td></tr>}
-                                </tbody>
-                            </table>
-                        </div>
-                        
-                        {/* Mobile View for Pending Queue */}
-                        <div className="block md:hidden">
-                            {[...projects.filter(p=>p.status==='Pending').map(p=>({...p, type:'Project', link:'projects'})), ...studentLeads.filter(s=>s.status==='Pending').map(s=>({...s, type:'Student Lead', link:'enrollments'})), ...clientLeads.filter(c=>c.status==='Pending').map(c=>({...c, type:'Client Lead', link:'clients'}))].slice(0, 10).map((req, i) => (
-                            <div key={i} className="p-4 border-b border-gray-100/50 dark:border-white/5 hover:bg-black/5 dark:hover:bg-white/5 flex flex-col gap-3 transition-colors">
-                                <div className="flex justify-between items-start gap-2">
-                                    <div>
-                                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase block w-max mb-1.5 shadow-sm ${req.type==='Project' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400' : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'}`}>{req.type}</span>
-                                        <p className="font-bold text-gray-900 dark:text-white text-sm leading-tight">{req.name}</p>
-                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{req.client || req.interestedIn || 'N/A'} ({req.id})</p>
-                                    </div>
-                                    <div className="shrink-0 pt-1"><StatusBadge status={req.status} /></div>
-                                </div>
-                                <div className="w-full pt-1">
-                                    <button onClick={() => window.location.hash = req.link} className="w-full py-2.5 bg-[#005fb8] text-white font-semibold text-xs rounded-lg shadow-sm flex items-center justify-center gap-2 win-button">
-                                        <Icon name={req.type === 'Project' ? "play" : "edit-2"} className="w-4 h-4" /> {req.type === 'Project' ? 'Start Work' : 'Edit / Follow-up'}
+
+                        {/* Staff & Manager Activity */}
+                        <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden">
+                            <div className="px-4 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-gray-50/70 dark:bg-white/[0.02]">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                                    <Icon name="activity" className="w-4 h-4 text-[#005fb8]" /> Team Activity
+                                </h3>
+                                {auth?.role === 'Admin' && (
+                                    <button type="button" onClick={() => goTo('analytics')} className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline">
+                                        Full Analytics →
                                     </button>
-                                </div>
+                                )}
                             </div>
-                            ))}
-                            {[...projects.filter(p=>p.status==='Pending'), ...studentLeads.filter(s=>s.status==='Pending'), ...clientLeads.filter(c=>c.status==='Pending')].length === 0 && <p className="text-center py-8 text-gray-500 text-sm">Queue is clear!</p>}
+                            <div className="divide-y divide-gray-100 dark:divide-white/5 max-h-[260px] overflow-y-auto hide-scrollbar">
+                                {(!activityLogs || activityLogs.length === 0) ? (
+                                    <p className="py-8 text-center text-xs text-gray-400">No recent team activity.</p>
+                                ) : activityLogs.slice(0, 6).map((log, i) => (
+                                    <div key={i} className="p-3 flex items-start justify-between gap-2 text-xs">
+                                        <div className="min-w-0 flex-1">
+                                            <span className="font-bold text-gray-900 dark:text-white">{log.user || log.User || 'Staff'}</span>
+                                            <span className="text-[10px] text-[#005fb8] dark:text-[#60cdff] font-bold ml-1.5">({log.role || log.Role || 'Team'})</span>
+                                            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">{log.details || log.Details || log.action || log.Action}</p>
+                                        </div>
+                                        <span className="text-[10px] text-gray-400 font-numbers whitespace-nowrap shrink-0">
+                                            {moment(parseCustomDate(log.timestamp || log.Timestamp)).fromNow()}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     </div>
-
-                    {/* Total Analytics Included Directly in Dashboard at the bottom */}
-                    {auth?.role === 'Admin' && (
-                        <div className="mt-8 pt-6 border-t border-gray-200/50 dark:border-white/10">
-                           <AnalyticsView hideFinancials={true} orders={orders} metrics={metrics} startDate={startDate} endDate={endDate} auth={auth} projects={projects} clientLeads={clientLeads} studentLeads={studentLeads} studentsPanel={studentsPanel} batches={batches} bookings={bookings} videos={videos} seatConfig={seatConfig} activityLogs={activityLogs} onAddExpense={onAddExpense} />
-                        </div>
-                    )}
                 </div>
             );
         };
@@ -7730,6 +7550,8 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
         const m = moment(l.nextContact);
         return m.isValid() && m.format('YYYY-MM-DD') <= todayYMD;
     }).length;
+    const filteredPaidTotal = filteredLeads.reduce((sum, l) => sum + (Number(l.paid) || 0), 0);
+    const filteredDueTotal = filteredLeads.reduce((sum, l) => sum + Math.max(0, Number(l.due) || 0), 0);
 
     const funnelStats = [
         { name: 'Contacted', count: filteredLeads.filter(l => l.contacted === 'Yes').length, color: 'bg-blue-500' },
@@ -7814,6 +7636,38 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                     <p className="text-[10px] text-gray-400 mt-1">Not contacted yet</p>
                 </div>
             </div>
+
+            {/* 💰 Dynamic Filtered Paid & Due Cards (Visible Only When Admin Clicks "Show ৳") */}
+            {auth?.role === 'Admin' && showMoney && (
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                    <div className="p-4 sm:p-5 rounded-2xl bg-emerald-500/[0.08] dark:bg-emerald-500/[0.12] border border-emerald-200/70 dark:border-emerald-500/25 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">
+                                Filtered Paid ({filterService === 'All' ? 'All Services' : filterService})
+                            </p>
+                            <p className="text-xl sm:text-2xl font-numbers font-bold text-emerald-700 dark:text-emerald-300 mt-1 truncate">
+                                ৳{filteredPaidTotal.toLocaleString()}
+                            </p>
+                        </div>
+                        <span className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0">
+                            {filterStatus}
+                        </span>
+                    </div>
+                    <div className="p-4 sm:p-5 rounded-2xl bg-rose-500/[0.08] dark:bg-rose-500/[0.12] border border-rose-200/70 dark:border-rose-500/25 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 truncate">
+                                Filtered Due ({filterService === 'All' ? 'All Services' : filterService})
+                            </p>
+                            <p className="text-xl sm:text-2xl font-numbers font-bold text-rose-600 dark:text-rose-400 mt-1 truncate">
+                                ৳{filteredDueTotal.toLocaleString()}
+                            </p>
+                        </div>
+                        <span className="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[10px] font-bold shrink-0">
+                            {filteredLeads.filter(l => Number(l.due) > 0).length} Due
+                        </span>
+                    </div>
+                </div>
+            )}
 
             <div className="flex flex-col xl:flex-row gap-5 items-start">
                 <div className="flex-1 bg-white dark:bg-[#1f1f1f] rounded-3xl shadow-sm border border-gray-100/50 dark:border-white/5 w-full overflow-hidden pb-4 relative z-0">
@@ -11726,6 +11580,8 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
         }
         return false;
     }).length;
+    const filteredPaidTotal = filteredLeads.reduce((sum, l) => sum + (Number(l.paid) || 0), 0);
+    const filteredDueTotal = filteredLeads.reduce((sum, l) => sum + Math.max(0, Number(l.due) || 0), 0);
 
     const statusStats = [
         { name: 'Admitted', count: admittedCount, color: 'bg-blue-500' },
@@ -11794,6 +11650,38 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     <p className="text-[10px] text-gray-400 mt-1">Needs follow-up today</p>
                 </div>
             </div>
+
+            {/* 💰 Dynamic Filtered Paid & Due Cards (Visible Only When Admin Clicks "Show ৳") */}
+            {auth?.role === 'Admin' && showMoney && (
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                    <div className="p-4 sm:p-5 rounded-2xl bg-emerald-500/[0.08] dark:bg-emerald-500/[0.12] border border-emerald-200/70 dark:border-emerald-500/25 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">
+                                Paid ({filterCourse === 'All' ? 'All Courses' : filterCourse})
+                            </p>
+                            <p className="text-xl sm:text-2xl font-numbers font-bold text-emerald-700 dark:text-emerald-300 mt-1 truncate">
+                                ৳{filteredPaidTotal.toLocaleString()}
+                            </p>
+                        </div>
+                        <span className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0">
+                            {filterStatus}
+                        </span>
+                    </div>
+                    <div className="p-4 sm:p-5 rounded-2xl bg-rose-500/[0.08] dark:bg-rose-500/[0.12] border border-rose-200/70 dark:border-rose-500/25 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 truncate">
+                                Due ({filterCourse === 'All' ? 'All Courses' : filterCourse})
+                            </p>
+                            <p className="text-xl sm:text-2xl font-numbers font-bold text-rose-600 dark:text-rose-400 mt-1 truncate">
+                                ৳{filteredDueTotal.toLocaleString()}
+                            </p>
+                        </div>
+                        <span className="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[10px] font-bold shrink-0">
+                            {filteredLeads.filter(l => Number(l.due) > 0).length} Due
+                        </span>
+                    </div>
+                </div>
+            )}
 
             <div className="flex flex-col xl:flex-row gap-5 items-start">
                 <div className="flex-1 bg-white dark:bg-[#1f1f1f] rounded-3xl shadow-sm border border-gray-100/50 dark:border-white/5 w-full overflow-hidden pb-4 relative z-0">
@@ -14383,17 +14271,562 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
     // ==========================================
         // 📄 OFFICIAL A4 OFFICE PAD / NOTICE GENERATOR (NARROW MARGIN + ULTRA HD PNG & PDF)
         // ==========================================
-       const OfficePadWidget = ({ auth, addToast }) => {
+       // ==========================================
+        // 🖼️ OFFICIAL 4:3 SOCIAL PHOTO CARD GENERATOR (ADMIN GLOBAL SYNC + STUDENT AUTO-FILL)
+        // ==========================================
+        const PhotoCardWidget = ({ auth, addToast, students = [], routineTasks = [], executeAPI, fetchOrders }) => {
+            const playAudio = (t) => { if (typeof window.playSound === 'function') window.playSound(t); };
+            const isAdmin = auth?.role === 'Admin';
+            const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
+
+            const myRecord = useMemo(() => (students || []).find(s =>
+                String(s.name || '').trim().toLowerCase() === String(auth?.name || auth?.username || '').trim().toLowerCase() ||
+                String(s.phone || '').replace(/^'/, '').trim() === String(auth?.userId || '').replace(/^'/, '').trim()
+            ) || null, [students, auth]);
+
+            const defaultPersonName = myRecord?.name || auth?.name || auth?.username || 'Student Name';
+
+            // 🟢 Admin কর্তৃক সেভ করা গ্লোবাল ফটো কার্ড টেমপ্লেট ডাটাবেস থেকে পড়া
+            const dbTemplate = useMemo(() => {
+                const rec = (routineTasks || []).find(t => String(t.role || '') === '__PHOTOCARD__' || String(t.id || '') === 'FIT_PHOTOCARD_CFG');
+                if (rec && rec.description) {
+                    try {
+                        const parsed = JSON.parse(rec.description);
+                        if (parsed && typeof parsed === 'object') return parsed;
+                    } catch (e) {}
+                }
+                return null;
+            }, [routineTasks]);
+
+            const DEFAULT_CFG = {
+                highlightText: '১৬ই ডিসেম্বর',
+                titleRight: 'মহান',
+                titleLine2: 'বিজয় দিবসের শুভেচ্ছা',
+                subtitle: 'এবং মহান মুক্তিযুদ্ধের সকল বীর মুক্তিযোদ্ধা ও শহীদদের প্রতি জানাই গভীর শ্রদ্ধা',
+                bgImageUrl: '',
+                phone: '+8801642890942',
+                location: '19/A, Sharmin Villa (4th Floor), Rajendra College Rd, Faridpur'
+            };
+
+            const [cfg, setCfg] = useState(() => ({ ...DEFAULT_CFG, ...(dbTemplate || {}) }));
+            const [personName, setPersonName] = useState(defaultPersonName);
+            const [personPhoto, setPersonPhoto] = useState(null);
+            const [uploadingBg, setUploadingBg] = useState(false);
+            const [savingGlobal, setSavingGlobal] = useState(false);
+            const [downloading, setDownloading] = useState(false);
+            const adminEditedRef = useRef(false);
+
+            const hostRef = useRef(null);
+            const [scale, setScale] = useState(0.7);
+            const CW = 960; // 4:3 Facebook Ratio
+            const CH = 720;
+
+            // ডাটাবেস থেকে অ্যাডমিনের টেমপ্লেট লোড হলে অটো আপডেট হবে
+            useEffect(() => {
+                if (dbTemplate && (!isAdmin || !adminEditedRef.current)) {
+                    setCfg({ ...DEFAULT_CFG, ...dbTemplate });
+                }
+            }, [dbTemplate, isAdmin]);
+
+            useEffect(() => {
+                if (!isAdmin) setPersonName(defaultPersonName);
+            }, [defaultPersonName, isAdmin]);
+
+            useEffect(() => {
+                const syncScale = () => {
+                    if (!hostRef.current) return;
+                    const w = hostRef.current.clientWidth - 16;
+                    if (w > 100) setScale(Math.min(1, Math.max(0.28, w / CW)));
+                };
+                syncScale();
+                let ro = null;
+                if (typeof ResizeObserver !== 'undefined' && hostRef.current) {
+                    ro = new ResizeObserver(syncScale);
+                    ro.observe(hostRef.current);
+                }
+                window.addEventListener('resize', syncScale);
+                return () => { if (ro) ro.disconnect(); window.removeEventListener('resize', syncScale); };
+            }, []);
+
+            const handlePersonPhotoUpload = (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    setPersonPhoto(ev.target.result);
+                    playAudio('success');
+                    addToast('Photo updated!', 'success');
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+            };
+
+            // Admin: ব্যাকগ্রাউন্ডের ঝাপসা ছবি গুগল ড্রাইভে আপলোড করে লিংক নেওয়া (যাতে সব স্টুডেন্ট দেখতে পায়)
+            const handleBgUpload = (e) => {
+                const file = e.target.files?.[0];
+                if (!file || typeof executeAPI !== 'function') return;
+                setUploadingBg(true);
+                playAudio('click');
+                const img = new Image();
+                const objUrl = URL.createObjectURL(file);
+                img.onload = async () => {
+                    try {
+                        const sc = Math.min(1, 1100 / img.width);
+                        const c = document.createElement('canvas');
+                        c.width = Math.round(img.width * sc);
+                        c.height = Math.round(img.height * sc);
+                        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                        const base64 = c.toDataURL('image/jpeg', 0.80).split(',')[1];
+                        const res = await executeAPI({ action: 'upload_chat_file', filename: `photocard_bg_${Date.now()}.jpg`, mimeType: 'image/jpeg', data: base64 });
+                        const data = await res.json();
+                        if (data && data.success && data.fileId) {
+                            adminEditedRef.current = true;
+                            setCfg(p => ({ ...p, bgImageUrl: `https://lh3.googleusercontent.com/d/${data.fileId}=w1200` }));
+                            playAudio('success');
+                            addToast('Background uploaded! Click Save to publish for all students.', 'success');
+                        } else {
+                            addToast('Upload failed.', 'error');
+                        }
+                    } catch (err) {
+                        addToast('Background upload error.', 'error');
+                    }
+                    URL.revokeObjectURL(objUrl);
+                    setUploadingBg(false);
+                };
+                img.onerror = () => { URL.revokeObjectURL(objUrl); setUploadingBg(false); };
+                img.src = objUrl;
+                e.target.value = '';
+            };
+
+            // Admin: পুরো টেমপ্লেট সব স্টুডেন্টের জন্য সেভ করা
+            const handlePublishForAll = async () => {
+                if (!isAdmin || typeof executeAPI !== 'function') return;
+                setSavingGlobal(true);
+                playAudio('action');
+                try {
+                    const res = await executeAPI({
+                        action: 'save_routine_task',
+                        task: {
+                            id: 'FIT_PHOTOCARD_CFG',
+                            role: '__PHOTOCARD__',
+                            title: 'PhotoCardTemplate',
+                            timeSlot: '1',
+                            description: JSON.stringify(cfg)
+                        }
+                    });
+                    const data = await res.json();
+                    if (data && data.success) {
+                        playAudio('success');
+                        addToast('সবার প্রোফাইলে ফটো কার্ড টেমপ্লেট পাবলিশ হয়েছে!', 'success');
+                        if (typeof fetchOrders === 'function') fetchOrders(true);
+                    } else {
+                        addToast('Publish failed.', 'error');
+                    }
+                } catch (err) {
+                    addToast('Network error publishing template.', 'error');
+                }
+                setSavingGlobal(false);
+            };
+
+            // Ultra HD 4:3 PNG ডাউনলোড
+            const handleDownloadPhotoCard = async () => {
+                if (downloading) return;
+                const el = document.getElementById('fitPhotoCard43');
+                if (!el) return;
+                setDownloading(true);
+                playAudio('action');
+                try {
+                    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                    const imgs = Array.from(el.querySelectorAll('img'));
+                    await Promise.all(imgs.map(im => {
+                        if (im.complete && im.naturalWidth > 0) return Promise.resolve();
+                        return new Promise(res => {
+                            im.addEventListener('load', res, { once: true });
+                            im.addEventListener('error', res, { once: true });
+                            setTimeout(res, 4000);
+                        });
+                    }));
+
+                    const isMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+                    const scList = isMob ? [2.5, 2] : [3, 2.5];
+                    let canvas = null;
+                    for (const sc of scList) {
+                        try {
+                            const c = await html2canvas(el, {
+                                scale: sc,
+                                width: CW,
+                                height: CH,
+                                windowWidth: 1200,
+                                windowHeight: 900,
+                                useCORS: true,
+                                allowTaint: false,
+                                backgroundColor: '#f8f9fb',
+                                logging: false,
+                                scrollX: 0,
+                                scrollY: 0,
+                                onclone: (doc) => {
+                                    const sh = doc.getElementById('fitPhotoCardShell');
+                                    const cd = doc.getElementById('fitPhotoCard43');
+                                    if (sh) { sh.style.width = `${CW}px`; sh.style.height = `${CH}px`; sh.style.overflow = 'visible'; }
+                                    if (cd) { cd.style.transform = 'none'; cd.style.margin = '0'; }
+                                }
+                            });
+                            if (c && c.width > 0) { canvas = c; break; }
+                        } catch (e) {}
+                    }
+                    if (!canvas) throw new Error('Capture failed');
+                    const dataUrl = canvas.toDataURL('image/png', 1.0);
+                    const fileName = `FaridpurIT_PhotoCard_${String(personName || 'Card').replace(/\s+/g, '_')}.png`;
+                    if (window.AndroidApp && typeof window.AndroidApp.saveBase64File === 'function') {
+                        window.AndroidApp.saveBase64File(dataUrl, fileName, 'image/png');
+                    } else {
+                        const a = document.createElement('a');
+                        a.download = fileName;
+                        a.href = dataUrl;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    }
+                    playAudio('success');
+                    addToast('Photo Card Downloaded (4:3 HD)!', 'success');
+                } catch (err) {
+                    addToast('Could not download photo card.', 'error');
+                }
+                setDownloading(false);
+            };
+
+            const avatarFallback = `https://api.dicebear.com/9.x/micah/png?seed=${encodeURIComponent(personName || 'Student')}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0&size=1024`;
+
+            return (
+                <div className="space-y-4 pt-5 border-t border-gray-200/70 dark:border-white/10 w-full max-w-full overflow-x-hidden">
+                    <style>{`
+                        #fitPhotoCard43, #fitPhotoCard43 * {
+                            font-family: 'Hind Siliguri', 'Poppins', sans-serif !important;
+                            box-sizing: border-box;
+                        }
+                    `}</style>
+
+                    {/* Minimal Header */}
+                    <div className="glass-panel px-4 py-3.5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 flex-nowrap">
+                        <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2 truncate">
+                            <Icon name="image" className="w-5 h-5 text-rose-600 shrink-0" />
+                            <span className="truncate">Photo Card (4:3)</span>
+                        </h2>
+                        <div className="flex items-center gap-2 shrink-0">
+                            {isAdmin && (
+                                <button
+                                    type="button"
+                                    disabled={savingGlobal}
+                                    onClick={handlePublishForAll}
+                                    className="h-9 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 win-button"
+                                >
+                                    <Icon name={savingGlobal ? 'loader' : 'globe'} className={`w-3.5 h-3.5 ${savingGlobal ? 'animate-spin' : ''}`} />
+                                    <span>{savingGlobal ? 'Saving...' : 'Save for All'}</span>
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                disabled={downloading}
+                                onClick={handleDownloadPhotoCard}
+                                className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 win-button"
+                            >
+                                <Icon name={downloading ? 'loader' : 'download'} className={`w-3.5 h-3.5 ${downloading ? 'animate-spin' : ''}`} />
+                                <span>{downloading ? 'Saving...' : 'PNG'}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                        {/* Left Controls */}
+                        <div className="xl:col-span-4 glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3 min-w-0">
+                            {/* Photo Upload (Both Student & Admin) */}
+                            <div className="flex items-center gap-2">
+                                <label className="flex-1 h-9 px-3 rounded-xl bg-blue-500/10 hover:bg-[#005fb8] text-[#005fb8] hover:text-white dark:text-[#60cdff] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors border border-blue-200/60 dark:border-blue-500/25">
+                                    <Icon name="camera" className="w-4 h-4" />
+                                    <span>{personPhoto ? 'Change Photo' : 'Upload Photo'}</span>
+                                    <input type="file" accept="image/*" onChange={handlePersonPhotoUpload} className="hidden" />
+                                </label>
+                                {personPhoto && (
+                                    <button type="button" onClick={() => setPersonPhoto(null)} className="h-9 px-3 rounded-xl bg-gray-100 dark:bg-dark-800 text-xs font-bold text-gray-600 dark:text-gray-300">
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Admin Full Customizer */}
+                            {isAdmin ? (
+                                <div className="space-y-2.5 pt-1">
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Person Name</label>
+                                        <input type="text" value={personName} onChange={e => setPersonName(e.target.value)} className="w-full input-style px-3 py-1.5 text-sm font-bold" />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-rose-500 uppercase mb-1">Red Highlight</label>
+                                            <input type="text" value={cfg.highlightText} onChange={e => { adminEditedRef.current = true; setCfg(p => ({ ...p, highlightText: e.target.value })); }} className="w-full input-style px-2.5 py-1.5 text-xs font-bold" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Line 1 End</label>
+                                            <input type="text" value={cfg.titleRight} onChange={e => { adminEditedRef.current = true; setCfg(p => ({ ...p, titleRight: e.target.value })); }} className="w-full input-style px-2.5 py-1.5 text-xs font-bold" />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Headline Line 2</label>
+                                        <input type="text" value={cfg.titleLine2} onChange={e => { adminEditedRef.current = true; setCfg(p => ({ ...p, titleLine2: e.target.value })); }} className="w-full input-style px-3 py-1.5 text-sm font-bold" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Subtitle</label>
+                                        <textarea rows="2" value={cfg.subtitle} onChange={e => { adminEditedRef.current = true; setCfg(p => ({ ...p, subtitle: e.target.value })); }} className="w-full input-style px-3 py-1.5 text-xs resize-none" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Background Image (Faded Bottom)</label>
+                                        <div className="flex items-center gap-1.5">
+                                            <label className="flex-1 h-9 px-3 rounded-xl bg-gray-100 dark:bg-dark-800 hover:bg-gray-200 dark:hover:bg-dark-700 text-gray-800 dark:text-gray-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border border-gray-200 dark:border-white/10">
+                                                <Icon name={uploadingBg ? 'loader' : 'upload'} className={`w-3.5 h-3.5 ${uploadingBg ? 'animate-spin' : ''}`} />
+                                                <span>{uploadingBg ? 'Uploading...' : 'Upload BG Image'}</span>
+                                                <input type="file" accept="image/*" onChange={handleBgUpload} className="hidden" disabled={uploadingBg} />
+                                            </label>
+                                            {cfg.bgImageUrl && (
+                                                <button type="button" onClick={() => { adminEditedRef.current = true; setCfg(p => ({ ...p, bgImageUrl: '' })); }} className="h-9 px-2.5 rounded-xl bg-rose-500/10 text-rose-600 text-xs font-bold">
+                                                    Clear
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Phone</label>
+                                            <input type="text" value={cfg.phone} onChange={e => { adminEditedRef.current = true; setCfg(p => ({ ...p, phone: e.target.value })); }} className="w-full input-style px-2.5 py-1.5 text-xs font-mono-code font-bold" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Location</label>
+                                            <input type="text" value={cfg.location} onChange={e => { adminEditedRef.current = true; setCfg(p => ({ ...p, location: e.target.value })); }} className="w-full input-style px-2.5 py-1.5 text-xs" />
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="text-xs text-gray-500 dark:text-gray-400">
+                                    Name: <strong className="text-gray-900 dark:text-white">{personName}</strong>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Right Live 4:3 Photo Card Preview */}
+                        <div ref={hostRef} className="xl:col-span-8 glass-panel p-2 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 bg-[#e9eef5] dark:bg-[#111114] flex flex-col items-center justify-center overflow-hidden min-w-0">
+                            <div
+                                id="fitPhotoCardShell"
+                                style={{
+                                    width: `${Math.round(CW * scale)}px`,
+                                    height: `${Math.round(CH * scale)}px`,
+                                    overflow: 'hidden',
+                                    position: 'relative',
+                                    boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
+                                    backgroundColor: '#f8f9fb'
+                                }}
+                            >
+                                {/* Exact 960×720 (4:3) Photo Card Canvas */}
+                                <div
+                                    id="fitPhotoCard43"
+                                    style={{
+                                        width: `${CW}px`,
+                                        height: `${CH}px`,
+                                        backgroundColor: '#f8f9fb',
+                                        position: 'relative',
+                                        overflow: 'hidden',
+                                        transform: `scale(${scale})`,
+                                        transformOrigin: 'top left'
+                                    }}
+                                >
+                                    {/* Bottom Faded/Blurred Background Image (Uploaded by Admin) */}
+                                    {cfg.bgImageUrl && (
+                                        <>
+                                            <img
+                                                src={cfg.bgImageUrl}
+                                                alt=""
+                                                aria-hidden="true"
+                                                crossOrigin="anonymous"
+                                                referrerPolicy="no-referrer"
+                                                style={{
+                                                    position: 'absolute',
+                                                    left: 0,
+                                                    bottom: 0,
+                                                    width: `${CW}px`,
+                                                    height: '330px',
+                                                    objectFit: 'cover',
+                                                    opacity: 0.17,
+                                                    filter: 'grayscale(100%)',
+                                                    pointerEvents: 'none',
+                                                    zIndex: 0
+                                                }}
+                                            />
+                                            <div
+                                                style={{
+                                                    position: 'absolute',
+                                                    left: 0,
+                                                    bottom: '210px',
+                                                    width: `${CW}px`,
+                                                    height: '130px',
+                                                    background: 'linear-gradient(180deg, #f8f9fb 0%, rgba(248, 249, 251, 0) 100%)',
+                                                    pointerEvents: 'none',
+                                                    zIndex: 1
+                                                }}
+                                            />
+                                        </>
+                                    )}
+
+                                    {/* Exact Reference Red Ribbon + Top Green Circle + Side Accents (Pure Crisp SVG) */}
+                                    <svg
+                                        width={CW}
+                                        height={CH}
+                                        viewBox="0 0 960 720"
+                                        style={{ position: 'absolute', top: 0, left: 0, zIndex: 2, pointerEvents: 'none' }}
+                                    >
+                                        {/* Top Green Semi-Circle Accent */}
+                                        <circle cx="480" cy="-14" r="54" fill="#16a34a" />
+                                        {/* Sweeping Diagonal Red Ribbon (Same Pose as Reference) */}
+                                        <path d="M -20 690 C 90 500, 320 420, 560 365 C 745 322, 875 268, 985 182 L 985 278 C 865 360, 720 412, 530 456 C 300 508, 100 582, -20 755 Z" fill="#dc2626" />
+                                        {/* Small Red Triangle Accent (Left) */}
+                                        <polygon points="48,370 80,354 78,388" fill="#dc2626" />
+                                        {/* Crisp Red Dot Grid Accent (Right) */}
+                                        {[0, 1, 2, 3, 4].map(r =>
+                                            [0, 1, 2, 3, 4].map(c => (
+                                                <circle key={`${r}-${c}`} cx={862 + c * 14} cy={430 + r * 14} r="3.2" fill="#dc2626" opacity="0.88" />
+                                            ))
+                                        )}
+                                    </svg>
+
+                                    {/* Top Greeting Title & Subtitle */}
+                                    <div
+                                        style={{
+                                            position: 'relative',
+                                            zIndex: 4,
+                                            textAlign: 'center',
+                                            padding: '54px 64px 0 64px'
+                                        }}
+                                    >
+                                        <div style={{ fontSize: '46px', fontWeight: 800, lineHeight: 1.15, color: '#111827', letterSpacing: '-0.5px' }}>
+                                            <span style={{ color: '#dc2626' }}>{cfg.highlightText}</span>{' '}
+                                            <span>{cfg.titleRight}</span>
+                                        </div>
+                                        {cfg.titleLine2 && (
+                                            <div style={{ fontSize: '46px', fontWeight: 800, lineHeight: 1.15, color: '#111827', marginTop: '2px' }}>
+                                                {cfg.titleLine2}
+                                            </div>
+                                        )}
+                                        {cfg.subtitle && (
+                                            <div style={{ fontSize: '19px', fontWeight: 600, lineHeight: 1.4, color: '#334155', maxWidth: '680px', margin: '10px auto 0 auto' }}>
+                                                {cfg.subtitle}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Center Rounded Photo Frame + Student Name */}
+                                    <div
+                                        style={{
+                                            position: 'relative',
+                                            zIndex: 4,
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            marginTop: '20px'
+                                        }}
+                                    >
+                                        <div
+                                            style={{
+                                                width: '238px',
+                                                height: '252px',
+                                                borderRadius: '20px',
+                                                overflow: 'hidden',
+                                                border: '4px solid #ffffff',
+                                                backgroundColor: '#e2e8f0',
+                                                boxShadow: '0 10px 26px rgba(15, 23, 42, 0.18)'
+                                            }}
+                                        >
+                                            <img
+                                                src={personPhoto || avatarFallback}
+                                                alt={personName}
+                                                crossOrigin="anonymous"
+                                                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                                            />
+                                        </div>
+
+                                        <div
+                                            style={{
+                                                marginTop: '14px',
+                                                fontSize: '28px',
+                                                fontWeight: 800,
+                                                color: '#0f172a',
+                                                textAlign: 'center',
+                                                lineHeight: 1.2
+                                            }}
+                                        >
+                                            {personName}
+                                        </div>
+                                    </div>
+
+                                    {/* Bottom Left: Official Faridpur IT Logo | Bottom Right: Phone (Top) + Location (Bottom) */}
+                                    <div
+                                        style={{
+                                            position: 'absolute',
+                                            left: '38px',
+                                            right: '38px',
+                                            bottom: '22px',
+                                            zIndex: 5,
+                                            display: 'flex',
+                                            alignItems: 'flex-end',
+                                            justifyContent: 'space-between',
+                                            gap: '24px'
+                                        }}
+                                    >
+                                        <div style={{ backgroundColor: 'rgba(255,255,255,0.88)', padding: '8px 14px', borderRadius: '10px' }}>
+                                            <img
+                                                src={LOGO_FULL}
+                                                alt="Faridpur IT Institute"
+                                                crossOrigin="anonymous"
+                                                referrerPolicy="no-referrer"
+                                                style={{ height: '42px', width: 'auto', maxWidth: '220px', objectFit: 'contain', display: 'block' }}
+                                            />
+                                        </div>
+
+                                        <div
+                                            style={{
+                                                textAlign: 'right',
+                                                backgroundColor: 'rgba(255,255,255,0.88)',
+                                                padding: '8px 14px',
+                                                borderRadius: '10px',
+                                                maxWidth: '410px'
+                                            }}
+                                        >
+                                            <div style={{ fontSize: '18px', fontWeight: 800, color: '#dc2626', lineHeight: 1.25 }}>
+                                                {cfg.phone}
+                                            </div>
+                                            <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#0f172a', lineHeight: 1.35, marginTop: '2px' }}>
+                                                {cfg.location}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // 📄 OFFICIAL OFFICE PAD & NOTICE STUDIO (AI WRITER + LARGER 4:3 FONTS + MINIMAL UI)
+        // ==========================================
+        const OfficePadWidget = ({ auth, addToast, executeAPI }) => {
             const playAudio = (t) => { if (typeof window.playSound === 'function') window.playSound(t); };
             const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
             const LOGO_ICON = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp';
 
-            // 📐 ৪টি প্রফেশনাল পেপার ও সোশ্যাল মিডিয়া ক্যানভাস সাইজ
+            // 📐 ৪টি পেপার ও ফেসবুক সাইজ (4:3-এ বড় ফন্ট সাইজ অটো-অ্যাপ্লাই হবে)
             const PAD_SIZES = {
-                'a4': { id: 'a4', label: 'A4 Pad', badge: '210×297 mm', w: 794, h: 1123, mmW: 210, mmH: 297, orient: 'portrait', padX: 48, topPad: 36, logoH: 60, wmSize: 330, compact: false },
-                '1:1': { id: '1:1', label: '1:1 Post', badge: 'Square (1:1)', w: 900, h: 900, mmW: 210, mmH: 210, orient: 'portrait', padX: 48, topPad: 28, logoH: 54, wmSize: 300, compact: false },
-                '4:3': { id: '4:3', label: '4:3 Notice', badge: 'Landscape (4:3)', w: 960, h: 720, mmW: 240, mmH: 180, orient: 'landscape', padX: 44, topPad: 22, logoH: 46, wmSize: 230, compact: true },
-                '9:16': { id: '9:16', label: '9:16 Story', badge: 'Vertical (9:16)', w: 720, h: 1280, mmW: 180, mmH: 320, orient: 'portrait', padX: 42, topPad: 42, logoH: 56, wmSize: 310, compact: false }
+                'a4': { id: 'a4', label: 'A4', badge: '210×297 mm', w: 794, h: 1123, mmW: 210, mmH: 297, orient: 'portrait', padX: 48, topPad: 34, logoH: 58, wmSize: 330, defaultFont: 16, titleSize: 23, compact: false },
+                '4:3': { id: '4:3', label: '4:3 FB', badge: '4:3 Notice', w: 960, h: 720, mmW: 240, mmH: 180, orient: 'landscape', padX: 46, topPad: 22, logoH: 48, wmSize: 245, defaultFont: 22, titleSize: 28, compact: true },
+                '1:1': { id: '1:1', label: '1:1', badge: 'Square', w: 900, h: 900, mmW: 210, mmH: 210, orient: 'portrait', padX: 48, topPad: 26, logoH: 54, wmSize: 300, defaultFont: 20, titleSize: 26, compact: false },
+                '9:16': { id: '9:16', label: '9:16', badge: 'Story', w: 720, h: 1280, mmW: 180, mmH: 320, orient: 'portrait', padX: 42, topPad: 40, logoH: 56, wmSize: 310, defaultFont: 19, titleSize: 25, compact: false }
             };
 
             const [pad, setPad] = useState({
@@ -14402,36 +14835,34 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 refNo: `FIT/${moment().format('YYYY')}/${moment().format('MMDD')}`,
                 date: moment().format('YYYY-MM-DD'),
                 title: 'জরুরি বিজ্ঞপ্তি',
-                body: 'এতদ্বারা ফরিদপুর আইটি ইনস্টিটিউটের সকল ব্যাচের শিক্ষার্থীদের অবগতির জন্য জানানো যাচ্ছে যে,\n\nআপনার নোটিশ বা বিজ্ঞপ্তির মূল বক্তব্য এখানে লিখুন। ন্যারো মার্জিন অনুযায়ী প্রতিটি লাইন সুন্দরভাবে প্যাডের ভেতরে বসে যাবে।\n\nধন্যবাদান্তে,\nকর্তৃপক্ষ, ফরিদপুর আইটি ইনস্টিটিউট।',
+                body: 'এতদ্বারা ফরিদপুর আইটি ইনস্টিটিউটের সকল শিক্ষার্থীদের অবগতির জন্য জানানো যাচ্ছে যে,\n\nআপনার নোটিশের মূল কথা এখানে লিখুন অথবা উপরে "AI Write" চাপুন।',
                 footerAddress: '19/A, Sharmin Villa (4th Floor), Rajendra College Road, Faridpur Sadar',
                 footerContact: '+8801642890942  |  info@faridpurit.com  |  www.faridpurit.com',
                 signerName: auth?.name || 'Md. Roise Uddin',
                 signerTitle: 'Director, Faridpur IT Institute',
-                fontSize: 15,
+                fontSize: 16,
                 align: 'left',
                 showSignature: true,
                 signatureImg: null
             });
 
+            const [aiWriting, setAiWriting] = useState(false);
             const [sigInkColor, setSigInkColor] = useState('#09203f');
             const [showSigDraw, setShowSigDraw] = useState(false);
             const sigCanvasRef = useRef(null);
             const isDrawingSigRef = useRef(false);
 
-            const [exporting, setExporting] = useState(''); // '' | 'png' | 'pdf'
+            const [exporting, setExporting] = useState('');
             const previewHostRef = useRef(null);
             const [previewScale, setPreviewScale] = useState(0.75);
 
             const activeSize = PAD_SIZES[pad.sizeId] || PAD_SIZES['a4'];
 
-            // 📱 মোবাইল, ট্যাব ও পিসিতে যেকোনো সাইজ (A4, 1:1, 4:3, 9:16) অটো-ফিট করা
             useEffect(() => {
                 const updateScale = () => {
                     if (!previewHostRef.current) return;
                     const availW = previewHostRef.current.clientWidth - 16;
-                    if (availW > 100) {
-                        setPreviewScale(Math.min(1, Math.max(0.28, availW / activeSize.w)));
-                    }
+                    if (availW > 100) setPreviewScale(Math.min(1, Math.max(0.28, availW / activeSize.w)));
                 };
                 updateScale();
                 let ro = null;
@@ -14440,13 +14871,62 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     ro.observe(previewHostRef.current);
                 }
                 window.addEventListener('resize', updateScale);
-                return () => {
-                    if (ro) ro.disconnect();
-                    window.removeEventListener('resize', updateScale);
-                };
+                return () => { if (ro) ro.disconnect(); window.removeEventListener('resize', updateScale); };
             }, [activeSize.w]);
 
-            // ✍️ ইলেকট্রনিক সিগনেচার (Draw + Upload PNG)
+            // 🤖 AI Notice Writer & Polisher (Uses Existing Backend Gemini Engine)
+            const handleAIPolishNotice = async () => {
+                if (aiWriting) return;
+                const rawInput = `${pad.title}\n${pad.body}`.trim();
+                if (!rawInput || rawInput.length < 4) {
+                    return addToast('আগে টাইটেল বা বডিতে সংক্ষেপে বিষয়টি লিখুন, তারপর AI Write চাপুন।', 'error');
+                }
+                if (typeof executeAPI !== 'function') {
+                    return addToast('AI সংযোগ পাওয়া যায়নি।', 'error');
+                }
+                setAiWriting(true);
+                playAudio('action');
+                try {
+                    const lengthHint = pad.sizeId === '4:3'
+                        ? 'ফেসবুক ৪:৩ নোটিশ পোস্টের জন্য সংক্ষিপ্ত, আকর্ষণীয় ও স্পষ্ট (৪৫০–৬৫০ ক্যারেক্টারের মধ্যে)'
+                        : 'অফিশিয়াল প্যাডের জন্য পরিপূর্ণ, ফরমাল ও মার্জিত (৬৫০–৯৫০ ক্যারেক্টারের মধ্যে)';
+
+                    const aiPrompt = `তুমি Faridpur IT Institute-এর অফিশিয়াল নোটিশ রাইটার। নিচের রাফ লেখাটি পড়ে ${lengthHint} একটি চমৎকার, ফরমাল ও আকর্ষণীয় বিজ্ঞপ্তি/নোটিশ তৈরি করে দাও। বাংলায় থাকলে বাংলায়, ইংরেজিতে থাকলে ইংরেজিতে লেখো। কোনো মার্কডাউন চিহ্ন (** বা #) বা ইমোজি দেবে না এবং বাড়তি কোনো ভূমিকা বা মন্তব্য লিখবে না। হুবহু এই ২টি লেবেল দিয়ে উত্তর দাও:\nTITLE: <আকর্ষণীয় শিরোনাম>\nBODY:\n<সম্পূর্ণ নোটিশের মূল লেখা>\n\nরাফ লেখা:\nশিরোনাম: ${pad.title}\nবিবরণ: ${pad.body}`;
+
+                    const res = await executeAPI({
+                        action: 'ai_assistant_chat',
+                        auth,
+                        userContext: { name: auth?.name || 'Admin', role: auth?.role || 'Admin' },
+                        message: aiPrompt,
+                        history: [],
+                        language: 'Bangla'
+                    });
+                    const data = await res.json();
+                    if (data && data.success && data.reply) {
+                        const clean = String(data.reply)
+                            .replace(/<br\s*\/?>/gi, '\n')
+                            .replace(/<\/?[^>]+>/g, '')
+                            .replace(/\*\*/g, '')
+                            .trim();
+
+                        const tMatch = clean.match(/TITLE\s*:\s*(.+)/i);
+                        const bMatch = clean.match(/BODY\s*:\s*([\s\S]+)/i);
+                        const nextTitle = tMatch && tMatch[1] ? tMatch[1].trim() : pad.title;
+                        const nextBody = bMatch && bMatch[1] ? bMatch[1].trim() : clean.replace(/TITLE\s*:\s*.+\n?/i, '').trim();
+
+                        setPad(p => ({ ...p, title: nextTitle, body: nextBody }));
+                        playAudio('success');
+                        addToast('AI নোটিশ তৈরি করেছে!', 'success');
+                    } else {
+                        addToast((data && data.message) || 'AI উত্তর দিতে পারেনি।', 'error');
+                    }
+                } catch (err) {
+                    addToast('AI সংযোগে সমস্যা হয়েছে।', 'error');
+                }
+                setAiWriting(false);
+            };
+
+            // ✍️ E-Signature Helpers
             const getSigPoint = (e) => {
                 const canvas = sigCanvasRef.current;
                 if (!canvas) return { x: 0, y: 0 };
@@ -14485,15 +14965,13 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             const handleSigUp = () => {
                 if (!isDrawingSigRef.current || !sigCanvasRef.current) return;
                 isDrawingSigRef.current = false;
-                const dataUrl = sigCanvasRef.current.toDataURL('image/png');
-                setPad(p => ({ ...p, signatureImg: dataUrl }));
+                setPad(p => ({ ...p, signatureImg: sigCanvasRef.current.toDataURL('image/png') }));
             };
 
             const handleClearSignature = () => {
                 playAudio('click');
                 if (sigCanvasRef.current) {
-                    const ctx = sigCanvasRef.current.getContext('2d');
-                    ctx.clearRect(0, 0, sigCanvasRef.current.width, sigCanvasRef.current.height);
+                    sigCanvasRef.current.getContext('2d').clearRect(0, 0, sigCanvasRef.current.width, sigCanvasRef.current.height);
                 }
                 setPad(p => ({ ...p, signatureImg: null }));
             };
@@ -14502,23 +14980,15 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 const file = e.target.files?.[0];
                 if (!file) return;
                 const reader = new FileReader();
-                reader.onload = (ev) => {
-                    setPad(p => ({ ...p, signatureImg: ev.target.result }));
-                    playAudio('success');
-                    addToast('ইলেকট্রনিক সিগনেচার যুক্ত হয়েছে!', 'success');
-                };
+                reader.onload = (ev) => { setPad(p => ({ ...p, signatureImg: ev.target.result })); playAudio('success'); };
                 reader.readAsDataURL(file);
                 e.target.value = '';
             };
 
-            // ⚡ Ultra HD Unscaled Canvas Capture (যেকোনো সাইজে 3K–4K ক্রিস্প এক্সপোর্ট)
             const captureOfficePadCanvas = async () => {
                 const el = document.getElementById('fitOfficePadA4');
-                if (!el) throw new Error('Office Pad canvas not found');
-
-                if (document.fonts && document.fonts.ready) {
-                    await document.fonts.ready;
-                }
+                if (!el) throw new Error('Pad not found');
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
                 const imgs = Array.from(el.querySelectorAll('img'));
                 await Promise.all(imgs.map(im => {
                     if (im.complete && im.naturalWidth > 0) return Promise.resolve();
@@ -14528,10 +14998,8 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         setTimeout(res, 4000);
                     });
                 }));
-
                 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
                 const scaleCandidates = isMobile ? [3, 2.5, 2] : [4, 3, 2.5];
-
                 for (const sc of scaleCandidates) {
                     try {
                         const canvas = await html2canvas(el, {
@@ -14549,20 +15017,11 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             onclone: (clonedDoc) => {
                                 const clonedPad = clonedDoc.getElementById('fitOfficePadA4');
                                 const clonedShell = clonedDoc.getElementById('fitOfficePadScaleShell');
-                                if (clonedShell) {
-                                    clonedShell.style.width = `${activeSize.w}px`;
-                                    clonedShell.style.height = `${activeSize.h}px`;
-                                    clonedShell.style.overflow = 'visible';
-                                }
-                                if (clonedPad) {
-                                    clonedPad.style.transform = 'none';
-                                    clonedPad.style.boxShadow = 'none';
-                                    clonedPad.style.border = 'none';
-                                    clonedPad.style.margin = '0';
-                                }
+                                if (clonedShell) { clonedShell.style.width = `${activeSize.w}px`; clonedShell.style.height = `${activeSize.h}px`; clonedShell.style.overflow = 'visible'; }
+                                if (clonedPad) { clonedPad.style.transform = 'none'; clonedPad.style.boxShadow = 'none'; clonedPad.style.border = 'none'; clonedPad.style.margin = '0'; }
                             }
                         });
-                        if (canvas && canvas.width > 0 && canvas.height > 0) return canvas;
+                        if (canvas && canvas.width > 0) return canvas;
                     } catch (e) {}
                 }
                 throw new Error('Capture failed');
@@ -14573,12 +15032,9 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 playAudio('action');
                 setExporting('png');
                 try {
-                    addToast(`Ultra HD PNG (${activeSize.label}) তৈরি হচ্ছে...`, 'info');
                     const canvas = await captureOfficePadCanvas();
                     const dataUrl = canvas.toDataURL('image/png', 1.0);
-                    const tag = activeSize.id.replace(':', 'x');
-                    const fileName = `FaridpurIT_Pad_${tag}_${pad.date || moment().format('YYYY-MM-DD')}.png`;
-
+                    const fileName = `FaridpurIT_Pad_${activeSize.id.replace(':', 'x')}_${pad.date || moment().format('YYYY-MM-DD')}.png`;
                     if (window.AndroidApp && typeof window.AndroidApp.saveBase64File === 'function') {
                         window.AndroidApp.saveBase64File(dataUrl, fileName, 'image/png');
                     } else {
@@ -14590,10 +15046,8 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         document.body.removeChild(link);
                     }
                     playAudio('success');
-                    addToast(`Ultra HD PNG ডাউনলোড হয়েছে! (${canvas.width}×${canvas.height}px)`, 'success');
-                } catch (err) {
-                    addToast('PNG এক্সপোর্ট করা যায়নি। আবার চেষ্টা করুন।', 'error');
-                }
+                    addToast('Ultra HD PNG saved!', 'success');
+                } catch (err) { addToast('PNG export failed.', 'error'); }
                 setExporting('');
             };
 
@@ -14603,7 +15057,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 setExporting('pdf');
                 try {
                     if (!window.jspdf) {
-                        addToast('PDF ইঞ্জিন লোড হচ্ছে...', 'info');
                         await new Promise((resolve) => {
                             const script = document.createElement('script');
                             script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
@@ -14611,7 +15064,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             document.head.appendChild(script);
                         });
                     }
-                    addToast(`Ultra HD PDF (${activeSize.label}) তৈরি হচ্ছে...`, 'info');
                     const canvas = await captureOfficePadCanvas();
                     const imgData = canvas.toDataURL('image/png', 1.0);
                     const { jsPDF } = window.jspdf;
@@ -14622,33 +15074,11 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         compress: false
                     });
                     pdf.addImage(imgData, 'PNG', 0, 0, activeSize.mmW, activeSize.mmH, undefined, 'NONE');
-                    const tag = activeSize.id.replace(':', 'x');
-                    pdf.save(`FaridpurIT_Notice_${tag}_${pad.date || moment().format('YYYY-MM-DD')}.pdf`);
+                    pdf.save(`FaridpurIT_Notice_${activeSize.id.replace(':', 'x')}_${pad.date || moment().format('YYYY-MM-DD')}.pdf`);
                     playAudio('success');
-                    addToast(`Ultra HD PDF (${activeSize.label}) ডাউনলোড হয়েছে!`, 'success');
-                } catch (err) {
-                    addToast('PDF এক্সপোর্ট করা যায়নি। আবার চেষ্টা করুন।', 'error');
-                }
+                    addToast('Ultra HD PDF saved!', 'success');
+                } catch (err) { addToast('PDF export failed.', 'error'); }
                 setExporting('');
-            };
-
-            const applyPreset = (type) => {
-                playAudio('click');
-                if (type === 'holiday') {
-                    setPad(p => ({
-                        ...p,
-                        title: 'ছুটির বিজ্ঞপ্তি',
-                        body: 'এতদ্বারা ফরিদপুর আইটি ইনস্টিটিউটের সকল শিক্ষার্থী, প্রশিক্ষক ও সংশ্লিষ্ট সকলের অবগতির জন্য জানানো যাচ্ছে যে, আগামী [তারিখ] রোজ [বার] উপলক্ষে ইনস্টিটিউটের সকল ক্লাস ও অফিসিয়াল কার্যক্রম বন্ধ থাকবে।\n\nপরবর্তী দিন [তারিখ] হতে যথারীতি সকল ক্লাস ও কার্যক্রম পুনরায় চালু হবে।\n\nসকলের সহযোগিতা কামনা করছি।'
-                    }));
-                } else if (type === 'notice') {
-                    setPad(p => ({
-                        ...p,
-                        title: 'জরুরি বিজ্ঞপ্তি',
-                        body: 'এতদ্বারা ফরিদপুর আইটি ইনস্টিটিউটের সকল ব্যাচের শিক্ষার্থীদের অবগতির জন্য জানানো যাচ্ছে যে,\n\n১. নিয়মিত ক্লাসে উপস্থিত থাকা ও প্রতিদিনের অ্যাসাইনমেন্ট যথাসময়ে জমা দেওয়া বাধ্যতামূলক।\n২. সকল শিক্ষার্থীকে নিজ নিজ আইডি কার্ড সাথে নিয়ে ল্যাবে প্রবেশ করার জন্য অনুরোধ করা হলো।\n\nআদেশক্রমে,\nফরিদপুর আইটি ইনস্টিটিউট কর্তৃপক্ষ।'
-                    }));
-                } else if (type === 'clear') {
-                    setPad(p => ({ ...p, title: '', body: '' }));
-                }
             };
 
             const formattedPadDate = pad.date ? moment(pad.date).format('DD MMM YYYY') : '';
@@ -14656,7 +15086,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             const wmTop = Math.round((activeSize.h - activeSize.wmSize) / 2);
 
             return (
-                <div className="space-y-4 pt-4 border-t border-gray-200/70 dark:border-white/10 w-full max-w-full overflow-x-hidden">
+                <div className="space-y-4 pt-5 border-t border-gray-200/70 dark:border-white/10 w-full max-w-full overflow-x-hidden">
                     <style>{`
                         @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap');
                         #fitOfficePadA4, #fitOfficePadA4 * {
@@ -14665,323 +15095,172 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         }
                     `}</style>
 
-                    {/* Section Header + Quick Export Buttons */}
-                    <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="min-w-0">
-                            <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
-                                <Icon name="file-text" className="w-5 h-5 text-rose-600 shrink-0" />
-                                <span className="truncate">Official Office Pad &amp; Notice Studio</span>
-                            </h2>
-                            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                                A4, 1:1, 4:3 বা 9:16 সাইজে নোটিশ, বিজ্ঞপ্তি ও ডিজিটাল সিগনেচারসহ Ultra HD PNG/PDF তৈরি করুন।
-                            </p>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0 flex-nowrap">
-                            <button
-                                type="button"
-                                disabled={!!exporting}
-                                onClick={handleDownloadPadPNG}
-                                className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 whitespace-nowrap win-button"
-                            >
-                                <Icon name={exporting === 'png' ? 'loader' : 'image'} className={`w-4 h-4 shrink-0 ${exporting === 'png' ? 'animate-spin' : ''}`} />
-                                <span>{exporting === 'png' ? 'Saving...' : 'Download PNG'}</span>
+                    {/* Minimal Header */}
+                    <div className="glass-panel px-4 py-3.5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 flex-nowrap">
+                        <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2 truncate">
+                            <Icon name="file-text" className="w-5 h-5 text-[#005fb8] shrink-0" />
+                            <span className="truncate">Office Pad</span>
+                        </h2>
+                        <div className="flex items-center gap-2 shrink-0">
+                            <button type="button" disabled={!!exporting} onClick={handleDownloadPadPNG} className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 win-button">
+                                <Icon name={exporting === 'png' ? 'loader' : 'image'} className={`w-3.5 h-3.5 ${exporting === 'png' ? 'animate-spin' : ''}`} />
+                                <span>PNG</span>
                             </button>
-                            <button
-                                type="button"
-                                disabled={!!exporting}
-                                onClick={handleDownloadPadPDF}
-                                className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 whitespace-nowrap win-button"
-                            >
-                                <Icon name={exporting === 'pdf' ? 'loader' : 'download'} className={`w-4 h-4 shrink-0 ${exporting === 'pdf' ? 'animate-spin' : ''}`} />
-                                <span>{exporting === 'pdf' ? 'Saving...' : 'Download PDF'}</span>
+                            <button type="button" disabled={!!exporting} onClick={handleDownloadPadPDF} className="h-9 px-3.5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 win-button">
+                                <Icon name={exporting === 'pdf' ? 'loader' : 'download'} className={`w-3.5 h-3.5 ${exporting === 'pdf' ? 'animate-spin' : ''}`} />
+                                <span>PDF</span>
                             </button>
                         </div>
                     </div>
 
-                    {/* Responsive 2-Column Builder: Left Editor (5) | Right Live Canvas (7) */}
-                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-
-                        {/* LEFT: Full Editable Controls */}
-                        <div className="xl:col-span-5 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3.5 min-w-0">
-                            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-white/10 flex-wrap">
-                                <span className="text-xs font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
-                                    <Icon name="edit-3" className="w-4 h-4 text-[#005fb8]" /> Pad Content Editor
-                                </span>
-                                <div className="flex items-center gap-1 flex-nowrap">
-                                    <button type="button" onClick={() => applyPreset('notice')} className="px-2 py-1 rounded-md bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-bold whitespace-nowrap">বিজ্ঞপ্তি</button>
-                                    <button type="button" onClick={() => applyPreset('holiday')} className="px-2 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-bold whitespace-nowrap">ছুটি</button>
-                                    <button type="button" onClick={() => applyPreset('clear')} className="px-2 py-1 rounded-md bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 text-[10px] font-bold whitespace-nowrap">Clear</button>
-                                </div>
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                        {/* Left Minimal Editor */}
+                        <div className="xl:col-span-5 glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3 min-w-0">
+                            {/* Size Switcher (Auto-scales Font for 4:3 Facebook Notices!) */}
+                            <div className="grid grid-cols-4 gap-1.5">
+                                {Object.values(PAD_SIZES).map(sz => (
+                                    <button
+                                        key={sz.id}
+                                        type="button"
+                                        onClick={() => { playAudio('click'); setPad(p => ({ ...p, sizeId: sz.id, fontSize: sz.defaultFont })); }}
+                                        className={`py-1.5 rounded-xl border text-xs font-bold transition-all ${
+                                            pad.sizeId === sz.id
+                                                ? 'bg-[#005fb8] text-white border-[#005fb8]'
+                                                : 'bg-white dark:bg-dark-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-white/10'
+                                        }`}
+                                    >
+                                        {sz.label}
+                                    </button>
+                                ))}
                             </div>
 
-                            {/* 📐 Paper / Social Canvas Size Selector */}
-                            <div>
-                                <label className="block text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase mb-1.5">Paper / Post Size</label>
-                                <div className="grid grid-cols-4 gap-1.5">
-                                    {Object.values(PAD_SIZES).map(sz => (
+                            <input
+                                type="text"
+                                value={pad.headerSubtitle}
+                                onChange={e => setPad(p => ({ ...p, headerSubtitle: e.target.value }))}
+                                placeholder="Header Subtitle"
+                                className="w-full input-style px-3 py-1.5 text-xs font-semibold"
+                            />
+
+                            <div className="grid grid-cols-2 gap-2">
+                                <input type="text" value={pad.refNo} onChange={e => setPad(p => ({ ...p, refNo: e.target.value }))} placeholder="Ref No" className="w-full input-style px-3 py-1.5 text-xs font-mono-code font-semibold" />
+                                <input type="date" value={pad.date} onChange={e => setPad(p => ({ ...p, date: e.target.value }))} className="w-full input-style px-3 py-1.5 text-xs font-semibold dark:[color-scheme:dark]" />
+                            </div>
+
+                            {/* Title + AI Write Button */}
+                            <div className="flex items-center gap-1.5">
+                                <input
+                                    type="text"
+                                    value={pad.title}
+                                    onChange={e => setPad(p => ({ ...p, title: e.target.value }))}
+                                    placeholder="Notice Title"
+                                    className="flex-1 min-w-0 input-style px-3 py-2 text-sm font-bold"
+                                />
+                                <button
+                                    type="button"
+                                    disabled={aiWriting}
+                                    onClick={handleAIPolishNotice}
+                                    className="h-9 px-3 rounded-xl bg-gradient-to-r from-[#005fb8] to-purple-600 hover:opacity-95 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-sm disabled:opacity-50 win-button"
+                                    title="AI দিয়ে ফরমাল ও সুন্দর নোটিশ লিখুন"
+                                >
+                                    <Icon name={aiWriting ? 'loader' : 'sparkles'} className={`w-3.5 h-3.5 ${aiWriting ? 'animate-spin' : ''}`} />
+                                    <span>{aiWriting ? 'Writing...' : 'AI Write'}</span>
+                                </button>
+                            </div>
+
+                            <textarea
+                                rows="6"
+                                value={pad.body}
+                                onChange={e => setPad(p => ({ ...p, body: e.target.value }))}
+                                placeholder="নোটিশের বিষয় বা মূল বক্তব্য লিখুন..."
+                                className="w-full input-style px-3 py-2 text-sm leading-relaxed resize-y"
+                            />
+
+                            {/* Font Size (Up to 28px for 4:3 Posts) & Alignment */}
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-5 gap-1 bg-gray-100 dark:bg-dark-900 p-1 rounded-lg">
+                                    {[{ v: 15, l: '15' }, { v: 18, l: '18' }, { v: 22, l: '22' }, { v: 26, l: '26' }, { v: 30, l: '30' }].map(sz => (
                                         <button
-                                            key={sz.id}
+                                            key={sz.v}
                                             type="button"
-                                            onClick={() => { playAudio('click'); setPad(p => ({ ...p, sizeId: sz.id })); }}
-                                            className={`py-2 px-1.5 rounded-xl border text-center transition-all ${
-                                                pad.sizeId === sz.id
-                                                    ? 'bg-[#005fb8] text-white border-[#005fb8] shadow-sm'
-                                                    : 'bg-white dark:bg-dark-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-white/10 hover:border-[#005fb8]/50'
-                                            }`}
+                                            onClick={() => setPad(p => ({ ...p, fontSize: sz.v }))}
+                                            className={`py-1 rounded text-[10px] font-numbers font-bold ${pad.fontSize === sz.v ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}
                                         >
-                                            <span className="block text-[11px] font-bold leading-tight whitespace-nowrap">{sz.label}</span>
+                                            {sz.l}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="grid grid-cols-3 gap-1 bg-gray-100 dark:bg-dark-900 p-1 rounded-lg">
+                                    {[{ v: 'left', l: 'Left' }, { v: 'justify', l: 'Justify' }, { v: 'center', l: 'Center' }].map(al => (
+                                        <button
+                                            key={al.v}
+                                            type="button"
+                                            onClick={() => setPad(p => ({ ...p, align: al.v }))}
+                                            className={`py-1 rounded text-[10px] font-bold ${pad.align === al.v ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}
+                                        >
+                                            {al.l}
                                         </button>
                                     ))}
                                 </div>
                             </div>
 
-                            {/* ✏️ Editable Header Tagline Below Logo */}
-                            <div>
-                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Header Subtitle (Below Logo)</label>
-                                <input
-                                    type="text"
-                                    value={pad.headerSubtitle}
-                                    onChange={e => setPad(p => ({ ...p, headerSubtitle: e.target.value }))}
-                                    placeholder="IT Training • Freelancing • Digital Agency"
-                                    className="w-full input-style px-3 py-2 text-xs font-semibold"
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-2.5">
-                                <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Ref / Memo No</label>
-                                    <input
-                                        type="text"
-                                        value={pad.refNo}
-                                        onChange={e => setPad(p => ({ ...p, refNo: e.target.value }))}
-                                        placeholder="FIT/2026/001"
-                                        className="w-full input-style px-3 py-2 text-xs font-mono-code font-semibold"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Date</label>
-                                    <input
-                                        type="date"
-                                        value={pad.date}
-                                        onChange={e => setPad(p => ({ ...p, date: e.target.value }))}
-                                        className="w-full input-style px-3 py-2 text-xs font-semibold dark:[color-scheme:dark]"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Notice / Heading Title</label>
-                                <input
-                                    type="text"
-                                    value={pad.title}
-                                    onChange={e => setPad(p => ({ ...p, title: e.target.value }))}
-                                    placeholder="যেমন: জরুরি বিজ্ঞপ্তি / Official Notice"
-                                    className="w-full input-style px-3 py-2 text-sm font-bold"
-                                />
-                            </div>
-
-                            <div>
-                                <div className="flex items-center justify-between mb-1">
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase">Body Text (Narrow Margin)</label>
-                                    <span className="text-[10px] font-numbers text-gray-400">{pad.body.length} chars</span>
-                                </div>
-                                <textarea
-                                    rows="7"
-                                    value={pad.body}
-                                    onChange={e => setPad(p => ({ ...p, body: e.target.value }))}
-                                    placeholder="আপনার নোটিশ বা বিজ্ঞপ্তির বিস্তারিত এখানে লিখুন..."
-                                    className="w-full input-style px-3 py-2.5 text-sm leading-relaxed resize-y"
-                                />
-                            </div>
-
-                            {/* Typography & Alignment Controls */}
-                            <div className="grid grid-cols-2 gap-2.5">
-                                <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Font Size</label>
-                                    <div className="grid grid-cols-4 gap-1 bg-gray-100 dark:bg-dark-900 p-1 rounded-lg">
-                                        {[{ v: 13, l: 'S' }, { v: 15, l: 'M' }, { v: 17, l: 'L' }, { v: 20, l: 'XL' }].map(sz => (
-                                            <button
-                                                key={sz.v}
-                                                type="button"
-                                                onClick={() => setPad(p => ({ ...p, fontSize: sz.v }))}
-                                                className={`py-1 rounded text-[11px] font-bold ${pad.fontSize === sz.v ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}
-                                            >
-                                                {sz.l}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Text Align</label>
-                                    <div className="grid grid-cols-3 gap-1 bg-gray-100 dark:bg-dark-900 p-1 rounded-lg">
-                                        {[{ v: 'left', l: 'Left' }, { v: 'justify', l: 'Justify' }, { v: 'center', l: 'Center' }].map(al => (
-                                            <button
-                                                key={al.v}
-                                                type="button"
-                                                onClick={() => setPad(p => ({ ...p, align: al.v }))}
-                                                className={`py-1 rounded text-[10px] font-bold ${pad.align === al.v ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}
-                                            >
-                                                {al.l}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* ✍️ Electronic Signature (Draw Pad + PNG Upload) & Signatory Block */}
-                            <div className="p-3 rounded-xl bg-gray-50/90 dark:bg-dark-900/40 border border-gray-200/70 dark:border-white/10 space-y-2.5">
-                                <label className="flex items-center justify-between cursor-pointer">
-                                    <span className="text-[11px] font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                                        <Icon name="pen-tool" className="w-3.5 h-3.5 text-[#005fb8]" /> Authority &amp; E-Signature
-                                    </span>
-                                    <input
-                                        type="checkbox"
-                                        checked={pad.showSignature}
-                                        onChange={e => setPad(p => ({ ...p, showSignature: e.target.checked }))}
-                                        className="w-4 h-4 accent-[#005fb8]"
-                                    />
-                                </label>
-
-                                {pad.showSignature && (
-                                    <div className="space-y-2.5 pt-1">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            <input
-                                                type="text"
-                                                value={pad.signerName}
-                                                onChange={e => setPad(p => ({ ...p, signerName: e.target.value }))}
-                                                placeholder="Signatory Name"
-                                                className="w-full input-style px-2.5 py-1.5 text-xs font-semibold"
-                                            />
-                                            <input
-                                                type="text"
-                                                value={pad.signerTitle}
-                                                onChange={e => setPad(p => ({ ...p, signerTitle: e.target.value }))}
-                                                placeholder="Designation"
-                                                className="w-full input-style px-2.5 py-1.5 text-xs"
-                                            />
-                                        </div>
-
-                                        {/* E-Signature Action Row */}
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                            <button
-                                                type="button"
-                                                onClick={() => { playAudio('click'); setShowSigDraw(prev => !prev); }}
-                                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition-colors ${
-                                                    showSigDraw
-                                                        ? 'bg-[#005fb8] text-white border-[#005fb8]'
-                                                        : 'bg-white dark:bg-dark-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-white/10'
-                                                }`}
-                                            >
-                                                <Icon name="pen-tool" className="w-3 h-3" /> {showSigDraw ? 'Hide Draw Pad' : 'Draw E-Sign'}
-                                            </button>
-
-                                            <label className="px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold flex items-center gap-1 cursor-pointer">
-                                                <Icon name="upload" className="w-3 h-3" /> Upload PNG
+                            {/* Compact E-Sign */}
+                            <div className="p-2.5 rounded-xl bg-gray-50/90 dark:bg-dark-900/40 border border-gray-200/70 dark:border-white/10 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                    <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-gray-700 dark:text-gray-200">
+                                        <input type="checkbox" checked={pad.showSignature} onChange={e => setPad(p => ({ ...p, showSignature: e.target.checked }))} className="w-3.5 h-3.5 accent-[#005fb8]" />
+                                        <span>E-Sign</span>
+                                    </label>
+                                    {pad.showSignature && (
+                                        <div className="flex items-center gap-1.5">
+                                            <button type="button" onClick={() => setShowSigDraw(v => !v)} className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${showSigDraw ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-white dark:bg-dark-800 border-gray-200 dark:border-white/10'}`}>Draw</button>
+                                            <label className="px-2 py-1 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-bold cursor-pointer">
+                                                PNG
                                                 <input type="file" accept="image/*" onChange={handleUploadSignature} className="hidden" />
                                             </label>
-
-                                            {pad.signatureImg && (
-                                                <button
-                                                    type="button"
-                                                    onClick={handleClearSignature}
-                                                    className="px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 text-[11px] font-bold ml-auto"
-                                                >
-                                                    Clear Sign
-                                                </button>
-                                            )}
+                                            {pad.signatureImg && <button type="button" onClick={handleClearSignature} className="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-600 text-[10px] font-bold">Clear</button>}
                                         </div>
+                                    )}
+                                </div>
 
-                                        {/* Interactive Touch & Mouse Signature Drawing Canvas */}
-                                        {showSigDraw && (
-                                            <div className="space-y-1.5">
-                                                <div className="flex items-center justify-between text-[10px] text-gray-500">
-                                                    <span>নিচের সাদা বক্সে স্বাক্ষর আঁকুন (মাউস বা আঙুলে):</span>
-                                                    <div className="flex items-center gap-1.5">
-                                                        {['#09203f', '#000000', '#005fb8'].map(c => (
-                                                            <button
-                                                                key={c}
-                                                                type="button"
-                                                                onClick={() => setSigInkColor(c)}
-                                                                className={`w-4 h-4 rounded-full border ${sigInkColor === c ? 'ring-2 ring-offset-1 ring-[#005fb8]' : 'border-gray-300'}`}
-                                                                style={{ backgroundColor: c }}
-                                                                title="Ink Color"
-                                                            />
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                <canvas
-                                                    ref={sigCanvasRef}
-                                                    width={420}
-                                                    height={130}
-                                                    onPointerDown={handleSigDown}
-                                                    onPointerMove={handleSigMove}
-                                                    onPointerUp={handleSigUp}
-                                                    onPointerLeave={handleSigUp}
-                                                    style={{ touchAction: 'none' }}
-                                                    className="w-full h-24 bg-white rounded-xl border border-dashed border-gray-300 cursor-crosshair block"
-                                                />
-                                            </div>
-                                        )}
+                                {pad.showSignature && (
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                        <input type="text" value={pad.signerName} onChange={e => setPad(p => ({ ...p, signerName: e.target.value }))} placeholder="Name" className="w-full input-style px-2.5 py-1.5 text-xs font-semibold" />
+                                        <input type="text" value={pad.signerTitle} onChange={e => setPad(p => ({ ...p, signerTitle: e.target.value }))} placeholder="Title" className="w-full input-style px-2.5 py-1.5 text-xs" />
+                                    </div>
+                                )}
+
+                                {pad.showSignature && showSigDraw && (
+                                    <div className="space-y-1">
+                                        <div className="flex justify-end gap-1.5">
+                                            {['#09203f', '#000000', '#005fb8'].map(c => (
+                                                <button key={c} type="button" onClick={() => setSigInkColor(c)} className={`w-3.5 h-3.5 rounded-full border ${sigInkColor === c ? 'ring-2 ring-[#005fb8]' : 'border-gray-300'}`} style={{ backgroundColor: c }} />
+                                            ))}
+                                        </div>
+                                        <canvas
+                                            ref={sigCanvasRef}
+                                            width={420}
+                                            height={120}
+                                            onPointerDown={handleSigDown}
+                                            onPointerMove={handleSigMove}
+                                            onPointerUp={handleSigUp}
+                                            onPointerLeave={handleSigUp}
+                                            style={{ touchAction: 'none' }}
+                                            className="w-full h-20 bg-white rounded-lg border border-dashed border-gray-300 cursor-crosshair block"
+                                        />
                                     </div>
                                 )}
                             </div>
 
-                            {/* ✏️ Editable Footer Lines */}
-                            <div className="p-3 rounded-xl bg-gray-50/90 dark:bg-dark-900/40 border border-gray-200/70 dark:border-white/10 space-y-2">
-                                <span className="block text-[10px] font-bold text-gray-500 uppercase">Editable Footer Content</span>
-                                <input
-                                    type="text"
-                                    value={pad.footerAddress}
-                                    onChange={e => setPad(p => ({ ...p, footerAddress: e.target.value }))}
-                                    placeholder="Footer Line 1 (Address / Notice)"
-                                    className="w-full input-style px-2.5 py-1.5 text-xs font-semibold"
-                                />
-                                <input
-                                    type="text"
-                                    value={pad.footerContact}
-                                    onChange={e => setPad(p => ({ ...p, footerContact: e.target.value }))}
-                                    placeholder="Footer Line 2 (Phone | Email | Website)"
-                                    className="w-full input-style px-2.5 py-1.5 text-xs"
-                                />
-                            </div>
-
-                            {/* Bottom Export Action Row */}
-                            <div className="grid grid-cols-2 gap-2 pt-1">
-                                <button
-                                    type="button"
-                                    disabled={!!exporting}
-                                    onClick={handleDownloadPadPNG}
-                                    className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 win-button"
-                                >
-                                    <Icon name={exporting === 'png' ? 'loader' : 'image'} className={`w-4 h-4 ${exporting === 'png' ? 'animate-spin' : ''}`} />
-                                    <span>Save Ultra HD PNG</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={!!exporting}
-                                    onClick={handleDownloadPadPDF}
-                                    className="py-2.5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 win-button"
-                                >
-                                    <Icon name={exporting === 'pdf' ? 'loader' : 'file-text'} className={`w-4 h-4 ${exporting === 'pdf' ? 'animate-spin' : ''}`} />
-                                    <span>Save {activeSize.label} PDF</span>
-                                </button>
+                            {/* Compact Editable Footer */}
+                            <div className="space-y-1.5">
+                                <input type="text" value={pad.footerAddress} onChange={e => setPad(p => ({ ...p, footerAddress: e.target.value }))} placeholder="Footer Address" className="w-full input-style px-2.5 py-1.5 text-xs font-semibold" />
+                                <input type="text" value={pad.footerContact} onChange={e => setPad(p => ({ ...p, footerContact: e.target.value }))} placeholder="Footer Contact" className="w-full input-style px-2.5 py-1.5 text-xs" />
                             </div>
                         </div>
 
-                        {/* RIGHT: Responsive Live Multi-Size Office Pad Canvas */}
-                        <div
-                            ref={previewHostRef}
-                            className="xl:col-span-7 glass-panel p-2 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 bg-[#e9eef5] dark:bg-[#111114] flex flex-col items-center justify-start overflow-hidden min-w-0"
-                        >
-                            <div className="w-full flex items-center justify-between px-1 pb-2 text-[11px] text-gray-500 dark:text-gray-400">
-                                <span className="font-bold flex items-center gap-1.5">
-                                    <Icon name="eye" className="w-3.5 h-3.5 text-[#005fb8]" /> Live Preview ({activeSize.label})
-                                </span>
-                                <span className="font-mono-code font-semibold">{activeSize.badge}</span>
-                            </div>
-
-                            {/* Responsive Auto-Scaled Wrapper */}
+                        {/* Right Live Canvas */}
+                        <div ref={previewHostRef} className="xl:col-span-7 glass-panel p-2 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 bg-[#e9eef5] dark:bg-[#111114] flex flex-col items-center justify-start overflow-hidden min-w-0">
                             <div
                                 id="fitOfficePadScaleShell"
                                 style={{
@@ -14989,11 +15268,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     height: `${Math.round(activeSize.h * previewScale)}px`,
                                     overflow: 'hidden',
                                     position: 'relative',
-                                    boxShadow: '0 10px 30px rgba(15, 23, 42, 0.14)',
+                                    boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
                                     backgroundColor: '#ffffff'
                                 }}
                             >
-                                {/* Dynamic Multi-Size True Canvas — Zero Shapes, 100% Crisp Export */}
                                 <div
                                     id="fitOfficePadA4"
                                     style={{
@@ -15009,211 +15287,68 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         transformOrigin: 'top left'
                                     }}
                                 >
-                                    {/* Subtle Top Brand Wash */}
-                                    <div
-                                        style={{
-                                            position: 'absolute',
-                                            top: 0,
-                                            left: 0,
-                                            width: `${activeSize.w}px`,
-                                            height: activeSize.compact ? '120px' : '150px',
-                                            background: 'linear-gradient(180deg, rgba(220, 38, 38, 0.08) 0%, rgba(0, 95, 184, 0.035) 55%, rgba(255, 255, 255, 0) 100%)',
-                                            pointerEvents: 'none',
-                                            zIndex: 0
-                                        }}
-                                    />
+                                    <div style={{ position: 'absolute', top: 0, left: 0, width: `${activeSize.w}px`, height: activeSize.compact ? '120px' : '150px', background: 'linear-gradient(180deg, rgba(220, 38, 38, 0.08) 0%, rgba(0, 95, 184, 0.035) 55%, rgba(255, 255, 255, 0) 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
-                                    {/* Center Subtle Brand Icon Watermark (Explicit Coordinates = Zero Offset in html2canvas) */}
                                     <img
                                         src={LOGO_ICON}
                                         alt=""
                                         aria-hidden="true"
                                         crossOrigin="anonymous"
                                         referrerPolicy="no-referrer"
-                                        style={{
-                                            position: 'absolute',
-                                            left: `${wmLeft}px`,
-                                            top: `${wmTop}px`,
-                                            width: `${activeSize.wmSize}px`,
-                                            height: `${activeSize.wmSize}px`,
-                                            opacity: 0.055,
-                                            objectFit: 'contain',
-                                            pointerEvents: 'none',
-                                            userSelect: 'none',
-                                            zIndex: 0
-                                        }}
+                                        style={{ position: 'absolute', left: `${wmLeft}px`, top: `${wmTop}px`, width: `${activeSize.wmSize}px`, height: `${activeSize.wmSize}px`, opacity: 0.055, objectFit: 'contain', pointerEvents: 'none', userSelect: 'none', zIndex: 0 }}
                                     />
 
-                                    {/* TOP HEADER (Official Centered Logo + Editable Subtitle) */}
-                                    <div
-                                        style={{
-                                            position: 'relative',
-                                            zIndex: 2,
-                                            padding: `${activeSize.topPad}px ${activeSize.padX}px ${activeSize.compact ? 12 : 16}px ${activeSize.padX}px`,
-                                            textAlign: 'center'
-                                        }}
-                                    >
-                                        <img
-                                            src={LOGO_FULL}
-                                            alt="Faridpur IT Institute"
-                                            crossOrigin="anonymous"
-                                            referrerPolicy="no-referrer"
-                                            style={{
-                                                height: `${activeSize.logoH}px`,
-                                                width: 'auto',
-                                                maxWidth: '320px',
-                                                objectFit: 'contain',
-                                                margin: '0 auto 8px auto',
-                                                display: 'block'
-                                            }}
-                                        />
+                                    {/* Header */}
+                                    <div style={{ position: 'relative', zIndex: 2, padding: `${activeSize.topPad}px ${activeSize.padX}px ${activeSize.compact ? 10 : 16}px ${activeSize.padX}px`, textAlign: 'center' }}>
+                                        <img src={LOGO_FULL} alt="Faridpur IT Institute" crossOrigin="anonymous" referrerPolicy="no-referrer" style={{ height: `${activeSize.logoH}px`, width: 'auto', maxWidth: '320px', objectFit: 'contain', margin: '0 auto 6px auto', display: 'block' }} />
                                         {pad.headerSubtitle.trim() && (
-                                            <div
-                                                style={{
-                                                    fontSize: activeSize.compact ? '11px' : '12px',
-                                                    fontWeight: 600,
-                                                    letterSpacing: '1.4px',
-                                                    textTransform: 'uppercase',
-                                                    color: '#334155',
-                                                    paddingTop: '4px',
-                                                    paddingBottom: activeSize.compact ? '8px' : '12px',
-                                                    borderBottom: '1.5px solid #cbd5e1'
-                                                }}
-                                            >
+                                            <div style={{ fontSize: activeSize.compact ? '11.5px' : '12px', fontWeight: 600, letterSpacing: '1.3px', textTransform: 'uppercase', color: '#334155', paddingTop: '3px', paddingBottom: activeSize.compact ? '7px' : '11px', borderBottom: '1.5px solid #cbd5e1' }}>
                                                 {pad.headerSubtitle}
                                             </div>
                                         )}
                                     </div>
 
-                                    {/* MAIN BODY AREA (Narrow Margin) */}
-                                    <div
-                                        style={{
-                                            position: 'relative',
-                                            zIndex: 2,
-                                            flex: 1,
-                                            padding: `${activeSize.compact ? 6 : 10}px ${activeSize.padX}px ${activeSize.compact ? 14 : 22}px ${activeSize.padX}px`,
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            minHeight: 0
-                                        }}
-                                    >
-                                        {/* Ref & Date Line */}
+                                    {/* Body */}
+                                    <div style={{ position: 'relative', zIndex: 2, flex: 1, padding: `${activeSize.compact ? 6 : 10}px ${activeSize.padX}px ${activeSize.compact ? 12 : 20}px ${activeSize.padX}px`, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                                         {(pad.refNo.trim() || formattedPadDate) && (
-                                            <div
-                                                style={{
-                                                    display: 'flex',
-                                                    justifyContent: 'space-between',
-                                                    alignItems: 'center',
-                                                    fontSize: activeSize.compact ? '12px' : '13px',
-                                                    fontWeight: 600,
-                                                    color: '#334155',
-                                                    marginBottom: activeSize.compact ? '12px' : '20px'
-                                                }}
-                                            >
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: activeSize.compact ? '13px' : '13px', fontWeight: 600, color: '#334155', marginBottom: activeSize.compact ? '10px' : '18px' }}>
                                                 <span>{pad.refNo.trim() ? `Ref: ${pad.refNo.trim()}` : ''}</span>
                                                 <span>{formattedPadDate ? `Date: ${formattedPadDate}` : ''}</span>
                                             </div>
                                         )}
 
-                                        {/* Document / Notice Title */}
                                         {pad.title.trim() && (
-                                            <div style={{ textAlign: 'center', marginBottom: activeSize.compact ? '12px' : '20px' }}>
-                                                <div
-                                                    style={{
-                                                        display: 'inline-block',
-                                                        fontSize: activeSize.compact ? '19px' : '22px',
-                                                        fontWeight: 700,
-                                                        color: '#09203f',
-                                                        lineHeight: 1.35,
-                                                        paddingBottom: '4px',
-                                                        borderBottom: '2px solid #09203f'
-                                                    }}
-                                                >
+                                            <div style={{ textAlign: 'center', marginBottom: activeSize.compact ? '12px' : '18px' }}>
+                                                <div style={{ display: 'inline-block', fontSize: `${activeSize.titleSize}px`, fontWeight: 700, color: '#09203f', lineHeight: 1.3, paddingBottom: '4px', borderBottom: '2px solid #09203f' }}>
                                                     {pad.title.trim()}
                                                 </div>
                                             </div>
                                         )}
 
-                                        {/* Auto-Flowing Body Content */}
-                                        <div
-                                            style={{
-                                                flex: 1,
-                                                fontSize: `${pad.fontSize}px`,
-                                                lineHeight: activeSize.compact ? 1.65 : 1.8,
-                                                color: '#0f172a',
-                                                textAlign: pad.align,
-                                                whiteSpace: 'pre-wrap',
-                                                wordBreak: 'break-word',
-                                                overflowWrap: 'break-word',
-                                                fontWeight: 400
-                                            }}
-                                        >
+                                        <div style={{ flex: 1, fontSize: `${pad.fontSize}px`, lineHeight: activeSize.compact ? 1.55 : 1.78, color: '#0f172a', textAlign: pad.align, whiteSpace: 'pre-wrap', wordBreak: 'break-word', overflowWrap: 'break-word', fontWeight: activeSize.compact ? 500 : 400 }}>
                                             {pad.body}
                                         </div>
 
-                                        {/* Authority Signature Area with Electronic Signature Image */}
                                         {pad.showSignature && (pad.signatureImg || pad.signerName.trim() || pad.signerTitle.trim()) && (
-                                            <div
-                                                style={{
-                                                    display: 'flex',
-                                                    justifyContent: 'flex-end',
-                                                    marginTop: activeSize.compact ? '12px' : '24px',
-                                                    paddingTop: '8px'
-                                                }}
-                                            >
-                                                <div style={{ textAlign: 'center', minWidth: '215px' }}>
-                                                    {pad.signatureImg && (
-                                                        <img
-                                                            src={pad.signatureImg}
-                                                            alt="Signature"
-                                                            style={{
-                                                                height: activeSize.compact ? '46px' : '58px',
-                                                                maxWidth: '190px',
-                                                                objectFit: 'contain',
-                                                                margin: '0 auto -4px auto',
-                                                                display: 'block'
-                                                            }}
-                                                        />
-                                                    )}
-                                                    <div style={{ borderTop: '1.25px solid #334155', marginBottom: '5px', width: '100%' }} />
-                                                    {pad.signerName.trim() && (
-                                                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
-                                                            {pad.signerName.trim()}
-                                                        </div>
-                                                    )}
-                                                    {pad.signerTitle.trim() && (
-                                                        <div style={{ fontSize: '11.5px', fontWeight: 500, color: '#475569', lineHeight: 1.3 }}>
-                                                            {pad.signerTitle.trim()}
-                                                        </div>
-                                                    )}
+                                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: activeSize.compact ? '10px' : '22px', paddingTop: '6px' }}>
+                                                <div style={{ textAlign: 'center', minWidth: '205px' }}>
+                                                    {pad.signatureImg && <img src={pad.signatureImg} alt="Signature" style={{ height: activeSize.compact ? '42px' : '56px', maxWidth: '180px', objectFit: 'contain', margin: '0 auto -4px auto', display: 'block' }} />}
+                                                    <div style={{ borderTop: '1.25px solid #334155', marginBottom: '4px', width: '100%' }} />
+                                                    {pad.signerName.trim() && <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>{pad.signerName.trim()}</div>}
+                                                    {pad.signerTitle.trim() && <div style={{ fontSize: '11.5px', fontWeight: 500, color: '#475569', lineHeight: 1.25 }}>{pad.signerTitle.trim()}</div>}
                                                 </div>
                                             </div>
                                         )}
                                     </div>
 
-                                    {/* BOTTOM FOOTER (Editable Address & Contact + Flat Two-Tone Bar) */}
+                                    {/* Footer */}
                                     <div style={{ position: 'relative', zIndex: 2, marginTop: 'auto' }}>
                                         {(pad.footerAddress.trim() || pad.footerContact.trim()) && (
-                                            <div
-                                                style={{
-                                                    margin: `0 ${activeSize.padX}px`,
-                                                    padding: activeSize.compact ? '10px 0 12px 0' : '14px 0 16px 0',
-                                                    borderTop: '1.25px solid #1e293b',
-                                                    textAlign: 'center',
-                                                    fontSize: activeSize.compact ? '11px' : '12px',
-                                                    color: '#334155',
-                                                    lineHeight: 1.6
-                                                }}
-                                            >
-                                                {pad.footerAddress.trim() && (
-                                                    <div style={{ fontWeight: 600, color: '#0f172a' }}>{pad.footerAddress}</div>
-                                                )}
-                                                {pad.footerContact.trim() && (
-                                                    <div>{pad.footerContact}</div>
-                                                )}
+                                            <div style={{ margin: `0 ${activeSize.padX}px`, padding: activeSize.compact ? '8px 0 10px 0' : '12px 0 14px 0', borderTop: '1.25px solid #1e293b', textAlign: 'center', fontSize: activeSize.compact ? '11.5px' : '12px', color: '#334155', lineHeight: 1.5 }}>
+                                                {pad.footerAddress.trim() && <div style={{ fontWeight: 600, color: '#0f172a' }}>{pad.footerAddress}</div>}
+                                                {pad.footerContact.trim() && <div>{pad.footerContact}</div>}
                                             </div>
                                         )}
-
                                         <div style={{ display: 'flex', width: '100%', height: activeSize.compact ? '11px' : '14px' }}>
                                             <div style={{ width: '55%', height: '100%', backgroundColor: '#dc2626' }} />
                                             <div style={{ width: '45%', height: '100%', backgroundColor: '#09203f' }} />
@@ -15222,7 +15357,6 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 </div>
                             </div>
                         </div>
-
                     </div>
                 </div>
             );
@@ -15231,7 +15365,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
         // ==========================================
         // PROFESSIONAL ID CARD GENERATOR (PREMIUM CLASSIC)
         // ==========================================
-       const IDCardView = ({ auth, addToast, students = [] }) => {
+       const IDCardView = ({ auth, addToast, students = [], routineTasks = [], executeAPI, fetchOrders }) => {
             const isAdmin = auth?.role === 'Admin';
             const roleRaw = String(auth?.role || 'Student').trim();
             const roleLow = roleRaw.toLowerCase();
@@ -15899,9 +16033,19 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                     </div>
 
+                   {/* 🖼️ 4:3 Social Photo Card Generator (Admin Customizes Globally + Students Auto-Generate) */}
+                    <PhotoCardWidget
+                        auth={auth}
+                        addToast={addToast}
+                        students={students}
+                        routineTasks={routineTasks}
+                        executeAPI={executeAPI}
+                        fetchOrders={fetchOrders}
+                    />
+
                     {/* 📄 Official Office Pad & Notice Studio (Admin & Manager Only) */}
                     {['Admin', 'Manager'].includes(auth?.role) && (
-                        <OfficePadWidget auth={auth} addToast={addToast} />
+                        <OfficePadWidget auth={auth} addToast={addToast} executeAPI={executeAPI} />
                     )}
                 </div>
             );
@@ -31698,7 +31842,7 @@ const [courseModules, setCourseModules] = useState([]);
                 const role = auth?.role || 'Student';
                 const permissions = {
                     Admin: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'courses', 'modules', 'assignments', 'resources', 'progress', 'id-card', 'students', 'seats', 'leaderboard', 'analytics', 'orders', 'abandoned', 'ranking', 'expenses', 'trash', 'affiliates', 'payouts', 'products', 'omni-search', 'notes', 'settings'],
-                    Manager: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'courses', 'modules', 'assignments', 'resources', 'progress', 'students', 'seats', 'leaderboard', 'orders', 'abandoned', 'products', 'omni-search', 'notes', 'settings'],
+                    Manager: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'courses', 'modules', 'assignments', 'resources', 'progress', 'id-card', 'students', 'seats', 'leaderboard', 'orders', 'abandoned', 'products', 'omni-search', 'notes', 'settings'],
                     Trainer: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'enrollments', 'courses', 'modules', 'assignments', 'resources', 'progress', 'students', 'seats', 'leaderboard', 'notes', 'settings'],
                     Team: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'orders', 'notes', 'settings'],
                     Student: ['community', 'dashboard', 'marketplace', 'projects', 'courses', 'modules', 'assignments', 'resources', 'id-card', 'seats', 'leaderboard', 'orders', 'notes', 'settings', 'clients', 'enrollments', 'products'],
@@ -32298,7 +32442,7 @@ const [courseModules, setCourseModules] = useState([]);
                                     {['Admin', 'Manager', 'Trainer', 'Student'].includes(auth?.role) && (
                                         <NavItem route="skill-exam" current={currentRoute} icon="award">Skill Exam</NavItem>
                                     )}
-                                    {['Student', 'Admin'].includes(auth?.role) && (
+                                    {['Student', 'Admin', 'Manager'].includes(auth?.role) && (
                                         <NavItem route="id-card" current={currentRoute} icon="badge-check">ID Card</NavItem>
                                     )}
                                     {['Admin', 'Manager', 'Trainer', 'Student'].includes(auth?.role) && (
@@ -32880,7 +33024,7 @@ const [courseModules, setCourseModules] = useState([]);
                                                         addToast={addToast}
                                                     />
                                                 )}
-                                                {currentRoute === 'id-card' && <IDCardView auth={auth} addToast={addToast} students={myStudentsPanel} />}
+                                                {currentRoute === 'id-card' && <IDCardView auth={auth} addToast={addToast} students={myStudentsPanel} routineTasks={routineTasks} executeAPI={executeAPI} fetchOrders={fetchOrders} />}
                                                 {currentRoute === 'students' && <StudentsView addToast={addToast} students={myStudentsPanel} executeAPI={executeAPI} fetchOrders={fetchOrders} globalContacts={globalContacts} auth={auth} batches={batches} bookings={bookings} />}
                                                 {currentRoute === 'seats' && auth?.role === 'Student' && (
     <StudentSeatBatchView
