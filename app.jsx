@@ -3572,39 +3572,77 @@
                 return [...manualList, ...autoOrderList];
             }, [incomes, orders]);
 
-            // 🧾 POS MONTHLY COMPARISON ENGINE (This Month vs Last Month + Same-Day Pace + Academy vs Agency Split)
+           // 🧾 DYNAMIC POS COMPARISON ENGINE (Month vs Prev Month | Year vs Prev Year | All Time | Custom Date)
             const posCompare = useMemo(() => {
                 const nowM = moment();
-                const isViewingSelectedMonth = periodMode === 'month' && !hasGlobalDateFilter;
-                const targetMoment = isViewingSelectedMonth
-                    ? moment({ year: selectedYear, month: selectedMonthNum, day: 1 })
-                    : moment().startOf('month');
-                const prevMoment = moment(targetMoment).subtract(1, 'months');
+                const activeMode = hasGlobalDateFilter ? 'custom' : periodMode; // 'month' | 'year' | 'all' | 'custom'
+                const targetMonthMoment = moment({ year: selectedYear, month: selectedMonthNum, day: 1 });
+                const prevMonthMoment = moment(targetMonthMoment).subtract(1, 'months');
+                const curYM = targetMonthMoment.format('YYYY-MM');
+                const prevYM = prevMonthMoment.format('YYYY-MM');
 
-                const curYM = targetMoment.format('YYYY-MM');
-                const prevYM = prevMoment.format('YYYY-MM');
-                const isRunningMonth = curYM === nowM.format('YYYY-MM');
-                const dayOfMonth = isRunningMonth ? nowM.date() : targetMoment.daysInMonth();
-                const totalDaysInMonth = targetMoment.daysInMonth();
+                const isRunningMonth = activeMode === 'month' && curYM === nowM.format('YYYY-MM');
+                const isRunningYear = activeMode === 'year' && selectedYear === nowM.year();
+                const dayOfMonth = isRunningMonth ? nowM.date() : targetMonthMoment.daysInMonth();
+                const totalDaysInMonth = targetMonthMoment.daysInMonth();
+                const dayOfYearNow = nowM.dayOfYear();
+
+                // নির্বাচিত পিরিয়ডের শেষ সময় পর্যন্ত কিউমুলেটিভ ফান্ড হিসাবের কাটঅফ
+                const fundCutoffEnd = activeMode === 'month'
+                    ? moment(targetMonthMoment).endOf('month')
+                    : activeMode === 'year'
+                        ? moment({ year: selectedYear, month: 11, day: 31 }).endOf('day')
+                        : activeMode === 'custom' && endDate
+                            ? moment(endDate).endOf('day')
+                            : null;
 
                 let curInc = 0, curExp = 0, curAcademy = 0, curAgency = 0, curDirect = 0, curIncCount = 0, curExpCount = 0;
                 let prevInc = 0, prevExp = 0, prevAcademy = 0, prevAgency = 0, prevDirect = 0;
                 let prevPaceInc = 0, prevPaceExp = 0;
+                let cumIncUpToEnd = 0, cumExpUpToEnd = 0;
+
+                const checkCur = (m) => {
+                    if (activeMode === 'custom') return matchesActivePeriod(m);
+                    if (activeMode === 'all') return true;
+                    if (activeMode === 'year') return m.year() === selectedYear;
+                    return m.format('YYYY-MM') === curYM;
+                };
+
+                const checkPrev = (m) => {
+                    if (activeMode === 'year') return m.year() === (selectedYear - 1);
+                    if (activeMode === 'month') return m.format('YYYY-MM') === prevYM;
+                    return false;
+                };
 
                 allUnifiedIncomes.forEach(item => {
                     const m = moment(parseCustomDate(item.Date || item.Timestamp));
-                    if (!m.isValid()) return;
-                    const ym = m.format('YYYY-MM');
                     const amt = parseAmt(item.Amount);
-                    if (ym === curYM) {
+                    if (m.isValid()) {
+                        if (!fundCutoffEnd || m.isSameOrBefore(fundCutoffEnd)) cumIncUpToEnd += amt;
+                    } else if (activeMode === 'all') {
+                        cumIncUpToEnd += amt;
+                    }
+
+                    if (!m.isValid()) {
+                        if (activeMode === 'all') {
+                            curInc += amt; curIncCount++;
+                            if (item.dept === 'Academy') curAcademy += amt;
+                            else if (item.dept === 'Agency') curAgency += amt;
+                            else curDirect += amt;
+                        }
+                        return;
+                    }
+
+                    if (checkCur(m)) {
                         curInc += amt;
                         curIncCount++;
                         if (item.dept === 'Academy') curAcademy += amt;
                         else if (item.dept === 'Agency') curAgency += amt;
                         else curDirect += amt;
-                    } else if (ym === prevYM) {
+                    } else if (checkPrev(m)) {
                         prevInc += amt;
-                        if (m.date() <= dayOfMonth) prevPaceInc += amt;
+                        if (activeMode === 'month' && m.date() <= dayOfMonth) prevPaceInc += amt;
+                        if (activeMode === 'year' && m.dayOfYear() <= dayOfYearNow) prevPaceInc += amt;
                         if (item.dept === 'Academy') prevAcademy += amt;
                         else if (item.dept === 'Agency') prevAgency += amt;
                         else prevDirect += amt;
@@ -3613,41 +3651,73 @@
 
                 expenses.forEach(e => {
                     const m = moment(parseCustomDate(e.Date || e.Timestamp));
-                    if (!m.isValid()) return;
-                    const ym = m.format('YYYY-MM');
                     const amt = parseAmt(e.Amount);
-                    if (ym === curYM) {
+                    if (m.isValid()) {
+                        if (!fundCutoffEnd || m.isSameOrBefore(fundCutoffEnd)) cumExpUpToEnd += amt;
+                    } else if (activeMode === 'all') {
+                        cumExpUpToEnd += amt;
+                    }
+
+                    if (!m.isValid()) {
+                        if (activeMode === 'all') { curExp += amt; curExpCount++; }
+                        return;
+                    }
+
+                    if (checkCur(m)) {
                         curExp += amt;
                         curExpCount++;
-                    } else if (ym === prevYM) {
+                    } else if (checkPrev(m)) {
                         prevExp += amt;
-                        if (m.date() <= dayOfMonth) prevPaceExp += amt;
+                        if (activeMode === 'month' && m.date() <= dayOfMonth) prevPaceExp += amt;
+                        if (activeMode === 'year' && m.dayOfYear() <= dayOfYearNow) prevPaceExp += amt;
                     }
                 });
 
                 const curNet = curInc - curExp;
                 const prevNet = prevInc - prevExp;
                 const prevPaceNet = prevPaceInc - prevPaceExp;
+                const hasComparison = activeMode === 'month' || activeMode === 'year';
+
+                // নির্বাচিত পিরিয়ড অনুযায়ী Total Fund আপডেট
+                const adjVal = Number(financeConfig.balanceAdjustment) || 0;
+                const displayFund = activeMode === 'all'
+                    ? (cumIncUpToEnd - cumExpUpToEnd + adjVal)
+                    : (cumIncUpToEnd - cumExpUpToEnd + ((isRunningMonth || isRunningYear) ? adjVal : 0));
 
                 const pctChange = (cur, prev) => {
                     if (prev > 0) return Math.round(((cur - prev) / prev) * 100);
                     return cur > 0 ? 100 : 0;
                 };
 
-                // চলতি মাসে Same-Day Pace এর সাথে তুলনা (যেমন ১-১০ তারিখ বনাম গত মাসের ১-১০ তারিখ), আর পুরোনো মাসে পুরো মাসের তুলনা
-                const incCompareBase = isRunningMonth ? prevPaceInc : prevInc;
-                const expCompareBase = isRunningMonth ? prevPaceExp : prevExp;
-                const netCompareBase = isRunningMonth ? prevPaceNet : prevNet;
+                const incCompareBase = (isRunningMonth || isRunningYear) ? prevPaceInc : prevInc;
+                const expCompareBase = (isRunningMonth || isRunningYear) ? prevPaceExp : prevExp;
+                const netCompareBase = (isRunningMonth || isRunningYear) ? prevPaceNet : prevNet;
+
+                const curLabel = activeMode === 'all'
+                    ? 'All Time'
+                    : activeMode === 'year'
+                        ? String(selectedYear)
+                        : activeMode === 'custom'
+                            ? 'Filtered'
+                            : targetMonthMoment.format('MMM YYYY');
+
+                const prevLabel = activeMode === 'year'
+                    ? String(selectedYear - 1)
+                    : prevMonthMoment.format('MMM YYYY');
 
                 return {
-                    curLabel: targetMoment.format('MMM YYYY'),
-                    prevLabel: prevMoment.format('MMM YYYY'),
+                    activeMode,
+                    hasComparison,
+                    curLabel,
+                    prevLabel,
                     isRunningMonth,
+                    isRunningYear,
                     dayOfMonth,
                     totalDaysInMonth,
                     curInc, curExp, curNet, curIncCount, curExpCount,
                     prevInc, prevExp, prevNet,
                     prevPaceInc, prevPaceExp, prevPaceNet,
+                    displayFund,
                     incGrowth: pctChange(curInc, incCompareBase),
                     expGrowth: pctChange(curExp, expCompareBase),
                     netGrowth: pctChange(curNet, Math.abs(netCompareBase)),
@@ -3656,7 +3726,7 @@
                     curDirect, prevDirect,
                     curMargin: curInc > 0 ? Math.round((curNet / curInc) * 100) : 0
                 };
-            }, [allUnifiedIncomes, expenses, periodMode, hasGlobalDateFilter, selectedYear, selectedMonthNum]);
+            }, [allUnifiedIncomes, expenses, periodMode, hasGlobalDateFilter, selectedYear, selectedMonthNum, endDate, matchesActivePeriod, financeConfig.balanceAdjustment]);
 
             // 🟢 LIVE RUNNING TOTAL FUND (All-Time Net + Reconciliation Adjustment)
             const { systemAllTimeNet, balanceAdjustment, totalFund } = useMemo(() => {
@@ -4229,71 +4299,93 @@
                         </div>
                     </div>
 
-                   {/* 🧾 POS MONTHLY PERFORMANCE CARDS (Always Shows Active Month vs Last Month Comparison) */}
+                   {/* 🧾 DYNAMIC POS PERFORMANCE CARDS (Syncs Automatically with Month / Year / All Filter) */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                        {/* 1. THIS MONTH REVENUE / INCOME */}
+                        {/* 1. INCOME CARD */}
                         <div className="p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 bg-emerald-500/[0.07] dark:bg-emerald-500/[0.11] border border-emerald-200/70 dark:border-emerald-500/25">
                             <div className="flex justify-between items-center gap-1 mb-1">
                                 <p className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider truncate">
                                     Income ({posCompare.curLabel})
                                 </p>
-                                <span className={`text-[9px] font-numbers font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                                    posCompare.incGrowth >= 0
-                                        ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
-                                        : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                                }`}>
-                                    {posCompare.incGrowth >= 0 ? '▲' : '▼'} {Math.abs(posCompare.incGrowth)}%
-                                </span>
+                                {posCompare.hasComparison && (
+                                    <span className={`text-[9px] font-numbers font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                        posCompare.incGrowth >= 0
+                                            ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                                            : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                                    }`}>
+                                        {posCompare.incGrowth >= 0 ? '▲' : '▼'} {Math.abs(posCompare.incGrowth)}%
+                                    </span>
+                                )}
                             </div>
                             <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white truncate">
                                 {CURRENCY_SYMBOL} {posCompare.curInc.toLocaleString()}
                             </p>
                             <div className="mt-1.5 pt-1.5 border-t border-emerald-200/50 dark:border-white/10 space-y-0.5 text-[10px] text-gray-600 dark:text-gray-400 font-numbers">
-                                <div className="flex justify-between gap-1">
-                                    <span className="truncate">{posCompare.prevLabel} Full:</span>
-                                    <strong className="text-gray-800 dark:text-gray-200 shrink-0">{CURRENCY_SYMBOL}{posCompare.prevInc.toLocaleString()}</strong>
-                                </div>
-                                {posCompare.isRunningMonth && (
-                                    <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
-                                        <span className="truncate">Day 1–{posCompare.dayOfMonth} Last Mo:</span>
-                                        <span className="shrink-0">{CURRENCY_SYMBOL}{posCompare.prevPaceInc.toLocaleString()}</span>
+                                {posCompare.hasComparison ? (
+                                    <>
+                                        <div className="flex justify-between gap-1">
+                                            <span className="truncate">{posCompare.prevLabel} Full:</span>
+                                            <strong className="text-gray-800 dark:text-gray-200 shrink-0">{CURRENCY_SYMBOL}{posCompare.prevInc.toLocaleString()}</strong>
+                                        </div>
+                                        {(posCompare.isRunningMonth || posCompare.isRunningYear) && (
+                                            <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
+                                                <span className="truncate">{posCompare.isRunningMonth ? `Day 1–${posCompare.dayOfMonth} Prev:` : 'YTD Prev:'}</span>
+                                                <span className="shrink-0">{CURRENCY_SYMBOL}{posCompare.prevPaceInc.toLocaleString()}</span>
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
+                                    <div className="flex justify-between gap-1">
+                                        <span className="truncate">Total Entries:</span>
+                                        <strong className="text-gray-800 dark:text-gray-200 shrink-0">{posCompare.curIncCount}</strong>
                                     </div>
                                 )}
                             </div>
                         </div>
 
-                        {/* 2. THIS MONTH EXPENSE */}
+                        {/* 2. EXPENSE CARD */}
                         <div className="p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 bg-rose-500/[0.07] dark:bg-rose-500/[0.11] border border-rose-200/70 dark:border-rose-500/25">
                             <div className="flex justify-between items-center gap-1 mb-1">
                                 <p className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider truncate">
                                     Expense ({posCompare.curLabel})
                                 </p>
-                                <span className={`text-[9px] font-numbers font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                                    posCompare.expGrowth <= 0
-                                        ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
-                                        : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                                }`}>
-                                    {posCompare.expGrowth > 0 ? '▲' : '▼'} {Math.abs(posCompare.expGrowth)}%
-                                </span>
+                                {posCompare.hasComparison && (
+                                    <span className={`text-[9px] font-numbers font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                        posCompare.expGrowth <= 0
+                                            ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                                            : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                                    }`}>
+                                        {posCompare.expGrowth > 0 ? '▲' : '▼'} {Math.abs(posCompare.expGrowth)}%
+                                    </span>
+                                )}
                             </div>
                             <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white truncate">
                                 {CURRENCY_SYMBOL} {posCompare.curExp.toLocaleString()}
                             </p>
                             <div className="mt-1.5 pt-1.5 border-t border-rose-200/50 dark:border-white/10 space-y-0.5 text-[10px] text-gray-600 dark:text-gray-400 font-numbers">
-                                <div className="flex justify-between gap-1">
-                                    <span className="truncate">{posCompare.prevLabel} Full:</span>
-                                    <strong className="text-gray-800 dark:text-gray-200 shrink-0">{CURRENCY_SYMBOL}{posCompare.prevExp.toLocaleString()}</strong>
-                                </div>
-                                {posCompare.isRunningMonth && (
-                                    <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
-                                        <span className="truncate">Day 1–{posCompare.dayOfMonth} Last Mo:</span>
-                                        <span className="shrink-0">{CURRENCY_SYMBOL}{posCompare.prevPaceExp.toLocaleString()}</span>
+                                {posCompare.hasComparison ? (
+                                    <>
+                                        <div className="flex justify-between gap-1">
+                                            <span className="truncate">{posCompare.prevLabel} Full:</span>
+                                            <strong className="text-gray-800 dark:text-gray-200 shrink-0">{CURRENCY_SYMBOL}{posCompare.prevExp.toLocaleString()}</strong>
+                                        </div>
+                                        {(posCompare.isRunningMonth || posCompare.isRunningYear) && (
+                                            <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
+                                                <span className="truncate">{posCompare.isRunningMonth ? `Day 1–${posCompare.dayOfMonth} Prev:` : 'YTD Prev:'}</span>
+                                                <span className="shrink-0">{CURRENCY_SYMBOL}{posCompare.prevPaceExp.toLocaleString()}</span>
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
+                                    <div className="flex justify-between gap-1">
+                                        <span className="truncate">Total Entries:</span>
+                                        <strong className="text-gray-800 dark:text-gray-200 shrink-0">{posCompare.curExpCount}</strong>
                                     </div>
                                 )}
                             </div>
                         </div>
 
-                        {/* 3. THIS MONTH NET PROFIT / REVENUE */}
+                        {/* 3. NET PROFIT CARD */}
                         <div className={`p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 border ${
                             posCompare.curNet >= 0
                                 ? 'bg-blue-500/[0.08] dark:bg-blue-500/[0.13] border-blue-200/70 dark:border-blue-500/25'
@@ -4317,10 +4409,17 @@
                                 {posCompare.curNet < 0 ? '-' : ''}{CURRENCY_SYMBOL} {Math.abs(posCompare.curNet).toLocaleString()}
                             </p>
                             <div className="mt-1.5 pt-1.5 border-t border-blue-200/50 dark:border-white/10 space-y-0.5 text-[10px] text-gray-600 dark:text-gray-400 font-numbers">
-                                <div className="flex justify-between gap-1">
-                                    <span className="truncate">{posCompare.prevLabel} Net:</span>
-                                    <strong className="text-gray-800 dark:text-gray-200 shrink-0">{posCompare.prevNet < 0 ? '-' : ''}{CURRENCY_SYMBOL}{Math.abs(posCompare.prevNet).toLocaleString()}</strong>
-                                </div>
+                                {posCompare.hasComparison ? (
+                                    <div className="flex justify-between gap-1">
+                                        <span className="truncate">{posCompare.prevLabel} Net:</span>
+                                        <strong className="text-gray-800 dark:text-gray-200 shrink-0">{posCompare.prevNet < 0 ? '-' : ''}{CURRENCY_SYMBOL}{Math.abs(posCompare.prevNet).toLocaleString()}</strong>
+                                    </div>
+                                ) : (
+                                    <div className="flex justify-between gap-1">
+                                        <span className="truncate">Profit Margin:</span>
+                                        <strong className="text-gray-800 dark:text-gray-200 shrink-0">{posCompare.curMargin}%</strong>
+                                    </div>
+                                )}
                                 <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
                                     <span className="truncate">Safe Daily:</span>
                                     <span className="shrink-0">{CURRENCY_SYMBOL}{safeDailySpend.toLocaleString()}/d</span>
@@ -4328,23 +4427,29 @@
                             </div>
                         </div>
 
-                        {/* 4. RUNNING TOTAL FUND & RECEIVABLES */}
+                        {/* 4. TOTAL FUND (Updates to Cumulative Fund for Selected Month / Year / All Time) */}
                         <div className="p-3.5 sm:p-5 rounded-2xl shadow-sm min-w-0 bg-amber-500/[0.06] dark:bg-amber-500/[0.09] border border-amber-200/60 dark:border-amber-500/20">
                             <div className="flex justify-between items-center gap-1 mb-1">
-                                <p className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider truncate">Total Fund</p>
+                                <p className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider truncate">
+                                    Total Fund ({posCompare.curLabel})
+                                </p>
                                 {totalPendingDue > 0 && (
                                     <a href="#orders" onClick={() => playSound('click')} className="text-[9px] font-bold font-numbers px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 shrink-0 hover:underline truncate max-w-[90px]" title="View Pending Dues in All Transactions">
                                         Due: {CURRENCY_SYMBOL}{formatCompactMoney(totalPendingDue)}
                                     </a>
                                 )}
                             </div>
-                            <p className={`text-lg sm:text-2xl font-numbers font-bold truncate ${totalFund >= 0 ? 'text-gray-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
-                                {totalFund < 0 ? '-' : ''}{CURRENCY_SYMBOL} {Math.abs(totalFund).toLocaleString()}
+                            <p className={`text-lg sm:text-2xl font-numbers font-bold truncate ${posCompare.displayFund >= 0 ? 'text-gray-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
+                                {posCompare.displayFund < 0 ? '-' : ''}{CURRENCY_SYMBOL} {Math.abs(posCompare.displayFund).toLocaleString()}
                             </p>
                             <div className="mt-1.5 pt-1.5 border-t border-amber-200/50 dark:border-white/10 space-y-0.5 text-[10px] text-gray-600 dark:text-gray-400 font-numbers">
                                 <div className="flex justify-between gap-1">
-                                    <span className="truncate">Month Day:</span>
-                                    <strong className="text-gray-800 dark:text-gray-200 shrink-0">Day {posCompare.dayOfMonth}/{posCompare.totalDaysInMonth}</strong>
+                                    <span className="truncate">{posCompare.activeMode === 'month' ? 'Month Day:' : 'Live Vault:'}</span>
+                                    <strong className="text-gray-800 dark:text-gray-200 shrink-0">
+                                        {posCompare.activeMode === 'month'
+                                            ? `Day ${posCompare.dayOfMonth}/${posCompare.totalDaysInMonth}`
+                                            : `${totalFund < 0 ? '-' : ''}${CURRENCY_SYMBOL}${Math.abs(totalFund).toLocaleString()}`}
+                                    </strong>
                                 </div>
                                 <div className="flex justify-between gap-1 text-[9.5px] opacity-85">
                                     <span className="truncate">{remainingDays}d left this month</span>
@@ -4354,52 +4459,56 @@
                         </div>
                     </div>
 
-                    {/* 🏢 POS DEPARTMENT SPLIT: IT CENTER (ACADEMY) vs AGENCY — THIS MONTH vs LAST MONTH */}
+                    {/* 🏢 POS DEPARTMENT SPLIT: IT CENTER (ACADEMY) vs AGENCY (Syncs with Active Filter) */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
                         <div className="glass-panel p-3.5 rounded-2xl border border-blue-200/60 dark:border-blue-500/20 flex items-center justify-between gap-3">
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#005fb8] dark:text-[#60cdff] flex items-center gap-1">
-                                    <Icon name="graduation-cap" className="w-3.5 h-3.5 shrink-0" /> IT Center (Academy)
+                                    <Icon name="graduation-cap" className="w-3.5 h-3.5 shrink-0" /> IT Center ({posCompare.curLabel})
                                 </span>
                                 <p className="text-base sm:text-lg font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
                                     {CURRENCY_SYMBOL}{posCompare.curAcademy.toLocaleString()}
                                 </p>
                                 <p className="text-[10px] text-gray-500 font-numbers">
-                                    {posCompare.prevLabel}: {CURRENCY_SYMBOL}{posCompare.prevAcademy.toLocaleString()}
+                                    {posCompare.hasComparison ? `${posCompare.prevLabel}: ${CURRENCY_SYMBOL}${posCompare.prevAcademy.toLocaleString()}` : `${posCompare.curInc > 0 ? Math.round((posCompare.curAcademy / posCompare.curInc) * 100) : 0}% of total`}
                                 </p>
                             </div>
-                            <span className={`px-2 py-1 rounded-lg text-[10px] font-numbers font-bold shrink-0 ${posCompare.academyGrowth >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
-                                {posCompare.academyGrowth >= 0 ? '▲' : '▼'} {Math.abs(posCompare.academyGrowth)}%
-                            </span>
+                            {posCompare.hasComparison && (
+                                <span className={`px-2 py-1 rounded-lg text-[10px] font-numbers font-bold shrink-0 ${posCompare.academyGrowth >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
+                                    {posCompare.academyGrowth >= 0 ? '▲' : '▼'} {Math.abs(posCompare.academyGrowth)}%
+                                </span>
+                            )}
                         </div>
 
                         <div className="glass-panel p-3.5 rounded-2xl border border-purple-200/60 dark:border-purple-500/20 flex items-center justify-between gap-3">
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1">
-                                    <Icon name="briefcase" className="w-3.5 h-3.5 shrink-0" /> Agency (Projects &amp; Clients)
+                                    <Icon name="briefcase" className="w-3.5 h-3.5 shrink-0" /> Agency ({posCompare.curLabel})
                                 </span>
                                 <p className="text-base sm:text-lg font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
                                     {CURRENCY_SYMBOL}{posCompare.curAgency.toLocaleString()}
                                 </p>
                                 <p className="text-[10px] text-gray-500 font-numbers">
-                                    {posCompare.prevLabel}: {CURRENCY_SYMBOL}{posCompare.prevAgency.toLocaleString()}
+                                    {posCompare.hasComparison ? `${posCompare.prevLabel}: ${CURRENCY_SYMBOL}${posCompare.prevAgency.toLocaleString()}` : `${posCompare.curInc > 0 ? Math.round((posCompare.curAgency / posCompare.curInc) * 100) : 0}% of total`}
                                 </p>
                             </div>
-                            <span className={`px-2 py-1 rounded-lg text-[10px] font-numbers font-bold shrink-0 ${posCompare.agencyGrowth >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
-                                {posCompare.agencyGrowth >= 0 ? '▲' : '▼'} {Math.abs(posCompare.agencyGrowth)}%
-                            </span>
+                            {posCompare.hasComparison && (
+                                <span className={`px-2 py-1 rounded-lg text-[10px] font-numbers font-bold shrink-0 ${posCompare.agencyGrowth >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
+                                    {posCompare.agencyGrowth >= 0 ? '▲' : '▼'} {Math.abs(posCompare.agencyGrowth)}%
+                                </span>
+                            )}
                         </div>
 
                         <div className="glass-panel p-3.5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-3">
                             <div className="min-w-0">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                                    <Icon name="wallet" className="w-3.5 h-3.5 shrink-0" /> Other / Direct Income
+                                    <Icon name="wallet" className="w-3.5 h-3.5 shrink-0" /> Direct ({posCompare.curLabel})
                                 </span>
                                 <p className="text-base sm:text-lg font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
                                     {CURRENCY_SYMBOL}{posCompare.curDirect.toLocaleString()}
                                 </p>
                                 <p className="text-[10px] text-gray-500 font-numbers">
-                                    {posCompare.prevLabel}: {CURRENCY_SYMBOL}{posCompare.prevDirect.toLocaleString()}
+                                    {posCompare.hasComparison ? `${posCompare.prevLabel}: ${CURRENCY_SYMBOL}${posCompare.prevDirect.toLocaleString()}` : 'Manual & Other Income'}
                                 </p>
                             </div>
                             <span className="px-2 py-1 rounded-lg bg-gray-100 dark:bg-white/10 text-[10px] font-numbers font-bold text-gray-600 dark:text-gray-300 shrink-0">
@@ -12802,9 +12911,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
             // 🎯 প্রতি ১৫ দিনের মাইলস্টোন রুল (১৫ দিন = ১ মডিউল + ১ অ্যাসাইনমেন্ট + ১ এক্সাম, ৩০ দিন = ২টি করে...)
             const getStudentRiskInfo = (student) => {
-                if (!student || !['Active', 'Admitted'].includes(student.status)) {
-                    return { isAtRisk: false, expected: 0, daysPassed: 0, modDone: 0, modNeed: 0, asnDone: 0, asnNeed: 0, exmDone: 0, exmNeed: 0, summary: '' };
+                if (!student) {
+                    return { isAtRisk: false, expected: 0, daysPassed: 0, modDone: 0, modNeed: 0, asnDone: 0, asnNeed: 0, exmDone: 0, exmNeed: 0, summary: '', cleanCounts: 'M:0 • A:0 • E:0' };
                 }
+                const isStatusActive = ['Active', 'Admitted'].includes(student.status);
 
                 const normS = (v) => String(v || '').replace(/^'/, '').replace(/^\+88/, '').replace(/\s+/g, '').toLowerCase();
                 const sPhone = normS(student.phone);
@@ -12814,13 +12924,9 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 const rawStart = toSafeYMD(student.startDate) || toSafeYMD(student.admissionDate) || toSafeYMD(student.timestamp);
                 const startM = rawStart ? moment(rawStart, 'YYYY-MM-DD') : null;
                 const daysPassed = (startM && startM.isValid()) ? Math.max(0, moment().startOf('day').diff(startM.startOf('day'), 'days')) : 0;
-                const expected = Math.floor(daysPassed / 15); // 0-14d => 0, 15-29d => 1, 30-44d => 2 ...
+               const expected = Math.floor(daysPassed / 15); // 0-14d => 0, 15-29d => 1, 30-44d => 2 ...
 
-                if (expected <= 0) {
-                    return { isAtRisk: false, expected: 0, daysPassed, modDone: 0, modNeed: 0, asnDone: 0, asnNeed: 0, exmDone: 0, exmNeed: 0, summary: '' };
-                }
-
-                // ১. কোর্স মডিউল (১০০% সম্পন্ন)
+                // ১. কোর্স মডিউল (সবার জন্যই গণনা হবে — Active ও All-এও M/A/E দেখাবে)
                 const sCourses = String(student.course || '').split(',').map(normS).filter(Boolean);
                 const courseMods = (modules || []).filter(m => sCourses.includes(normS(m.course)));
                 const maxMods = courseMods.length > 0 ? courseMods.length : 99;
@@ -12839,7 +12945,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 });
                 const modDone = doneModIds.size;
 
-                // ২. অ্যাসাইনমেন্ট (সাবমিট করা এবং Resubmit নয়)
+                // ২. অ্যাসাইনমেন্ট
                 const doneAsnTitles = new Set();
                 (assignments || []).forEach(a => {
                     const aId = normS(a.studentId);
@@ -12862,14 +12968,25 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 } catch (e) {}
                 const exmDone = Object.values(examMap || {}).filter(ex => ex && ex.passed).length;
 
-                const modNeed = Math.min(expected, maxMods);
-                const asnNeed = expected;
-                const exmNeed = Math.min(expected, maxMods);
+                const modNeed = expected > 0 ? Math.min(expected, maxMods) : 0;
+                const asnNeed = expected > 0 ? expected : 0;
+                const exmNeed = expected > 0 ? Math.min(expected, maxMods) : 0;
 
-                const isAtRisk = (modDone < modNeed) || (asnDone < asnNeed) || (exmDone < exmNeed);
-                const summary = `M:${modDone}/${modNeed} • A:${asnDone}/${asnNeed} • E:${exmDone}/${exmNeed}`;
+                const isAtRisk = isStatusActive && expected > 0 && ((modDone < modNeed) || (asnDone < asnNeed) || (exmDone < exmNeed));
+                const summary = expected > 0
+                    ? `M:${modDone}/${modNeed} • A:${asnDone}/${asnNeed} • E:${exmDone}/${exmNeed}`
+                    : `M:${modDone} • A:${asnDone} • E:${exmDone}`;
+                const cleanCounts = `M:${modDone} • A:${asnDone} • E:${exmDone}`;
 
-                return { isAtRisk, expected, daysPassed, modDone, modNeed, asnDone, asnNeed, exmDone, exmNeed, summary };
+                return { isAtRisk, expected, daysPassed, modDone, modNeed, asnDone, asnNeed, exmDone, exmNeed, summary, cleanCounts };
+            };
+
+            const isStudentCourseExpired = (student) => {
+                if (!student || student.status === 'Completed') return false;
+                const rawStart = toSafeYMD(student.startDate) || toSafeYMD(student.admissionDate);
+                if (!rawStart) return false;
+                const endM = moment(rawStart, 'YYYY-MM-DD').add(Number(student.durationMonths || student.duration) || 3, 'months');
+                return endM.isValid() && endM.diff(moment().startOf('day'), 'days') < 0;
             };
 
             const isStudentAtRisk = (studentOrAtt) => {
@@ -12976,52 +13093,109 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             const [globalCourseList] = useGlobalCourses();
             const courseList = ['All', ...globalCourseList];
 
+            const getStudentSortTime = (st) => {
+                const ymd = toSafeYMD(st.startDate) || toSafeYMD(st.admissionDate) || toSafeYMD(st.timestamp);
+                return ymd ? moment(ymd, 'YYYY-MM-DD').valueOf() : 0;
+            };
+
             const filteredStudents = students.filter(s => {
-                const matchSearch = (s.name || '').toLowerCase().includes((search || '').toLowerCase()) || (s.id || '').toLowerCase().includes((search || '').toLowerCase()) || (s.phone || '').includes(search);
-                const matchCourse = filterCourse === 'All' || s.course === filterCourse;
-                
+                const q = (search || '').toLowerCase().trim();
+                const matchSearch = !q ||
+                    (s.name || '').toLowerCase().includes(q) ||
+                    (s.id || '').toLowerCase().includes(q) ||
+                    String(s.phone || '').includes(q);
+                const matchCourse = filterCourse === 'All' || String(s.course || '').toLowerCase().includes(filterCourse.toLowerCase());
+
+                const isExp = isStudentCourseExpired(s);
+                const isRisk = isStudentAtRisk(s);
+                const isActStatus = ['Active', 'Admitted'].includes(s.status);
+
                 let matchStatus = true;
-                if (filterStatus === 'At Risk') {
-                    matchStatus = ['Active', 'Admitted'].includes(s.status) && isStudentAtRisk(s);
-                } else if (filterStatus === 'Recently Added') {
-                    matchStatus = true; // সর্টিংয়ের সময় হ্যান্ডেল করা হবে
-                } else if (filterStatus !== 'All') {
+                if (filterStatus === 'All' || filterStatus === 'Recently Added') {
+                    matchStatus = true;
+                } else if (filterStatus === 'Active') {
+                    // শুধুমাত্র নিরাপদ Active স্টুডেন্ট (কোনো At Risk বা Expired থাকবে না)
+                    matchStatus = isActStatus && !isExp && !isRisk;
+                } else if (filterStatus === 'At Risk') {
+                    // শুধুমাত্র রিস্কে থাকা অ্যাক্টিভ স্টুডেন্ট (Expired নয়)
+                    matchStatus = isActStatus && !isExp && isRisk;
+                } else if (filterStatus === 'Completed') {
+                    // শুধুমাত্র Completed স্টুডেন্ট (Expired নয়)
+                    matchStatus = s.status === 'Completed';
+                } else if (filterStatus === 'Dropped') {
+                    // Dropped অথবা ডেট Expired হয়ে যাওয়া স্টুডেন্ট
+                    matchStatus = s.status === 'Dropped' || isExp;
+                } else {
                     matchStatus = s.status === filterStatus;
                 }
 
                 return matchSearch && matchCourse && matchStatus;
             }).sort((a, b) => {
-                if (filterStatus === 'Recently Added') {
-                    const dateA = new Date(a.startDate || a.timestamp || 0);
-                    const dateB = new Date(b.startDate || b.timestamp || 0);
-                    return dateB - dateA; // নতুনগুলো আগে আসবে
+                if (filterStatus === 'Recently Added' || filterStatus === 'At Risk') {
+                    return getStudentSortTime(b) - getStudentSortTime(a); // নতুন ভর্তি হওয়া স্টুডেন্ট সবার ওপরে
                 }
                 return String(a.name || '').localeCompare(String(b.name || ''));
             });
 
-            // Top Cards Math
-           const totalActive = students.filter(s => s.status === 'Active' || s.status === 'Admitted').length;
-            const totalCompleted = students.filter(s => s.status === 'Completed').length;
-            const flaggedStudentsCount = students.filter(s => ['Active', 'Admitted'].includes(s.status) && isStudentAtRisk(s)).length;
-            
-            let sumAttRate = 0;
-            let activeCountWithClasses = 0;
-            students.filter(s => s.status === 'Active').forEach(s => {
-                const stats = getAttendanceStats(s);
-                if (stats.recorded > 0) {
-                    sumAttRate += stats.rate;
-                    activeCountWithClasses++;
-                }
-            });
-            const avgAttendance = activeCountWithClasses > 0 ? Math.round(sumAttRate / activeCountWithClasses) : 0;
+            // 🎯 ফিল্টার অনুযায়ী ডাইনামিক ৪টি KPI কার্ড হিসাব
+            const filteredCount = filteredStudents.length;
+            const filteredAtRiskCount = filteredStudents.filter(s => ['Active', 'Admitted'].includes(s.status) && !isStudentCourseExpired(s) && isStudentAtRisk(s)).length;
 
-            // Minimal UI Dot Status Component
+            let sumAttRate = 0;
+            let countWithAtt = 0;
+            let sumSkill = 0;
+            let totalModSum = 0;
+            let totalAsnSum = 0;
+            let totalExmSum = 0;
+
+            filteredStudents.forEach(s => {
+                const stStats = getAttendanceStats(s);
+                if (stStats.recorded > 0) {
+                    sumAttRate += stStats.rate;
+                    countWithAtt++;
+                }
+                sumSkill += Math.min(100, Math.max(0, Number(s.skillProgress || 0)));
+                const rInfo = getStudentRiskInfo(s);
+                totalModSum += rInfo.modDone;
+                totalAsnSum += rInfo.asnDone;
+                totalExmSum += rInfo.exmDone;
+            });
+
+            const avgAttendance = countWithAtt > 0 ? Math.round(sumAttRate / countWithAtt) : 0;
+            const avgSkillFiltered = filteredCount > 0 ? Math.round(sumSkill / filteredCount) : 0;
+
+            // Minimal UI Status Indicator (সব স্টুডেন্টের নিচে M • A • E কাউন্ট দেখাবে)
             const StatusIndicator = ({ student }) => {
-                if (student.status === 'Completed') return <span className="flex items-center gap-1.5 font-bold text-blue-600 dark:text-blue-400 text-xs tracking-wide"><Icon name="check-circle" className="w-3.5 h-3.5"/> Completed</span>;
-                if (student.status === 'Dropped') return <span className="flex items-center gap-1.5 font-bold text-gray-500 dark:text-gray-400 text-xs tracking-wide"><span className="w-2.5 h-2.5 rounded-full bg-gray-400 dark:bg-gray-500"></span> Dropped</span>;
-                
+                const riskInfo = getStudentRiskInfo(student);
+                const isExp = isStudentCourseExpired(student);
+
+                if (student.status === 'Completed') {
+                    return (
+                        <div className="flex flex-col gap-0.5">
+                            <span className="flex items-center gap-1.5 font-bold text-blue-600 dark:text-blue-400 text-xs tracking-wide">
+                                <Icon name="check-circle" className="w-3.5 h-3.5" /> Completed
+                            </span>
+                            <span className="text-[9.5px] font-mono-code font-semibold text-blue-600/80 dark:text-blue-300/80">
+                                {riskInfo.cleanCounts}
+                            </span>
+                        </div>
+                    );
+                }
+                if (student.status === 'Dropped' || isExp) {
+                    return (
+                        <div className="flex flex-col gap-0.5">
+                            <span className="flex items-center gap-1.5 font-bold text-rose-500 dark:text-rose-400 text-xs tracking-wide">
+                                <span className="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                                {student.status === 'Dropped' ? 'Dropped' : 'Expired'}
+                            </span>
+                            <span className="text-[9.5px] font-mono-code font-semibold text-gray-500 dark:text-gray-400">
+                                {riskInfo.cleanCounts}
+                            </span>
+                        </div>
+                    );
+                }
+
                 if (student.status === 'Active' || student.status === 'Admitted') {
-                    const riskInfo = getStudentRiskInfo(student);
                     if (riskInfo.isAtRisk) {
                         return (
                             <div className="flex flex-col gap-0.5">
@@ -13035,7 +13209,16 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             </div>
                         );
                     }
-                    return <span className="flex items-center gap-1.5 font-bold text-green-500 dark:text-green-400 text-xs tracking-wide"><span className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span> Active</span>;
+                    return (
+                        <div className="flex flex-col gap-0.5">
+                            <span className="flex items-center gap-1.5 font-bold text-green-500 dark:text-green-400 text-xs tracking-wide">
+                                <span className="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span> Active
+                            </span>
+                            <span className="text-[9.5px] font-mono-code font-bold text-emerald-700/85 dark:text-emerald-300/85">
+                                {riskInfo.summary}
+                            </span>
+                        </div>
+                    );
                 }
                 return <span className="flex items-center gap-1.5 font-bold text-orange-500 dark:text-orange-400 text-xs tracking-wide"><span className="w-2.5 h-2.5 rounded-full bg-orange-400"></span> {student.status}</span>;
             };
@@ -13048,31 +13231,49 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 <Icon name="graduation-cap" className="w-5 h-5 md:w-6 h-6 text-[#005fb8] shrink-0" />
                                 <span className="truncate">Student Matrix</span>
                             </h2>
-                            <p className="text-[10px] md:text-sm text-gray-500 mt-1 truncate">Advanced student lifecycle, daily attendance, and warning system.</p>
+                            <p className="text-[10px] md:text-sm text-gray-500 mt-1 truncate">Dynamic filter analytics, 15-day milestone tracking &amp; attendance.</p>
                         </div>
                         <button onClick={() => { playSound('click'); setShowAddModal(true); }} className="bg-[#facc15] hover:bg-[#eab308] text-gray-900 px-3 md:px-5 py-2 md:py-2.5 rounded-full font-bold shadow-sm flex items-center gap-1.5 text-xs md:text-sm transition-colors whitespace-nowrap shrink-0 win-button">
                             <Icon name="user-plus" className="w-4 h-4 shrink-0" /> <span className="hidden sm:inline">Register Student</span><span className="sm:hidden">Register</span>
                         </button>
                     </div>
 
-                    {/* Premium Analytics Cards */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 flex flex-col justify-center">
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-bold uppercase tracking-widest">Active Students</p>
-                            <p className="text-3xl md:text-4xl font-normal text-gray-900 dark:text-white">{totalActive}</p>
+                    {/* 🎯 4 Filter-Synced Dynamic Analytics Cards (Useful Across All Filters) */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                        <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5 flex flex-col justify-center">
+                            <p className="text-[11px] text-[#005fb8] dark:text-[#60cdff] mb-1.5 font-bold uppercase tracking-widest truncate">
+                                {filterStatus === 'All' ? 'Total Students' : `${filterStatus} Students`}
+                            </p>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{filteredCount}</p>
+                            <p className="text-[10px] text-gray-400 mt-1 truncate">
+                                of {students.length} total • {filterCourse === 'All' ? 'All Courses' : filterCourse}
+                            </p>
                         </div>
-                        <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 flex flex-col justify-center relative overflow-hidden group">
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-bold uppercase tracking-widest relative z-10">At Risk / Gap</p>
-                            <p className="text-3xl md:text-4xl font-normal text-red-500 dark:text-red-400 relative z-10">{flaggedStudentsCount}</p>
-                            <Icon name="alert-circle" className="absolute -right-2 -bottom-2 w-16 h-16 text-red-500/5 group-hover:scale-110 transition-transform" />
+
+                        <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5 flex flex-col justify-center relative overflow-hidden">
+                            <p className="text-[11px] text-rose-500 dark:text-rose-400 mb-1.5 font-bold uppercase tracking-widest truncate">At Risk (15d Rule)</p>
+                            <p className={`text-2xl sm:text-3xl font-numbers font-bold ${filteredAtRiskCount === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'}`}>
+                                {filteredAtRiskCount}
+                            </p>
+                            <p className="text-[10px] text-gray-400 mt-1 truncate">
+                                {filteredAtRiskCount === 0 ? 'All on track ✓' : 'Behind 15d milestone'}
+                            </p>
                         </div>
-                        <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 flex flex-col justify-center">
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-bold uppercase tracking-widest">Avg. Attendance</p>
-                            <p className={`text-3xl md:text-4xl font-normal ${avgAttendance > 80 ? 'text-green-500' : 'text-orange-500'}`}>{avgAttendance}%</p>
+
+                        <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5 flex flex-col justify-center">
+                            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mb-1.5 font-bold uppercase tracking-widest truncate">Avg. Attendance</p>
+                            <p className={`text-2xl sm:text-3xl font-numbers font-bold ${avgAttendance >= 75 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}`}>
+                                {avgAttendance}%
+                            </p>
+                            <p className="text-[10px] text-gray-400 mt-1 truncate">In current filter</p>
                         </div>
-                        <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 flex flex-col justify-center">
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-bold uppercase tracking-widest">Graduates</p>
-                            <p className="text-3xl md:text-4xl font-normal text-blue-600 dark:text-blue-400">{totalCompleted}</p>
+
+                        <div className="bg-white dark:bg-[#1f1f1f] p-4 sm:p-5 rounded-2xl shadow-sm border border-gray-100/70 dark:border-white/5 flex flex-col justify-center">
+                            <p className="text-[11px] text-purple-600 dark:text-purple-400 mb-1.5 font-bold uppercase tracking-widest truncate">Avg. Skill &amp; M/A/E</p>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-purple-600 dark:text-purple-400">{avgSkillFiltered}%</p>
+                            <p className="text-[10px] font-mono-code font-bold text-gray-500 dark:text-gray-400 mt-1 truncate">
+                                M:{totalModSum} • A:{totalAsnSum} • E:{totalExmSum}
+                            </p>
                         </div>
                     </div>
 
@@ -19208,6 +19409,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
             const [courseFilter, setCourseFilter] = useState('All');
             const [periodFilter, setPeriodFilter] = useState('this_month'); // ডিফল্ট: This Month
             const [downloadingRankCard, setDownloadingRankCard] = useState(false);
+            const [rankCardPreview, setRankCardPreview] = useState({ isOpen: false, dataUrl: '', fileName: '' });
             const [globalCourseList] = useGlobalCourses();
 
             const isStudentUser = auth?.role === 'Student';
@@ -19742,27 +19944,32 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                     ctx.font = `700 13px ${fontMain}`;
                     ctx.fillText('#FaridpurIT  #FaridpurITInstitute', W - padX, 672);
 
-                    // ডাউনলোড
+                    // প্রিভিউ মডাল ওপেন করা (প্রিভিউ দেখে সেভ করা যাবে)
                     const dataUrl = canvas.toDataURL('image/png', 1.0);
                     const safeNm = String(targetEntry.name || 'Student').replace(/\s+/g, '_');
                     const fileName = `FaridpurIT_Rank_${targetRank}_${safeNm}.png`;
-
-                    if (window.AndroidApp && typeof window.AndroidApp.saveBase64File === 'function') {
-                        window.AndroidApp.saveBase64File(dataUrl, fileName, 'image/png');
-                    } else {
-                        const a = document.createElement('a');
-                        a.download = fileName;
-                        a.href = dataUrl;
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
-                    }
+                    setRankCardPreview({ isOpen: true, dataUrl, fileName });
                     if (typeof window.playSound === 'function') window.playSound('success');
-                    if (typeof addToast === 'function') addToast('4:3 Rank Photo Card ডাউনলোড হয়েছে! ফেসবুকে শেয়ার করুন।', 'success');
                 } catch (err) {
                     if (typeof addToast === 'function') addToast('Rank Card তৈরি করা যায়নি।', 'error');
                 }
                 setDownloadingRankCard(false);
+            };
+
+            const handleSaveRankCardFile = () => {
+                if (!rankCardPreview.dataUrl) return;
+                if (typeof window.playSound === 'function') window.playSound('success');
+                if (window.AndroidApp && typeof window.AndroidApp.saveBase64File === 'function') {
+                    window.AndroidApp.saveBase64File(rankCardPreview.dataUrl, rankCardPreview.fileName, 'image/png');
+                } else {
+                    const a = document.createElement('a');
+                    a.download = rankCardPreview.fileName || 'FaridpurIT_RankCard.png';
+                    a.href = rankCardPreview.dataUrl;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
+                if (typeof addToast === 'function') addToast('4:3 Rank Card সেভ হয়েছে! ফেসবুকে শেয়ার করুন।', 'success');
             };
 
             return (
@@ -20151,6 +20358,56 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             })}
                         </div>
                     </div>
+
+                    {/* 🖼️ 4:3 Leaderboard Rank Card Preview & Save Modal */}
+                    <Modal
+                        isOpen={rankCardPreview.isOpen}
+                        onClose={() => setRankCardPreview({ isOpen: false, dataUrl: '', fileName: '' })}
+                        title="Rank Photo Card Preview (4:3)"
+                        maxWidth="max-w-2xl"
+                        compact={true}
+                    >
+                        <div className="space-y-4">
+                            <div className="w-full rounded-xl overflow-hidden border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-dark-900 shadow-sm">
+                                {rankCardPreview.dataUrl && (
+                                    <img
+                                        src={rankCardPreview.dataUrl}
+                                        alt="Rank Card Preview"
+                                        className="w-full h-auto block select-none"
+                                    />
+                                )}
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (typeof window.playSound === 'function') window.playSound('click');
+                                        if (navigator.clipboard) navigator.clipboard.writeText('#FaridpurIT #FaridpurITInstitute');
+                                        if (typeof addToast === 'function') addToast('হ্যাশট্যাগ কপি হয়েছে!', 'success');
+                                    }}
+                                    className="px-3.5 py-2 rounded-xl bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-bold flex items-center gap-1.5 win-button"
+                                >
+                                    <Icon name="copy" className="w-3.5 h-3.5" /> Copy Hashtags
+                                </button>
+                                <div className="flex items-center gap-2 ml-auto">
+                                    <button
+                                        type="button"
+                                        onClick={() => setRankCardPreview({ isOpen: false, dataUrl: '', fileName: '' })}
+                                        className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-200 text-xs font-bold win-button"
+                                    >
+                                        Close
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleSaveRankCardFile}
+                                        className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm win-button"
+                                    >
+                                        <Icon name="download" className="w-4 h-4" /> Save PNG
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </Modal>
                 </div>
             );
         };
@@ -22008,6 +22265,20 @@ const ResourcesView = ({ addToast, auth, resources = [], executeAPI, fetchOrders
                                 <Icon name="copy" className="w-3 h-3" /> Tap to Copy
                             </span>
                         </div>
+
+                        {doc.link && (
+                            <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/10">
+                                <a
+                                    href={doc.link}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    onClick={() => { if (typeof window.playSound === 'function') window.playSound('action'); }}
+                                    className="w-full bg-[#005fb8]/10 hover:bg-[#005fb8] text-[#005fb8] hover:text-white dark:text-[#60cdff] dark:hover:text-white py-2 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 win-button"
+                                >
+                                    <Icon name="external-link" className="w-3.5 h-3.5 shrink-0" /> Visit Link
+                                </a>
+                            </div>
+                        )}
                     </div>
                 ))}
             </div>
