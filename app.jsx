@@ -1,4 +1,4 @@
-        window.addEventListener('keydown', function (e) {
+          window.addEventListener('keydown', function (e) {
             if (e.key === 'F12' || 
                (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) ||
                (e.ctrlKey && ['U','S','P'].includes(e.key.toUpperCase()))) { // C and A removed to allow Copy and Select All
@@ -14677,6 +14677,9 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             ) || null, [students, auth]);
 
             const defaultPersonName = myRecord?.name || auth?.name || auth?.username || 'Student Name';
+            const defaultPersonCourse = String(
+                myRecord?.course || auth?.course || (auth?.role && auth?.role !== 'Student' ? auth.role : '')
+            ).trim();
 
             // 🟢 Admin কর্তৃক সেভ করা গ্লোবাল ফটো কার্ড টেমপ্লেট ডাটাবেস থেকে পড়া
             const isPhotoCardRow = (t) =>
@@ -14719,6 +14722,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
             const [cfg, setCfg] = useState(() => ({ ...DEFAULT_CFG, ...(dbTemplate || {}) }));
             const [personName, setPersonName] = useState(defaultPersonName);
+            const [personCourse, setPersonCourse] = useState(defaultPersonCourse);
             const [personPhoto, setPersonPhoto] = useState(null);
             const [aiTopic, setAiTopic] = useState('');
             const [aiGenerating, setAiGenerating] = useState(false);
@@ -14744,8 +14748,11 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             }, [dbTemplateKey, isAdmin]);
 
             useEffect(() => {
-                if (!isAdmin) setPersonName(defaultPersonName);
-            }, [defaultPersonName, isAdmin]);
+                if (!isAdmin) {
+                    setPersonName(defaultPersonName);
+                    setPersonCourse(defaultPersonCourse);
+                }
+            }, [defaultPersonName, defaultPersonCourse, isAdmin]);
 
             // 📱 100% Responsive Auto-Scale for Mobile, Tablet & Desktop
             useEffect(() => {
@@ -15064,9 +15071,15 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         </button>
                                     </div>
 
-                                    <div>
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Person Name</label>
-                                        <input type="text" value={personName} onChange={e => setPersonName(e.target.value)} className="w-full input-style px-3 py-1.5 text-sm font-bold" />
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Person Name</label>
+                                            <input type="text" value={personName} onChange={e => setPersonName(e.target.value)} className="w-full input-style px-3 py-1.5 text-xs font-bold" />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Course / Role</label>
+                                            <input type="text" value={personCourse} onChange={e => setPersonCourse(e.target.value)} placeholder="e.g. Digital Marketing" className="w-full input-style px-3 py-1.5 text-xs font-semibold" />
+                                        </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
                                         <div>
@@ -15113,8 +15126,9 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     </div>
                                 </div>
                             ) : (
-                                <div className="text-xs text-gray-500 dark:text-gray-400">
-                                    Name: <strong className="text-gray-900 dark:text-white">{personName}</strong>
+                                <div className="text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
+                                    <div>Name: <strong className="text-gray-900 dark:text-white">{personName}</strong></div>
+                                    {personCourse && <div>Course: <strong className="text-[#005fb8] dark:text-[#60cdff]">{personCourse}</strong></div>}
                                 </div>
                             )}
                         </div>
@@ -15267,17 +15281,34 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                                         <div
                                             style={{
-                                                marginTop: '14px',
+                                                marginTop: '12px',
                                                 fontSize: '28px',
                                                 fontWeight: 800,
                                                 color: '#0f172a',
                                                 textAlign: 'center',
-                                                lineHeight: 1.2,
+                                                lineHeight: 1.18,
                                                 textShadow: '0 1px 6px rgba(255,255,255,0.9)'
                                             }}
                                         >
                                             {personName}
                                         </div>
+                                        {personCourse && (
+                                            <div
+                                                style={{
+                                                    marginTop: '4px',
+                                                    fontSize: '17px',
+                                                    fontWeight: 700,
+                                                    color: '#005fb8',
+                                                    textAlign: 'center',
+                                                    lineHeight: 1.25,
+                                                    maxWidth: '640px',
+                                                    padding: '0 16px',
+                                                    textShadow: '0 1px 6px rgba(255,255,255,0.95)'
+                                                }}
+                                            >
+                                                {personCourse}
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Bottom Left: Clean Transparent Logo | Bottom Right: Clean Transparent Phone & Location (NO Boxes/Shapes!) */}
@@ -15383,6 +15414,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             });
 
             const [aiWriting, setAiWriting] = useState(false);
+            const [aiCommand, setAiCommand] = useState('');
             const [sigInkColor, setSigInkColor] = useState('#09203f');
             const [showSigDraw, setShowSigDraw] = useState(false);
             const sigCanvasRef = useRef(null);
@@ -15410,24 +15442,46 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 return () => { if (ro) ro.disconnect(); window.removeEventListener('resize', updateScale); };
             }, [activeSize.w]);
 
-            // 🤖 AI Notice Writer & Polisher (Uses Existing Backend Gemini Engine)
-            const handleAIPolishNotice = async () => {
+            // 🤖 ADVANCED AI NOTICE WRITER & REWRITER (Overrides Admin Chat Short-Reply & DB-Action Rules)
+            const handleAIPolishNotice = async (quickDirective = '') => {
                 if (aiWriting) return;
-                const rawInput = `${pad.title}\n${pad.body}`.trim();
-                if (!rawInput || rawInput.length < 4) {
-                    return addToast('আগে টাইটেল বা বডিতে সংক্ষেপে বিষয়টি লিখুন, তারপর AI Write চাপুন।', 'error');
+                const directive = String(quickDirective || aiCommand || '').trim();
+                const currentTitle = String(pad.title || '').trim();
+                const currentBody = String(pad.body || '').trim();
+
+                if (!directive && !currentTitle && !currentBody) {
+                    return addToast('আগে নোটিশের বিষয় বা AI কমান্ড লিখুন।', 'error');
                 }
                 if (typeof executeAPI !== 'function') {
                     return addToast('AI সংযোগ পাওয়া যায়নি।', 'error');
                 }
+
                 setAiWriting(true);
                 playAudio('action');
                 try {
                     const lengthHint = pad.sizeId === '4:3'
-                        ? 'ফেসবুক ৪:৩ নোটিশ পোস্টের জন্য সংক্ষিপ্ত, আকর্ষণীয় ও স্পষ্ট (৪৫০–৬৫০ ক্যারেক্টারের মধ্যে)'
-                        : 'অফিশিয়াল প্যাডের জন্য পরিপূর্ণ, ফরমাল ও মার্জিত (৬৫০–৯৫০ ক্যারেক্টারের মধ্যে)';
+                        ? 'ফেসবুক ৪:৩ নোটিশ পোস্টের জন্য সংক্ষিপ্ত, পাঞ্চি ও সহজে পড়ার উপযোগী (৩৮০–৬০০ ক্যারেক্টার)'
+                        : 'অফিশিয়াল A4 প্যাডের জন্য পরিপূর্ণ, ফরমাল ও মার্জিত (৬৫০–১০০০ ক্যারেক্টার)';
 
-                    const aiPrompt = `তুমি Faridpur IT Institute-এর অফিশিয়াল নোটিশ রাইটার। নিচের রাফ লেখাটি পড়ে ${lengthHint} একটি চমৎকার, ফরমাল ও আকর্ষণীয় বিজ্ঞপ্তি/নোটিশ তৈরি করে দাও। বাংলায় থাকলে বাংলায়, ইংরেজিতে থাকলে ইংরেজিতে লেখো। কোনো মার্কডাউন চিহ্ন (** বা #) বা ইমোজি দেবে না এবং বাড়তি কোনো ভূমিকা বা মন্তব্য লিখবে না। হুবহু এই ২টি লেবেল দিয়ে উত্তর দাও:\nTITLE: <আকর্ষণীয় শিরোনাম>\nBODY:\n<সম্পূর্ণ নোটিশের মূল লেখা>\n\nরাফ লেখা:\nশিরোনাম: ${pad.title}\nবিবরণ: ${pad.body}`;
+                    const aiPrompt = `[SYSTEM OVERRIDE — OFFICE PAD DOCUMENT WRITER MODE]
+IGNORE the "2-3 words short reply" rule for this request.
+STRICT OUTPUT FORMAT: Return ONLY a valid JSON array with ONE "CHAT" object:
+[{"execute": "CHAT", "reply": "TITLE: <Notice Title>\\nBODY:\\n<Complete Ready-to-Publish Notice Body>"}]
+
+ABSOLUTE RULES:
+1. NEVER use ADD_LEAD, ADD_TASK, ADD_EXPENSE, ADD_INCOME, EDIT_RECORD, DELETE_RECORD, or SEND_BULK_EMAIL. Use ONLY "execute": "CHAT".
+2. NEVER talk to the admin (NO "জি বস", "ডান বস", "অবশ্যই", "নিচে দেওয়া হলো" or conversational answers).
+3. Your ONLY job is to WRITE or REWRITE the official notice for Faridpur IT Institute.
+   - If the text or instruction contains a command/request (e.g., "ছুটির নোটিশ লেখো", "বকেয়া ফি নিয়ে লেখো", "এটা আরও ফরমাল করো", "ইংরেজিতে লেখো"), DO NOT answer it conversationally — execute it by drafting the complete final notice document itself.
+   - If the text is a rough draft, polish grammar, structure, and tone while preserving every date, amount, time, phone number, and fact.
+4. Target length & style: ${lengthHint}.
+5. Language: Follow the instruction language (or match the draft language — Bangla for Bangla, English for English).
+6. Plain clean text inside "reply" ONLY: NO markdown (** or #), NO emojis. Use \\n for paragraph breaks.
+7. Start "reply" strictly with "TITLE: " on line 1, then "\\nBODY:\\n" followed by the full notice text.
+
+${directive ? `USER REWRITE / WRITE COMMAND: ${directive}\n` : ''}CURRENT TITLE: ${currentTitle || '(empty)'}
+CURRENT BODY / DRAFT / COMMAND:
+${currentBody || '(empty)'}`;
 
                     const res = await executeAPI({
                         action: 'ai_assistant_chat',
@@ -15439,20 +15493,41 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     });
                     const data = await res.json();
                     if (data && data.success && data.reply) {
-                        const clean = String(data.reply)
+                        let rawReply = String(data.reply || '').trim();
+
+                        // যদি ভেতরে কোনো JSON র‍্যাপ থেকে যায়, তা আনপ্যাক করা
+                        if (rawReply.startsWith('[') || rawReply.startsWith('{')) {
+                            try {
+                                const parsed = JSON.parse(rawReply);
+                                const first = Array.isArray(parsed) ? parsed[0] : parsed;
+                                if (first && first.reply) rawReply = String(first.reply);
+                            } catch (e) {}
+                        }
+
+                        const clean = rawReply
+                            .replace(/\\n/g, '\n')
                             .replace(/<br\s*\/?>/gi, '\n')
                             .replace(/<\/?[^>]+>/g, '')
                             .replace(/\*\*/g, '')
+                            .replace(/^#+\s*/gm, '')
                             .trim();
 
                         const tMatch = clean.match(/TITLE\s*:\s*(.+)/i);
                         const bMatch = clean.match(/BODY\s*:\s*([\s\S]+)/i);
                         const nextTitle = tMatch && tMatch[1] ? tMatch[1].trim() : pad.title;
-                        const nextBody = bMatch && bMatch[1] ? bMatch[1].trim() : clean.replace(/TITLE\s*:\s*.+\n?/i, '').trim();
+                        const nextBody = bMatch && bMatch[1]
+                            ? bMatch[1].trim()
+                            : clean.replace(/TITLE\s*:\s*.+\n?/i, '').trim();
 
-                        setPad(p => ({ ...p, title: nextTitle, body: nextBody }));
-                        playAudio('success');
-                        addToast('AI নোটিশ তৈরি করেছে!', 'success');
+                        // Auto-Guard: চ্যাটবটের ১ লাইনের ছোট উত্তর এলে আগের লেখা মুছবে না
+                        if (!nextBody || nextBody.length < 25 || /^(জি বস|ডান বস|দুঃখিত বস)/i.test(nextBody)) {
+                            addToast('AI সঠিক নোটিশ ফরম্যাট দেয়নি—আবার চেষ্টা করুন।', 'error');
+                        } else {
+                            setPad(p => ({ ...p, title: nextTitle || p.title, body: nextBody }));
+                            if (!quickDirective) setAiCommand('');
+                            playAudio('success');
+                            addToast('AI নোটিশ সুন্দরভাবে লিখে দিয়েছে!', 'success');
+                        }
                     } else {
                         addToast((data && data.message) || 'AI উত্তর দিতে পারেনি।', 'error');
                     }
@@ -15683,26 +15758,56 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 <input type="date" value={pad.date} onChange={e => setPad(p => ({ ...p, date: e.target.value }))} className="w-full input-style px-3 py-1.5 text-xs font-semibold dark:[color-scheme:dark]" />
                             </div>
 
-                            {/* Title + AI Write Button */}
-                            <div className="flex items-center gap-1.5">
-                                <input
-                                    type="text"
-                                    value={pad.title}
-                                    onChange={e => setPad(p => ({ ...p, title: e.target.value }))}
-                                    placeholder="Notice Title"
-                                    className="flex-1 min-w-0 input-style px-3 py-2 text-sm font-bold"
-                                />
-                                <button
-                                    type="button"
-                                    disabled={aiWriting}
-                                    onClick={handleAIPolishNotice}
-                                    className="h-9 px-3 rounded-xl bg-gradient-to-r from-[#005fb8] to-purple-600 hover:opacity-95 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-sm disabled:opacity-50 win-button"
-                                    title="AI দিয়ে ফরমাল ও সুন্দর নোটিশ লিখুন"
-                                >
-                                    <Icon name={aiWriting ? 'loader' : 'sparkles'} className={`w-3.5 h-3.5 ${aiWriting ? 'animate-spin' : ''}`} />
-                                    <span>{aiWriting ? 'Writing...' : 'AI Write'}</span>
-                                </button>
+                            {/* 🤖 Smart AI Rewrite / Command Bar */}
+                            <div className="p-2.5 rounded-xl bg-blue-500/[0.06] dark:bg-blue-500/[0.10] border border-blue-200/70 dark:border-blue-500/25 space-y-2">
+                                <div className="flex items-center gap-1.5">
+                                    <input
+                                        type="text"
+                                        value={aiCommand}
+                                        onChange={e => setAiCommand(e.target.value)}
+                                        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAIPolishNotice(); } }}
+                                        placeholder="AI কমান্ড (যেমন: ছুটির নোটিশ লেখো / আরও ফরমাল করো)..."
+                                        className="flex-1 min-w-0 input-style px-2.5 py-1.5 text-xs font-medium"
+                                    />
+                                    <button
+                                        type="button"
+                                        disabled={aiWriting}
+                                        onClick={() => handleAIPolishNotice()}
+                                        className="h-8 px-3 rounded-xl bg-gradient-to-r from-[#005fb8] to-purple-600 hover:opacity-95 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap shadow-sm disabled:opacity-50 win-button"
+                                    >
+                                        <Icon name={aiWriting ? 'loader' : 'sparkles'} className={`w-3.5 h-3.5 ${aiWriting ? 'animate-spin' : ''}`} />
+                                        <span>{aiWriting ? 'Writing...' : 'AI Write'}</span>
+                                    </button>
+                                </div>
+
+                                <div className="flex items-center gap-1 overflow-x-auto hide-scrollbar flex-nowrap">
+                                    {[
+                                        { label: 'ফরমাল রিরাইট', cmd: 'নিচের লেখাটি আরও শুদ্ধ, ফরমাল ও অফিশিয়াল ভাষায় সুন্দর করে রিরাইট করো।' },
+                                        { label: 'আকর্ষণীয় করো', cmd: 'নিচের নোটিশটি ফেসবুকে মানুষের আগ্রহ ও মেসেজ বাড়ানোর মতো আকর্ষণীয় ও প্রফেশনাল করে রিরাইট করো।' },
+                                        { label: 'সংক্ষিপ্ত করো', cmd: 'নিচের নোটিশটি মূল তথ্য ঠিক রেখে সংক্ষিপ্ত, স্পষ্ট ও পয়েন্ট আকারে সাজিয়ে রিরাইট করো।' },
+                                        { label: 'English', cmd: 'Rewrite this entire notice into polished, formal, professional English.' }
+                                    ].map(preset => (
+                                        <button
+                                            key={preset.label}
+                                            type="button"
+                                            disabled={aiWriting}
+                                            onClick={() => handleAIPolishNotice(preset.cmd)}
+                                            className="px-2 py-1 rounded-lg bg-white dark:bg-dark-800 hover:bg-[#005fb8] hover:text-white text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-white/10 text-[10px] font-bold whitespace-nowrap shrink-0 transition-colors disabled:opacity-50"
+                                        >
+                                            {preset.label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
+
+                            {/* Notice Title */}
+                            <input
+                                type="text"
+                                value={pad.title}
+                                onChange={e => setPad(p => ({ ...p, title: e.target.value }))}
+                                placeholder="Notice Title"
+                                className="w-full input-style px-3 py-2 text-sm font-bold"
+                            />
 
                             <textarea
                                 rows="6"
