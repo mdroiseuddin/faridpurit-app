@@ -15970,6 +15970,13 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
             const [card, setCard] = useState(buildMyDefaultCard);
             const [editTab, setEditTab] = useState('front'); // 'front' | 'back' (Admin only)
+            const [printCfg, setPrintCfg] = useState({
+                sizeKey: '54x90', // '54x90' (Standard Pouch 54×90mm) | '54x86' (CR80 PVC 54×86mm)
+                sets: 1,          // 1 Set (Front+Back) | 2 Sets (4 Cards on 1 A4)
+                cropMarks: true,  // Print-shop vector cut guides
+                foldMode: false   // false = 14mm cut gap | true = 0mm center fold line
+            });
+            const [exportingPdf, setExportingPdf] = useState(false);
 
             // ডেটাবেস লোড হলে নন-অ্যাডমিনের ডিফল্ট তথ্য সিঙ্ক করা
             useEffect(() => {
@@ -16018,97 +16025,223 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 e.target.value = '';
             };
 
-            // 🟢 ULTRA HD (4K/8K Print-Ready — Lossless 700–1,175 DPI) PDF Generation Engine
+           // 🟢 TRUE A4 (210×297mm) EXACT PHYSICAL SIZE (54×90mm / 54×86mm) ULTRA HD PRINT ENGINE
             const handleDownload = async () => {
+                if (exportingPdf) return;
                 if (typeof window.playSound === 'function') window.playSound('action');
-                const element = document.getElementById('idCardContainer');
-                if (!element) return;
 
-                if (!window.jspdf) {
-                    addToast("Loading Ultra HD PDF Engine...", 'info');
-                    await new Promise((resolve) => {
-                        const script = document.createElement('script');
-                        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-                        script.onload = resolve;
-                        document.head.appendChild(script);
-                    });
-                }
+                const frontEl = document.getElementById('idCardFront');
+                const backEl = document.getElementById('idCardBack');
+                if (!frontEl || !backEl) return addToast('ID Card preview not ready.', 'error');
 
+                setExportingPdf(true);
                 try {
-                    addToast("Rendering Ultra HD Print-Ready PDF...", 'info');
+                    if (!window.jspdf) {
+                        addToast('Loading A4 Print PDF Engine...', 'info');
+                        await new Promise((resolve) => {
+                            const script = document.createElement('script');
+                            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+                            script.onload = resolve;
+                            document.head.appendChild(script);
+                        });
+                    }
+
+                    const cardW = 54; // Exact Physical Width (mm)
+                    const cardH = printCfg.sizeKey === '54x86' ? 86 : 90; // Exact Physical Height (mm)
+                    const cssW = 252;
+                    const cssH = printCfg.sizeKey === '54x86' ? 401 : 420;
+
+                    addToast(`Rendering True A4 PDF (${cardW}×${cardH} mm)...`, 'info');
                     if (document.fonts && document.fonts.ready) {
                         await document.fonts.ready;
                     }
-                    const imgs = Array.from(element.querySelectorAll('img'));
-                    await Promise.all(imgs.map(im => {
+
+                    const allImgs = [
+                        ...Array.from(frontEl.querySelectorAll('img')),
+                        ...Array.from(backEl.querySelectorAll('img'))
+                    ];
+                    await Promise.all(allImgs.map(im => {
                         if (im.complete && im.naturalWidth > 0) return Promise.resolve();
                         return new Promise(res => {
                             im.addEventListener('load', res, { once: true });
                             im.addEventListener('error', res, { once: true });
-                            setTimeout(res, 4000);
+                            setTimeout(res, 4500);
                         });
                     }));
 
                     const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
-                    const scaleCandidates = isMobileDevice ? [6, 5, 4] : [10, 8, 6];
+                    const scaleCandidates = isMobileDevice ? [6, 5, 4] : [8, 6, 5];
 
-                    let canvas = null;
-                    let usedScale = scaleCandidates[0];
-
-                    for (const sc of scaleCandidates) {
-                        try {
-                            const attempt = await html2canvas(element, {
-                                scale: sc,
-                                useCORS: true,
-                                allowTaint: false,
-                                backgroundColor: '#ffffff',
-                                logging: false,
-                                imageTimeout: 15000,
-                                scrollX: 0,
-                                scrollY: 0,
-                                windowWidth: document.documentElement.scrollWidth,
-                                windowHeight: document.documentElement.scrollHeight,
-                                onclone: (clonedDoc) => {
-                                    const clonedEl = clonedDoc.getElementById('idCardContainer');
-                                    if (clonedEl) {
-                                        clonedEl.style.boxShadow = 'none';
-                                        clonedEl.style.webkitFontSmoothing = 'antialiased';
+                    const captureCardSide = async (targetEl, targetId) => {
+                        for (const sc of scaleCandidates) {
+                            try {
+                                const c = await html2canvas(targetEl, {
+                                    scale: sc,
+                                    width: cssW,
+                                    height: cssH,
+                                    useCORS: true,
+                                    allowTaint: false,
+                                    backgroundColor: '#ffffff',
+                                    logging: false,
+                                    imageTimeout: 15000,
+                                    scrollX: 0,
+                                    scrollY: 0,
+                                    windowWidth: 1200,
+                                    windowHeight: 1000,
+                                    onclone: (clonedDoc) => {
+                                        const cEl = clonedDoc.getElementById(targetId);
+                                        const cWrap = clonedDoc.getElementById('idCardContainer');
+                                        if (cWrap) {
+                                            cWrap.style.overflow = 'visible';
+                                            cWrap.style.boxShadow = 'none';
+                                        }
+                                        if (cEl) {
+                                            cEl.style.width = `${cssW}px`;
+                                            cEl.style.height = `${cssH}px`;
+                                            cEl.style.borderRadius = '0px';
+                                            cEl.style.border = 'none';
+                                            cEl.style.boxShadow = 'none';
+                                            cEl.style.margin = '0';
+                                            cEl.style.webkitFontSmoothing = 'antialiased';
+                                        }
                                     }
-                                }
-                            });
-                            if (attempt && attempt.width > 0 && attempt.height > 0) {
-                                canvas = attempt;
-                                usedScale = sc;
-                                break;
-                            }
-                        } catch (innerErr) {}
-                    }
+                                });
+                                if (c && c.width > 0 && c.height > 0) return { dataUrl: c.toDataURL('image/png', 1.0), pxW: c.width, pxH: c.height };
+                            } catch (e) {}
+                        }
+                        throw new Error(`Failed to capture ${targetId}`);
+                    };
 
-                    if (!canvas) throw new Error('Ultra HD capture failed');
+                    const frontShot = await captureCardSide(frontEl, 'idCardFront');
+                    const backShot = await captureCardSide(backEl, 'idCardBack');
 
-                    const imgData = canvas.toDataURL('image/png', 1.0);
                     const { jsPDF } = window.jspdf;
-                    const mmPerCssPx = 54 / 250;
-                    const pdfW = Number(((canvas.width / usedScale) * mmPerCssPx).toFixed(2));
-                    const pdfH = Number(((canvas.height / usedScale) * mmPerCssPx).toFixed(2));
-                    const isLandscape = pdfW > pdfH;
-
                     const pdf = new jsPDF({
-                        orientation: isLandscape ? 'landscape' : 'portrait',
+                        orientation: 'portrait',
                         unit: 'mm',
-                        format: [pdfW, pdfH],
+                        format: 'a4', // True A4: 210 × 297 mm
                         compress: false
                     });
 
+                    // ১. A4 প্রিন্ট ইনস্ট্রাকশন হেডার (প্রিন্ট শপের জন্য)
+                    pdf.setFont('helvetica', 'bold');
+                    pdf.setFontSize(8.5);
+                    pdf.setTextColor(15, 23, 42);
+                    pdf.text('FARIDPUR IT INSTITUTE  •  OFFICIAL ID CARD PRINT SHEET (TRUE A4)', 14, 11);
+
+                    pdf.setFont('helvetica', 'normal');
+                    pdf.setFontSize(7.5);
+                    pdf.setTextColor(71, 85, 105);
+                    pdf.text(
+                        `Exact Cut Size: ${cardW} × ${cardH} mm  |  ID: ${String(card.idNo || 'FIT').trim()}  |  Print at 100% Actual Size (Do NOT Fit to Page)`,
+                        14,
+                        15.5
+                    );
+                    pdf.setDrawColor(226, 232, 240);
+                    pdf.setLineWidth(0.25);
+                    pdf.line(14, 18.5, 196, 18.5);
+
+                    // প্রফেশনাল L-আকৃতির ভেক্টর ক্রপ মার্কস হেল্পার
+                    const drawCornerMarks = (x, y, w, h) => {
+                        const off = 2.2;
+                        const len = 4.5;
+                        pdf.setDrawColor(71, 85, 105);
+                        pdf.setLineWidth(0.2);
+                        pdf.setLineDashPattern([], 0);
+                        // Top-Left
+                        pdf.line(x - off - len, y, x - off, y);
+                        pdf.line(x, y - off - len, x, y - off);
+                        // Top-Right
+                        pdf.line(x + w + off, y, x + w + off + len, y);
+                        pdf.line(x + w, y - off - len, x + w, y - off);
+                        // Bottom-Left
+                        pdf.line(x - off - len, y + h, x - off, y + h);
+                        pdf.line(x, y + h + off, x, y + h + off + len);
+                        // Bottom-Right
+                        pdf.line(x + w + off, y + h, x + w + off + len, y + h);
+                        pdf.line(x + w, y + h + off, x + w, y + h + off + len);
+                    };
+
+                    const drawCutBorder = (x, y, w, h) => {
+                        pdf.setDrawColor(203, 213, 225);
+                        pdf.setLineWidth(0.18);
+                        pdf.setLineDashPattern([], 0);
+                        pdf.rect(x, y, w, h);
+                    };
+
+                    // ২. A4 পেজে (210mm চওড়া) Front ও Back হুবহু 54×90mm (বা 54×86mm) বসানো
+                    const gapX = printCfg.foldMode ? 0 : 16;
+                    const pairW = cardW * 2 + gapX;
+                    const startX = (210 - pairW) / 2;
+                    const setsCount = printCfg.sets === 2 ? 2 : 1;
+                    const startYBase = 28;
+                    const rowGapY = 24;
+
+                    for (let r = 0; r < setsCount; r++) {
+                        const y = startYBase + r * (cardH + rowGapY);
+                        const xFront = startX;
+                        const xBack = startX + cardW + gapX;
+
+                        // কার্ডের ওপরে ছোট লেবেল (কাটার দাগের বাইরে)
+                        pdf.setFont('helvetica', 'bold');
+                        pdf.setFontSize(6.5);
+                        pdf.setTextColor(148, 163, 184);
+                        pdf.text(`FRONT (${cardW}×${cardH} mm)`, xFront + cardW / 2, y - 3.2, { align: 'center' });
+                        pdf.text(`BACK (${cardW}×${cardH} mm)`, xBack + cardW / 2, y - 3.2, { align: 'center' });
+
+                        // Ultra HD Front & Back Images
+                        pdf.addImage(frontShot.dataUrl, 'PNG', xFront, y, cardW, cardH, undefined, 'NONE');
+                        pdf.addImage(backShot.dataUrl, 'PNG', xBack, y, cardW, cardH, undefined, 'NONE');
+
+                        // সূক্ষ্ম কাটিং বর্ডার ও ক্রপ মার্কস
+                        if (printCfg.foldMode) {
+                            drawCutBorder(xFront, y, cardW * 2, cardH);
+                            if (printCfg.cropMarks) {
+                                drawCornerMarks(xFront, y, cardW * 2, cardH);
+                                // মাঝখানে ভাঁজ করার ড্যাশ লাইন
+                                pdf.setDrawColor(148, 163, 184);
+                                pdf.setLineWidth(0.22);
+                                pdf.setLineDashPattern([1.6, 1.6], 0);
+                                pdf.line(xBack, y - 5, xBack, y + cardH + 5);
+                                pdf.setLineDashPattern([], 0);
+                            }
+                        } else {
+                            drawCutBorder(xFront, y, cardW, cardH);
+                            drawCutBorder(xBack, y, cardW, cardH);
+                            if (printCfg.cropMarks) {
+                                drawCornerMarks(xFront, y, cardW, cardH);
+                                drawCornerMarks(xBack, y, cardW, cardH);
+                            }
+                        }
+                    }
+
+                    // ৩. নিচের 50mm ফিজিক্যাল স্কেল ক্যালিব্রেশন রুলার (মাপ শতভাগ যাচাইয়ের জন্য)
+                    const rulerX = 14;
+                    const rulerY = 282;
+                    pdf.setDrawColor(100, 116, 139);
+                    pdf.setLineWidth(0.25);
+                    pdf.setLineDashPattern([], 0);
+                    pdf.line(rulerX, rulerY, rulerX + 50, rulerY);
+                    for (let mm = 0; mm <= 50; mm += 10) {
+                        pdf.line(rulerX + mm, rulerY - 2.2, rulerX + mm, rulerY + 0.8);
+                        pdf.setFont('helvetica', 'normal');
+                        pdf.setFontSize(6);
+                        pdf.setTextColor(100, 116, 139);
+                        pdf.text(`${mm}`, rulerX + mm, rulerY + 3.2, { align: 'center' });
+                    }
+                    pdf.setFont('helvetica', 'bold');
+                    pdf.setFontSize(6.5);
+                    pdf.text('50 mm Scale Check (Measure with ruler to confirm 100% print scale)', rulerX + 54, rulerY + 0.5);
+
                     const safeFileId = String(card.idNo || 'Card').replace(/[^a-zA-Z0-9_-]/g, '');
-                    pdf.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH, undefined, 'NONE');
-                    pdf.save(`FaridpurIT_ID_UltraHD_${safeFileId}.pdf`);
+                    pdf.save(`FaridpurIT_ID_A4_${cardW}x${cardH}mm_${safeFileId}.pdf`);
 
                     if (typeof window.playSound === 'function') window.playSound('success');
-                    addToast(`Ultra HD PDF Ready! (${canvas.width}×${canvas.height}px)`, 'success');
+                    addToast(`A4 Print PDF Ready! Exact ${cardW}×${cardH} mm (${frontShot.pxW}×${frontShot.pxH}px)`, 'success');
                 } catch (err) {
-                    addToast("Could not generate Ultra HD PDF.", 'error');
+                    addToast('Could not generate A4 Print PDF.', 'error');
                 }
+                setExportingPdf(false);
             };
 
             const displayName = card.name.trim() || 'Name Here';
@@ -16130,7 +16263,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
                         .premium-id-wrapper * { font-family: 'Poppins', sans-serif !important; box-sizing: border-box; }
 
-                        .classic-id-card { width: 250px; height: 410px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; position: relative; display: flex; flex-direction: column; flex-shrink: 0; }
+                        .classic-id-card { width: 252px; height: 420px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; position: relative; display: flex; flex-direction: column; flex-shrink: 0; }
 
                         .classic-front-header { background: transparent; text-align: center; padding: 20px 14px 6px 14px; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; }
                         .classic-header-logo { width: 182px; max-width: 206px; max-height: 52px; height: auto; object-fit: contain; display: block; pointer-events: none; user-select: none; }
@@ -16202,7 +16335,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             <div id="idCardContainer" className="premium-id-wrapper flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-[28px] bg-white p-5 sm:p-[28px] rounded-[12px] w-max mx-auto shadow-sm">
 
                                 {/* --- FRONT SIDE --- */}
-                                <div className="classic-id-card shadow-md">
+                                <div id="idCardFront" className="classic-id-card shadow-md" style={{ height: printCfg.sizeKey === '54x86' ? '401px' : '420px' }}>
                                     <img
                                         src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
                                         alt=""
@@ -16276,7 +16409,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 </div>
 
                                 {/* --- BACK SIDE --- */}
-                                <div className="classic-id-card shadow-md">
+                                <div id="idCardBack" className="classic-id-card shadow-md" style={{ height: printCfg.sizeKey === '54x86' ? '401px' : '420px' }}>
                                     <div className="classic-back-header">{card.backHeader || 'Terms and Conditions'}</div>
                                     <div className="classic-back-content">
                                         <ul className="classic-terms-list">
@@ -16550,20 +16683,92 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 </div>
                             )}
 
-                            {/* Print-Safe Info Note */}
-                            <div className="p-2.5 rounded-xl bg-amber-500/[0.08] border border-amber-300/50 dark:border-amber-500/25 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed flex items-start gap-2">
-                                <Icon name="info" className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                                <span>উপরে ফিতা/ক্লিপ পাঞ্চ করার জন্য নিরাপদ ফাঁকা জায়গা রাখা হয়েছে যাতে লোগোটি নষ্ট না হয়।</span>
+                            {/* 🖨️ True A4 Physical Print Setup (Exact 54×90mm / 54×86mm) */}
+                            <div className="p-3 rounded-xl bg-blue-500/[0.06] dark:bg-blue-500/[0.10] border border-blue-200/70 dark:border-blue-500/25 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase tracking-wider flex items-center gap-1.5">
+                                        <Icon name="printer" className="w-3.5 h-3.5 shrink-0" /> A4 Print Layout
+                                    </span>
+                                    <span className="text-[10px] font-mono-code font-bold text-gray-500 dark:text-gray-400">
+                                        A4 • {printCfg.sizeKey === '54x86' ? '54×86 mm' : '54×90 mm'}
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-1.5">
+                                    {[
+                                        { id: '54x90', label: '54 × 90 mm (Holder)' },
+                                        { id: '54x86', label: '54 × 86 mm (PVC)' }
+                                    ].map(sz => (
+                                        <button
+                                            key={sz.id}
+                                            type="button"
+                                            onClick={() => setPrintCfg(p => ({ ...p, sizeKey: sz.id }))}
+                                            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition-colors ${
+                                                printCfg.sizeKey === sz.id
+                                                    ? 'bg-[#005fb8] text-white border-[#005fb8]'
+                                                    : 'bg-white dark:bg-dark-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-white/10'
+                                            }`}
+                                        >
+                                            {sz.label}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-1.5">
+                                    {[
+                                        { val: 1, label: '1 Set (2 Cards)' },
+                                        { val: 2, label: '2 Sets (4 Cards)' }
+                                    ].map(st => (
+                                        <button
+                                            key={st.val}
+                                            type="button"
+                                            onClick={() => setPrintCfg(p => ({ ...p, sets: st.val }))}
+                                            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition-colors ${
+                                                printCfg.sets === st.val
+                                                    ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-transparent'
+                                                    : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'
+                                            }`}
+                                        >
+                                            {st.label}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="flex items-center justify-between gap-3 pt-1 text-[11px] font-semibold text-gray-700 dark:text-gray-300">
+                                    <label className="flex items-center gap-1.5 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={printCfg.cropMarks}
+                                            onChange={e => setPrintCfg(p => ({ ...p, cropMarks: e.target.checked }))}
+                                            className="w-3.5 h-3.5 accent-[#005fb8]"
+                                        />
+                                        <span>Crop Marks (কাটার দাগ)</span>
+                                    </label>
+                                    <label className="flex items-center gap-1.5 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={printCfg.foldMode}
+                                            onChange={e => setPrintCfg(p => ({ ...p, foldMode: e.target.checked }))}
+                                            className="w-3.5 h-3.5 accent-[#005fb8]"
+                                        />
+                                        <span>Fold (0mm Gap)</span>
+                                    </label>
+                                </div>
                             </div>
 
-                            {/* Download PDF Button */}
+                            {/* Download True A4 Print-Ready PDF Button */}
                             <button
                                 type="button"
+                                disabled={exportingPdf}
                                 onClick={handleDownload}
-                                className="w-full py-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white font-bold shadow-sm flex items-center justify-center gap-2 transition-colors win-button text-sm"
+                                className="w-full py-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white font-bold shadow-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 win-button text-sm"
                             >
-                                <Icon name="file-text" className="w-4 h-4 shrink-0" />
-                                <span>Download Official Ultra HD PDF</span>
+                                <Icon name={exportingPdf ? 'loader' : 'file-text'} className={`w-4 h-4 shrink-0 ${exportingPdf ? 'animate-spin' : ''}`} />
+                                <span>
+                                    {exportingPdf
+                                        ? 'Generating True A4 PDF...'
+                                        : `Download A4 PDF (${printCfg.sizeKey === '54x86' ? '54×86mm' : '54×90mm'})`}
+                                </span>
                             </button>
                         </div>
 
