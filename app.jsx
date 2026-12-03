@@ -360,6 +360,46 @@
             };
         }
 
+        // ⚡ Reusable Inline Value Skeleton (লেআউট ক্লিয়ার রেখে শুধু সংখ্যার/ভ্যালুর জায়গায় শিমার)
+        const ValSkel = ({ w = 'w-14', h = 'h-6', className = '' }) => (
+            <span className={`fit-skel inline-block ${w} ${h} align-middle ${className}`} />
+        );
+
+        // ⚡ Scroll-Triggered Viewport Section (নিচের সেকশনগুলো স্ক্রলে এলেই রেন্ডার হবে)
+        const ScrollSection = ({ children, minHeight = 180, className = '' }) => {
+            const [revealed, setRevealed] = useState(false);
+            const boxRef = useRef(null);
+
+            useEffect(() => {
+                if (revealed || typeof IntersectionObserver === 'undefined') {
+                    setRevealed(true);
+                    return;
+                }
+                const el = boxRef.current;
+                if (!el) return;
+                const obs = new IntersectionObserver((entries) => {
+                    if (entries[0] && entries[0].isIntersecting) {
+                        setRevealed(true);
+                        obs.disconnect();
+                    }
+                }, { rootMargin: '140px 0px' });
+                obs.observe(el);
+                return () => obs.disconnect();
+            }, [revealed]);
+
+            return (
+                <div ref={boxRef} className={`fit-cv-auto ${className}`} style={!revealed ? { minHeight } : undefined}>
+                    {revealed ? children : (
+                        <div className="glass-panel p-4 rounded-2xl border border-gray-200/60 dark:border-white/10 space-y-2.5">
+                            <div className="fit-skel h-3.5 w-36" />
+                            <div className="fit-skel h-10 w-full" />
+                            <div className="fit-skel h-10 w-11/12" />
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
         const ToastContainer = ({ toasts, removeToast }) => (
             <div className="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 w-full max-w-[90%] md:max-w-sm">
                 {toasts.map(t => (
@@ -3075,8 +3115,9 @@
                         </div>
                     </div>
 
-                    {/* ৪. আজকের ক্লাস শিডিউল + স্টাফ ও ম্যানেজার অ্যাক্টিভিটি (Viewport-First) */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 fit-cv-auto">
+                   {/* ৪. আজকের ক্লাস শিডিউল + স্টাফ ও ম্যানেজার অ্যাক্টিভিটি (Scroll-to-Load) */}
+                    <ScrollSection minHeight={220}>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         {/* Today's Classes */}
                         <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden">
                             <div className="px-4 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-gray-50/70 dark:bg-white/[0.02]">
@@ -3137,6 +3178,7 @@
                             </div>
                         </div>
                     </div>
+                    </ScrollSection>
                 </div>
             );
         };
@@ -14001,18 +14043,37 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 setIsProcessing(false);
             };
 
-            // ⭐ Smart Recommended Assignments Helpers
+           // ⭐ Smart Recommended Assignments Helpers (Strict Course + Title Isolation — Zero Cross-Course Leak)
+            const normAsnTxt = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+            const getAsnKey = (ca) => {
+                if (!ca) return '';
+                return `${String(ca.rowIndex || '')}|${String(ca.id || '').trim()}|${normAsnTxt(ca.course)}|${String(ca.serial || '').trim()}|${normAsnTxt(ca.title)}`;
+            };
+
             const getRecommendedForAsn = (courseAsn) => {
                 if (!courseAsn) return [];
-                if (localRecOverrides[courseAsn.id] !== undefined) return localRecOverrides[courseAsn.id];
+                const key = getAsnKey(courseAsn);
+                if (localRecOverrides[key] !== undefined) return localRecOverrides[key];
                 return Array.isArray(courseAsn.recommended) ? courseAsn.recommended : [];
             };
 
             const getSubmissionsForAsn = (courseAsn) => {
                 if (!courseAsn) return [];
-                const targetTitle = String(courseAsn.title || '').trim().toLowerCase();
-                return myAssignments
-                    .filter(a => String(a.taskTitle || '').trim().toLowerCase() === targetTitle && a.link)
+                const targetTitle = normAsnTxt(courseAsn.title);
+                const targetCourse = normAsnTxt(courseAsn.course);
+
+                const matched = myAssignments
+                    .filter(a => {
+                        if (!a.link) return false;
+                        // ১. হুবহু এই অ্যাসাইনমেন্টের টাইটেল মিলতে হবে
+                        if (normAsnTxt(a.taskTitle) !== targetTitle) return false;
+                        // ২. স্টুডেন্টের কোর্স ডেটা থাকলে অবশ্যই এই নির্দিষ্ট কোর্সের স্টুডেন্ট হতে হবে
+                        if (targetCourse && a.studentCourse) {
+                            const stCourses = parseCourseList(a.studentCourse).map(normAsnTxt);
+                            if (stCourses.length > 0 && !stCourses.includes(targetCourse)) return false;
+                        }
+                        return true;
+                    })
                     .sort((a, b) => {
                         const rankA = a.status === 'Graded' ? 2 : (a.status === 'Pending' ? 1 : 0);
                         const rankB = b.status === 'Graded' ? 2 : (b.status === 'Pending' ? 1 : 0);
@@ -14021,6 +14082,15 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                         if (markDiff !== 0) return markDiff;
                         return new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime();
                     });
+
+                // ৩. একই স্টুডেন্ট একাধিকবার সাবমিট করলে শুধু তার সেরা/সর্বশেষ এন্ট্রিটি দেখাবে
+                const seenStudents = new Set();
+                return matched.filter(sub => {
+                    const stKey = String(sub.studentId || sub.studentName || sub.id).trim().toLowerCase();
+                    if (seenStudents.has(stKey)) return false;
+                    seenStudents.add(stKey);
+                    return true;
+                });
             };
 
             const openRecPicker = (courseAsn) => {
@@ -14091,15 +14161,20 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 if (!recPickerModal.asn || recPickerModal.saving) return;
                 playSound('action');
                 const targetAsn = recPickerModal.asn;
+                const targetKey = getAsnKey(targetAsn);
                 const nextList = recPickerModal.selected;
                 setRecPickerModal(prev => ({ ...prev, saving: true }));
-                setLocalRecOverrides(prev => ({ ...prev, [targetAsn.id]: nextList }));
+                setLocalRecOverrides(prev => ({ ...prev, [targetKey]: nextList }));
 
                 try {
                     const res = await executeAPI({
                         action: 'save_course_assignment',
                         assignment: {
                             id: targetAsn.id,
+                            rowIndex: targetAsn.rowIndex || 0,
+                            course: targetAsn.course,
+                            title: targetAsn.title,
+                            serial: targetAsn.serial,
                             recommendedOnly: true,
                             recommended: nextList
                         }
