@@ -13810,6 +13810,16 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             const [asnSectionTab, setAsnSectionTab] = useState('fixed'); // 'fixed' | 'submissions' | 'custom'
             const [asnSearch, setAsnSearch] = useState('');
             const [visibleFixedCount, setVisibleFixedCount] = useState(6);
+            const [localRecOverrides, setLocalRecOverrides] = useState({});
+            const [recPickerModal, setRecPickerModal] = useState({
+                isOpen: false,
+                asn: null,
+                selected: [],
+                search: '',
+                customName: '',
+                customLink: '',
+                saving: false
+            });
 
             const isAdmin = ['Admin', 'Manager', 'Trainer'].includes(auth?.role);
             const normC = (c) => String(c || '').trim().toLowerCase();
@@ -13989,6 +13999,125 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     } else addToast(data.message, 'error');
                 } catch(err) { addToast('Failed to submit assignment', 'error'); }
                 setIsProcessing(false);
+            };
+
+            // ⭐ Smart Recommended Assignments Helpers
+            const getRecommendedForAsn = (courseAsn) => {
+                if (!courseAsn) return [];
+                if (localRecOverrides[courseAsn.id] !== undefined) return localRecOverrides[courseAsn.id];
+                return Array.isArray(courseAsn.recommended) ? courseAsn.recommended : [];
+            };
+
+            const getSubmissionsForAsn = (courseAsn) => {
+                if (!courseAsn) return [];
+                const targetTitle = String(courseAsn.title || '').trim().toLowerCase();
+                return myAssignments
+                    .filter(a => String(a.taskTitle || '').trim().toLowerCase() === targetTitle && a.link)
+                    .sort((a, b) => {
+                        const rankA = a.status === 'Graded' ? 2 : (a.status === 'Pending' ? 1 : 0);
+                        const rankB = b.status === 'Graded' ? 2 : (b.status === 'Pending' ? 1 : 0);
+                        if (rankB !== rankA) return rankB - rankA;
+                        const markDiff = (Number(b.mark) || 0) - (Number(a.mark) || 0);
+                        if (markDiff !== 0) return markDiff;
+                        return new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime();
+                    });
+            };
+
+            const openRecPicker = (courseAsn) => {
+                if (!isAdmin || !courseAsn) return;
+                playSound('click');
+                setRecPickerModal({
+                    isOpen: true,
+                    asn: courseAsn,
+                    selected: [...getRecommendedForAsn(courseAsn)],
+                    search: '',
+                    customName: '',
+                    customLink: '',
+                    saving: false
+                });
+            };
+
+            const toggleRecStudent = (sub) => {
+                playSound('click');
+                setRecPickerModal(prev => {
+                    const exists = prev.selected.some(item =>
+                        (sub.id && item.id === sub.id) ||
+                        (sub.link && String(item.link).trim() === String(sub.link).trim())
+                    );
+                    if (exists) {
+                        return {
+                            ...prev,
+                            selected: prev.selected.filter(item =>
+                                !(sub.id && item.id === sub.id) &&
+                                !(sub.link && String(item.link).trim() === String(sub.link).trim())
+                            )
+                        };
+                    }
+                    return {
+                        ...prev,
+                        selected: [
+                            ...prev.selected,
+                            {
+                                id: sub.id || `REC-${Date.now()}`,
+                                studentName: sub.studentName || 'Student',
+                                link: sub.link,
+                                mark: sub.mark !== undefined && sub.mark !== null ? String(sub.mark) : '',
+                                note: ''
+                            }
+                        ]
+                    };
+                });
+            };
+
+            const addCustomRecLink = () => {
+                const link = String(recPickerModal.customLink || '').trim();
+                const name = String(recPickerModal.customName || 'Mentor Sample').trim();
+                if (!link.startsWith('http')) {
+                    return addToast('সঠিক লিংক (http/https) দিন।', 'error');
+                }
+                playSound('action');
+                setRecPickerModal(prev => {
+                    if (prev.selected.some(it => String(it.link).trim() === link)) return prev;
+                    return {
+                        ...prev,
+                        selected: [...prev.selected, { id: `CUS-${Date.now()}`, studentName: name, link, mark: 'Sample', note: '' }],
+                        customName: '',
+                        customLink: ''
+                    };
+                });
+            };
+
+            const saveRecommendedSamples = async () => {
+                if (!recPickerModal.asn || recPickerModal.saving) return;
+                playSound('action');
+                const targetAsn = recPickerModal.asn;
+                const nextList = recPickerModal.selected;
+                setRecPickerModal(prev => ({ ...prev, saving: true }));
+                setLocalRecOverrides(prev => ({ ...prev, [targetAsn.id]: nextList }));
+
+                try {
+                    const res = await executeAPI({
+                        action: 'save_course_assignment',
+                        assignment: {
+                            id: targetAsn.id,
+                            recommendedOnly: true,
+                            recommended: nextList
+                        }
+                    });
+                    const data = await res.json();
+                    if (data && data.success) {
+                        playSound('success');
+                        addToast(`সফলভাবে ${nextList.length}টি Recommended নমুনা সেভ হয়েছে!`, 'success');
+                        setRecPickerModal({ isOpen: false, asn: null, selected: [], search: '', customName: '', customLink: '', saving: false });
+                        fetchOrders(true);
+                    } else {
+                        addToast((data && data.message) || 'Save failed.', 'error');
+                        setRecPickerModal(prev => ({ ...prev, saving: false }));
+                    }
+                } catch (err) {
+                    addToast('Network error while saving recommended list.', 'error');
+                    setRecPickerModal(prev => ({ ...prev, saving: false }));
+                }
             };
 
             // Admin: Save Fixed Course Assignment
@@ -14197,16 +14326,31 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             ) : displayedFixedAssignments.map((asn, i) => {
                                 // Check if logged-in user (Student or Admin) already submitted this assignment
                                 const userSubmission = assignments.find(a => a.taskTitle === asn.title && String(a.studentId) === String(auth?.userId));
-                                
+                                const recList = getRecommendedForAsn(asn);
+                                const submittedCount = isAdmin ? getSubmissionsForAsn(asn).length : 0;
+
                                 return (
                                     <div key={i} className="glass-panel p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-white/5 flex flex-col group relative overflow-hidden transition-all hover:border-[#005fb8]/50">
-                                        <div className="flex justify-between items-start mb-3">
-                                            <div className="flex items-center gap-2">
-                                                <span className="bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 px-2 py-0.5 rounded text-[10px] font-bold tracking-widest uppercase">Task {asn.serial}</span>
+                                        <div className="flex justify-between items-start gap-2 mb-3">
+                                            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                                                <span className="bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 px-2 py-0.5 rounded text-[10px] font-bold tracking-widest uppercase shrink-0">Task {asn.serial}</span>
                                                 {activeCourseFilter === 'All' && <span className="text-[9px] text-gray-500 font-bold uppercase truncate">{asn.course}</span>}
                                             </div>
                                             {isAdmin && (
-                                                <div className="flex items-center gap-1 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openRecPicker(asn)}
+                                                        title={`Select Recommended Samples (${submittedCount} submitted)`}
+                                                        className={`px-2 py-1 rounded text-[10px] font-bold flex items-center gap-1 transition-colors ${
+                                                            recList.length > 0
+                                                                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-500/30'
+                                                                : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:bg-amber-500/15 hover:text-amber-700'
+                                                        }`}
+                                                    >
+                                                        <Icon className="w-3 h-3 shrink-0" name="star" />
+                                                        <span className="font-numbers">{recList.length > 0 ? recList.length : 'Rec'}</span>
+                                                    </button>
                                                     <button onClick={() => { setFixedAsnForm({id: asn.id, title: asn.title, description: asn.description, course: asn.course, serial: asn.serial, totalMarks: asn.totalMarks || 100}); setShowAddCourseAsn(true); }} className="p-1.5 bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 rounded hover:bg-blue-100"><Icon className="w-3.5 h-3.5" name="edit-2"/></button>
                                                     <button onClick={() => handleDeleteFixedAsn(asn.id)} className="p-1.5 bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 rounded hover:bg-red-100"><Icon className="w-3.5 h-3.5" name="trash-2"/></button>
                                                 </div>
@@ -14214,6 +14358,44 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         </div>
                                         <h4 className="font-bold text-base text-gray-900 dark:text-white leading-snug mb-1.5 line-clamp-2">{asn.title}</h4>
                                         <p className="text-xs text-gray-500 dark:text-gray-400 flex-1 mb-3 leading-relaxed line-clamp-2">{asn.description}</p>
+
+                                        {/* ⭐ Recommended Sample Preview Strip */}
+                                        {recList.length > 0 && (
+                                            <div className="mb-3 p-2 rounded-xl bg-amber-500/[0.07] dark:bg-amber-500/[0.11] border border-amber-200/70 dark:border-amber-500/25 space-y-1.5">
+                                                <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                                                    <span className="flex items-center gap-1">
+                                                        <Icon name="star" className="w-3 h-3 shrink-0" />
+                                                        Recommended Samples ({recList.length})
+                                                    </span>
+                                                </div>
+                                                <div className="flex flex-wrap gap-1">
+                                                    {recList.slice(0, 3).map((rec, rIdx) => (
+                                                        <a
+                                                            key={rec.id || rIdx}
+                                                            href={rec.link}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            onClick={() => playSound('click')}
+                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-dark-800 border border-amber-200/80 dark:border-amber-500/30 text-[10px] font-bold text-gray-800 dark:text-gray-200 hover:border-[#005fb8] hover:text-[#005fb8] transition-colors max-w-full"
+                                                            title={`View ${rec.studentName}'s recommended work`}
+                                                        >
+                                                            <Icon name="external-link" className="w-2.5 h-2.5 text-[#005fb8] shrink-0" />
+                                                            <span className="truncate max-w-[100px]">{rec.studentName}</span>
+                                                            {rec.mark && <span className="text-[9px] font-numbers text-emerald-600 dark:text-emerald-400">({rec.mark})</span>}
+                                                        </a>
+                                                    ))}
+                                                    {recList.length > 3 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => { playSound('click'); setActiveAsnDetail(asn); }}
+                                                            className="px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 hover:underline"
+                                                        >
+                                                            +{recList.length - 3} more
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
                                         
                                         <div className="mt-auto border-t border-gray-100 dark:border-white/5 pt-3 flex items-center justify-between">
                                             <div className="flex items-center gap-2">
@@ -14731,6 +14913,71 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         </div>
                                     </div>
 
+                                    {/* ⭐ Recommended Reference Samples (অন্য স্টুডেন্টদের শেখার জন্য সেরা নমুনা) */}
+                                    {(() => {
+                                        const detailRecs = getRecommendedForAsn(activeAsnDetail);
+                                        if (detailRecs.length === 0 && !isAdmin) return null;
+                                        return (
+                                            <div className="rounded-2xl bg-amber-500/[0.07] dark:bg-amber-500/[0.10] border border-amber-300/60 dark:border-amber-500/25 overflow-hidden">
+                                                <div className="px-3.5 py-2 border-b border-amber-200/70 dark:border-amber-500/20 flex items-center justify-between gap-2 bg-amber-500/[0.06]">
+                                                    <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                                                        <Icon name="award" className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                                                        Recommended Examples ({detailRecs.length})
+                                                    </span>
+                                                    {isAdmin && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openRecPicker(activeAsnDetail)}
+                                                            className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold flex items-center gap-1 whitespace-nowrap win-button"
+                                                        >
+                                                            <Icon name="star" className="w-3 h-3" /> Select from Submissions
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <div className="p-3 space-y-2">
+                                                    {detailRecs.length === 0 ? (
+                                                        <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
+                                                            এখনও কোনো নমুনা নির্বাচন করা হয়নি—উপরের বাটনে ক্লিক করে জমা দেওয়া স্টুডেন্টদের সেরা কাজ সিলেক্ট করুন।
+                                                        </p>
+                                                    ) : (
+                                                        <>
+                                                            <p className="text-[11px] text-gray-600 dark:text-gray-300">
+                                                                কাজটি কীভাবে সুন্দরভাবে করতে হবে তা বুঝতে নিচের নির্বাচিত সেরা নমুনাগুলো দেখে নিতে পারো:
+                                                            </p>
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                                {detailRecs.map((rec, idx) => (
+                                                                    <a
+                                                                        key={rec.id || idx}
+                                                                        href={rec.link}
+                                                                        target="_blank"
+                                                                        rel="noreferrer"
+                                                                        onClick={() => playSound('click')}
+                                                                        className="p-2.5 rounded-xl bg-white dark:bg-dark-800 border border-amber-200/80 dark:border-white/10 hover:border-[#005fb8] flex items-center justify-between gap-2 transition-colors group/rec"
+                                                                    >
+                                                                        <div className="flex items-center gap-2 min-w-0">
+                                                                            <UserAvatar name={rec.studentName} size="xs" />
+                                                                            <div className="min-w-0">
+                                                                                <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{rec.studentName}</p>
+                                                                                {rec.mark && (
+                                                                                    <span className="text-[10px] font-numbers font-bold text-emerald-600 dark:text-emerald-400">
+                                                                                        {isNaN(Number(rec.mark)) ? rec.mark : `Score: ${rec.mark}/${maxMarks}`}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                        <span className="px-2 py-1 rounded-lg bg-blue-500/10 group-hover/rec:bg-[#005fb8] text-[#005fb8] group-hover/rec:text-white text-[10px] font-bold flex items-center gap-1 shrink-0 whitespace-nowrap transition-colors">
+                                                                            <Icon name="external-link" className="w-3 h-3" /> View
+                                                                        </span>
+                                                                    </a>
+                                                                ))}
+                                                            </div>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
+
                                     {/* 3 Simple Visual Steps in Bangla */}
                                     <div className="grid grid-cols-3 gap-2 text-center">
                                         <div className="p-2 rounded-xl bg-gray-50 dark:bg-dark-800 border border-gray-200/60 dark:border-white/10">
@@ -14773,6 +15020,202 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         <p className="text-[10px] text-gray-400">
                                             টিপস: Google Drive লিংক হলে Share সেটিংস অবশ্যই <strong>Anyone with the link</strong> করে দিন।
                                         </p>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+                    </Modal>
+
+                    {/* ⭐ ADMIN SMART RECOMMENDED PICKER MODAL (Select Best Student Submissions) */}
+                    <Modal
+                        isOpen={recPickerModal.isOpen}
+                        onClose={() => setRecPickerModal(prev => ({ ...prev, isOpen: false }))}
+                        title="Select Recommended Assignments"
+                        maxWidth="max-w-2xl"
+                        compact={true}
+                    >
+                        {recPickerModal.asn && (() => {
+                            const allSubs = getSubmissionsForAsn(recPickerModal.asn);
+                            const q = String(recPickerModal.search || '').trim().toLowerCase();
+                            const visibleSubList = allSubs.filter(s =>
+                                !q ||
+                                String(s.studentName || '').toLowerCase().includes(q) ||
+                                String(s.studentId || '').toLowerCase().includes(q)
+                            );
+                            const isSubPicked = (sub) => recPickerModal.selected.some(item =>
+                                (sub.id && item.id === sub.id) ||
+                                (sub.link && String(item.link).trim() === String(sub.link).trim())
+                            );
+
+                            return (
+                                <div className="space-y-3.5">
+                                    {/* Top Assignment Info */}
+                                    <div className="p-3 rounded-xl bg-amber-500/[0.08] border border-amber-300/60 dark:border-amber-500/25 flex items-center justify-between gap-2 flex-wrap">
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                                                Task #{recPickerModal.asn.serial} • {recPickerModal.asn.course}
+                                            </p>
+                                            <h4 className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                                                {recPickerModal.asn.title}
+                                            </h4>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            <span className="px-2 py-1 rounded-lg bg-white dark:bg-dark-800 border border-gray-200 dark:border-white/10 text-[11px] font-numbers font-bold text-gray-700 dark:text-gray-200">
+                                                Submitted: {allSubs.length}
+                                            </span>
+                                            <span className="px-2 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-numbers font-bold">
+                                                Selected: {recPickerModal.selected.length}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Search Submitted Students */}
+                                    <div className="flex items-center bg-gray-50 dark:bg-dark-800 px-3 py-2 rounded-xl border border-gray-200/80 dark:border-white/10">
+                                        <Icon name="search" className="w-4 h-4 text-gray-400 mr-2 shrink-0" />
+                                        <input
+                                            type="text"
+                                            value={recPickerModal.search}
+                                            onChange={e => setRecPickerModal(prev => ({ ...prev, search: e.target.value }))}
+                                            placeholder="জমা দেওয়া স্টুডেন্টের নাম বা আইডি দিয়ে খুঁজুন..."
+                                            className="bg-transparent border-none outline-none w-full text-xs font-semibold text-gray-800 dark:text-white"
+                                        />
+                                    </div>
+
+                                    {/* Smart List of Students Who Submitted This Assignment */}
+                                    <div className="max-h-[42vh] overflow-y-auto space-y-2 pr-0.5">
+                                        {visibleSubList.length === 0 ? (
+                                            <div className="py-8 text-center rounded-xl border border-dashed border-gray-300 dark:border-white/10 text-xs text-gray-500">
+                                                {allSubs.length === 0
+                                                    ? 'এই অ্যাসাইনমেন্টে এখনও কোনো স্টুডেন্ট কাজ জমা দেয়নি। নিচ থেকে চাইলে নিজের ডেমো লিংক যুক্ত করতে পারবেন।'
+                                                    : 'সার্চের সাথে মিলে এমন কোনো স্টুডেন্ট পাওয়া যায়নি।'}
+                                            </div>
+                                        ) : visibleSubList.map(sub => {
+                                            const picked = isSubPicked(sub);
+                                            return (
+                                                <div
+                                                    key={sub.id}
+                                                    onClick={() => toggleRecStudent(sub)}
+                                                    className={`p-2.5 sm:p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-2.5 ${
+                                                        picked
+                                                            ? 'bg-amber-500/[0.10] border-amber-400 dark:border-amber-500/60 shadow-sm'
+                                                            : 'bg-white dark:bg-dark-800/70 border-gray-200/80 dark:border-white/10 hover:border-[#005fb8]'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={picked}
+                                                            onChange={() => {}}
+                                                            className="w-4 h-4 accent-amber-600 shrink-0 cursor-pointer"
+                                                        />
+                                                        <UserAvatar name={sub.studentName} size="sm" />
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                                <span className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate">
+                                                                    {sub.studentName}
+                                                                </span>
+                                                                <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                                                                    sub.status === 'Graded'
+                                                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                                                        : sub.status === 'Resubmit'
+                                                                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                                                                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                                }`}>
+                                                                    {sub.status}
+                                                                </span>
+                                                                {sub.mark !== '' && sub.mark !== null && sub.mark !== undefined && (
+                                                                    <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-numbers font-bold">
+                                                                        {sub.mark}/100
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <p className="text-[10px] text-gray-500 dark:text-gray-400 font-numbers truncate mt-0.5">
+                                                                {sub.timestamp ? moment(sub.timestamp).format('DD MMM YYYY') : ''} • {sub.link}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <a
+                                                        href={sub.link}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        onClick={e => { e.stopPropagation(); playSound('click'); }}
+                                                        className="px-2.5 py-1.5 rounded-lg bg-blue-500/10 hover:bg-[#005fb8] text-[#005fb8] hover:text-white text-[11px] font-bold flex items-center gap-1 shrink-0 whitespace-nowrap transition-colors"
+                                                    >
+                                                        <Icon name="external-link" className="w-3 h-3" /> Check
+                                                    </a>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Optional: Add Custom / Mentor Sample Link */}
+                                    <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-dark-900/50 border border-gray-200/70 dark:border-white/10 space-y-2">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                                            অথবা আলাদা নমুনা লিংক যোগ করুন (Optional)
+                                        </p>
+                                        <div className="flex flex-col sm:flex-row gap-1.5">
+                                            <input
+                                                type="text"
+                                                value={recPickerModal.customName}
+                                                onChange={e => setRecPickerModal(prev => ({ ...prev, customName: e.target.value }))}
+                                                placeholder="নাম/লেবেল (যেমন: Mentor Demo)"
+                                                className="sm:w-44 input-style px-2.5 py-1.5 text-xs"
+                                            />
+                                            <input
+                                                type="url"
+                                                value={recPickerModal.customLink}
+                                                onChange={e => setRecPickerModal(prev => ({ ...prev, customLink: e.target.value }))}
+                                                placeholder="https://..."
+                                                className="flex-1 input-style px-2.5 py-1.5 text-xs font-mono-code"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={addCustomRecLink}
+                                                className="px-3 py-1.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold whitespace-nowrap win-button"
+                                            >
+                                                + Add
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Selected Summary Chips */}
+                                    {recPickerModal.selected.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5 pt-1">
+                                            {recPickerModal.selected.map((it, idx) => (
+                                                <span key={it.id || idx} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 text-amber-900 dark:text-amber-200 text-[11px] font-bold border border-amber-300/60 dark:border-amber-500/30">
+                                                    <Icon name="star" className="w-3 h-3 text-amber-600" />
+                                                    <span>{it.studentName}</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setRecPickerModal(prev => ({ ...prev, selected: prev.selected.filter((_, i) => i !== idx) }))}
+                                                        className="ml-0.5 text-rose-500 hover:text-rose-700"
+                                                    >
+                                                        <Icon name="x" className="w-3 h-3" />
+                                                    </button>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {/* Footer Action Buttons */}
+                                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-200/70 dark:border-white/10">
+                                        <button
+                                            type="button"
+                                            onClick={() => setRecPickerModal(prev => ({ ...prev, isOpen: false }))}
+                                            className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-200 text-xs font-bold win-button"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={recPickerModal.saving}
+                                            onClick={saveRecommendedSamples}
+                                            className="px-5 py-2 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50 win-button"
+                                        >
+                                            <Icon name={recPickerModal.saving ? 'loader' : 'save'} className={`w-3.5 h-3.5 ${recPickerModal.saving ? 'animate-spin' : ''}`} />
+                                            <span>{recPickerModal.saving ? 'Saving...' : `Save Recommended (${recPickerModal.selected.length})`}</span>
+                                        </button>
                                     </div>
                                 </div>
                             );
