@@ -3129,7 +3129,14 @@
                                 </button>
                             </div>
                             <div className="divide-y divide-gray-100 dark:divide-white/5">
-                                {todayBatches.length === 0 ? (
+                                {valLoading ? (
+                                    [1, 2, 3].map(n => (
+                                        <div key={n} className="p-3.5 flex items-center justify-between gap-2">
+                                            <div className="space-y-1.5 flex-1"><div className="fit-skel h-3.5 w-36" /><div className="fit-skel h-2.5 w-20" /></div>
+                                            <div className="fit-skel h-6 w-24" />
+                                        </div>
+                                    ))
+                                ) : todayBatches.length === 0 ? (
                                     <p className="py-8 text-center text-xs text-gray-400">আজ কোনো ক্লাস শিডিউল নেই।</p>
                                 ) : todayBatches.map(b => {
                                     const cnt = bookings.filter(bk => bk.batchId === b.id).length;
@@ -3161,7 +3168,14 @@
                                 )}
                             </div>
                             <div className="divide-y divide-gray-100 dark:divide-white/5 max-h-[260px] overflow-y-auto hide-scrollbar">
-                                {(!activityLogs || activityLogs.length === 0) ? (
+                                {valLoading ? (
+                                    [1, 2, 3].map(n => (
+                                        <div key={n} className="p-3 flex items-center justify-between gap-2">
+                                            <div className="space-y-1.5 flex-1"><div className="fit-skel h-3 w-32" /><div className="fit-skel h-2.5 w-48" /></div>
+                                            <div className="fit-skel h-3 w-12" />
+                                        </div>
+                                    ))
+                                ) : (!activityLogs || activityLogs.length === 0) ? (
                                     <p className="py-8 text-center text-xs text-gray-400">No recent team activity.</p>
                                 ) : activityLogs.slice(0, 6).map((log, i) => (
                                     <div key={i} className="p-3 flex items-start justify-between gap-2 text-xs">
