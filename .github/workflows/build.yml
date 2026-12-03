@@ -1,0 +1,28 @@
+name: Auto Build app.min.js
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'app.jsx'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Compile JSX to minified JS
+        run: npx --yes esbuild app.jsx --loader:.jsx=jsx --jsx=transform --minify --outfile=app.min.js
+      - name: Commit app.min.js
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add app.min.js
+          git diff --cached --quiet || git commit -m "Auto-build app.min.js"
+          git push
