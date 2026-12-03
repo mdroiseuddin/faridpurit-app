@@ -2791,6 +2791,10 @@
                 .filter(b => (b.days || []).includes(todayDayShort) && bookings.some(bk => bk.batchId === b.id))
                 .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')));
 
+            // ৩ সেকেন্ড পর শিট ডাটা না এলে লেআউট ক্লিয়ার থাকবে, শুধু ভ্যালুর জায়গায় স্কেলেটন দেখাবে
+            const valLoading = Boolean(window.__FIT_SYNCING) && studentsPanel.length === 0 && projects.length === 0 && studentLeads.length === 0 && clientLeads.length === 0;
+            const ValSkel = ({ w = 'w-14', h = 'h-7' }) => <span className={`fit-skel inline-block ${w} ${h} align-middle`} />;
+
             return (
                 <div className="space-y-5 pb-10">
                     {/* ১. ক্লিন টপ বার + কুইক শর্টকাট */}
@@ -2822,54 +2826,72 @@
                         </div>
                     </div>
 
-                    {/* ২. ৪টি মূল অপারেশনাল কার্ড (সম্পূর্ণ প্রাইভেসি-সেফ — কোনো টাকা দেখাবে না) */}
+                    {/* ২. ৪টি মূল অপারেশনাল কার্ড (লেআউট ক্লিয়ার — লোডিং অবস্থায় শুধু সংখ্যার জায়গায় স্কেলেটন) */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         <div onClick={() => goTo('students')} className="glass-panel p-4 rounded-2xl border border-blue-200/60 dark:border-blue-500/20 bg-blue-500/[0.05] dark:bg-blue-500/[0.09] cursor-pointer hover:border-[#005fb8] transition-all">
                             <div className="flex items-center justify-between gap-1 mb-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#005fb8] dark:text-[#60cdff]">Active Students</span>
-                                <span className={`text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded ${admDiff >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
-                                    +{thisMoAdmitted} mo
-                                </span>
+                                {!valLoading && (
+                                    <span className={`text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded ${admDiff >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'}`}>
+                                        +{thisMoAdmitted} mo
+                                    </span>
+                                )}
                             </div>
-                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{activeStudentsCnt}</p>
-                            <p className="text-[10px] text-gray-500 mt-1">Last month: {lastMoAdmitted} admitted</p>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">
+                                {valLoading ? <ValSkel w="w-14" h="h-7" /> : activeStudentsCnt}
+                            </p>
+                            <p className="text-[10px] text-gray-500 mt-1">
+                                {valLoading ? <ValSkel w="w-24" h="h-3" /> : `Last month: ${lastMoAdmitted} admitted`}
+                            </p>
                         </div>
 
                         <div onClick={() => goTo('projects')} className="glass-panel p-4 rounded-2xl border border-purple-200/60 dark:border-purple-500/20 bg-purple-500/[0.05] dark:bg-purple-500/[0.09] cursor-pointer hover:border-purple-500 transition-all">
                             <div className="flex items-center justify-between gap-1 mb-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400">Active Projects</span>
-                                {urgentProjectsCnt > 0 && (
+                                {!valLoading && urgentProjectsCnt > 0 && (
                                     <span className="text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-300">
                                         {urgentProjectsCnt} due soon
                                     </span>
                                 )}
                             </div>
-                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{ongoingProjects.length}</p>
-                            <p className="text-[10px] text-gray-500 mt-1">{projects.filter(p => p.status === 'Completed').length} completed total</p>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">
+                                {valLoading ? <ValSkel w="w-12" h="h-7" /> : ongoingProjects.length}
+                            </p>
+                            <p className="text-[10px] text-gray-500 mt-1">
+                                {valLoading ? <ValSkel w="w-24" h="h-3" /> : `${projects.filter(p => p.status === 'Completed').length} completed total`}
+                            </p>
                         </div>
 
                         <div onClick={() => goTo('clients')} className="glass-panel p-4 rounded-2xl border border-amber-200/60 dark:border-amber-500/20 bg-amber-500/[0.06] dark:bg-amber-500/[0.10] cursor-pointer hover:border-amber-500 transition-all">
                             <div className="flex items-center justify-between gap-1 mb-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Follow-ups</span>
-                                <span className="text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300">
-                                    {todayDueCallsCnt} today
-                                </span>
+                                {!valLoading && (
+                                    <span className="text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300">
+                                        {todayDueCallsCnt} today
+                                    </span>
+                                )}
                             </div>
-                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{upcomingFollowups.length}</p>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">
+                                {valLoading ? <ValSkel w="w-12" h="h-7" /> : upcomingFollowups.length}
+                            </p>
                             <p className="text-[10px] text-gray-500 mt-1">Student &amp; Client calls</p>
                         </div>
 
                         <div onClick={() => goTo('seats')} className="glass-panel p-4 rounded-2xl border border-emerald-200/60 dark:border-emerald-500/20 bg-emerald-500/[0.05] dark:bg-emerald-500/[0.09] cursor-pointer hover:border-emerald-500 transition-all">
                             <div className="flex items-center justify-between gap-1 mb-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Lab &amp; Batches</span>
-                                {atRiskStudentsCnt > 0 && (
+                                {!valLoading && atRiskStudentsCnt > 0 && (
                                     <span className="text-[10px] font-numbers font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-300">
                                         {atRiskStudentsCnt} gap
                                     </span>
                                 )}
                             </div>
-                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">{labOccPct}%</p>
-                            <p className="text-[10px] text-gray-500 mt-1">{todayBatches.length} classes today • {bookings.length}/{totalSeatsCap} seats</p>
+                            <p className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white">
+                                {valLoading ? <ValSkel w="w-14" h="h-7" /> : `${labOccPct}%`}
+                            </p>
+                            <p className="text-[10px] text-gray-500 mt-1">
+                                {valLoading ? <ValSkel w="w-28" h="h-3" /> : `${todayBatches.length} classes today • ${bookings.length}/${totalSeatsCap} seats`}
+                            </p>
                         </div>
                     </div>
 
@@ -2988,7 +3010,14 @@
                                 </button>
                             </div>
                             <div className="divide-y divide-gray-100 dark:divide-white/5 max-h-[320px] overflow-y-auto hide-scrollbar">
-                                {ongoingProjects.length === 0 ? (
+                                {valLoading ? (
+                                    [1, 2, 3].map(n => (
+                                        <div key={n} className="p-3.5 flex items-center justify-between gap-3">
+                                            <div className="space-y-1.5 flex-1"><div className="fit-skel h-3.5 w-40" /><div className="fit-skel h-2.5 w-28" /></div>
+                                            <div className="fit-skel h-5 w-14" />
+                                        </div>
+                                    ))
+                                ) : ongoingProjects.length === 0 ? (
                                     <p className="py-10 text-center text-xs text-gray-400">No ongoing projects.</p>
                                 ) : ongoingProjects.slice(0, 6).map((p, i) => {
                                     const diff = moment(parseCustomDate(p.deadline)).diff(moment(), 'days');
@@ -3019,7 +3048,14 @@
                                 </button>
                             </div>
                             <div className="divide-y divide-gray-100 dark:divide-white/5 max-h-[320px] overflow-y-auto hide-scrollbar">
-                                {upcomingFollowups.length === 0 ? (
+                                {valLoading ? (
+                                    [1, 2, 3].map(n => (
+                                        <div key={n} className="p-3.5 flex items-center justify-between gap-3">
+                                            <div className="space-y-1.5 flex-1"><div className="fit-skel h-3.5 w-36" /><div className="fit-skel h-2.5 w-24" /></div>
+                                            <div className="fit-skel h-5 w-14" />
+                                        </div>
+                                    ))
+                                ) : upcomingFollowups.length === 0 ? (
                                     <p className="py-10 text-center text-xs text-gray-400">No pending follow-ups.</p>
                                 ) : upcomingFollowups.slice(0, 6).map((ld, i) => (
                                     <div key={ld.id || i} onClick={() => goTo(ld.link)} className="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] cursor-pointer flex items-center justify-between gap-3">
@@ -3039,8 +3075,8 @@
                         </div>
                     </div>
 
-                    {/* ৪. আজকের ক্লাস শিডিউল + স্টাফ ও ম্যানেজার অ্যাক্টিভিটি */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {/* ৪. আজকের ক্লাস শিডিউল + স্টাফ ও ম্যানেজার অ্যাক্টিভিটি (Viewport-First) */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 fit-cv-auto">
                         {/* Today's Classes */}
                         <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden">
                             <div className="px-4 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-gray-50/70 dark:bg-white/[0.02]">
@@ -32220,13 +32256,7 @@ const [courseModules, setCourseModules] = useState([]);
             const [workspaceLinks, setWorkspaceLinks] = useState([]); // 🟢 NEW: Quick Links
             const [marketplaceGigs, setMarketplaceGigs] = useState([]);
             const [marketplaceProfiles, setMarketplaceProfiles] = useState([]);
-            const [loading, setLoading] = useState(() => {
-                try {
-                    return !(auth && localStorage.getItem('faridpurit_offline_db'));
-                } catch (e) {
-                    return true;
-                }
-            });
+            const [loading, setLoading] = useState(false); // লেআউট কখনোই ফুল-স্ক্রিন লোডারে আটকাবে না
 
             // 🟢 GLOBAL SMART AUTOCOMPLETE ENGINE (SECURE & ISOLATED)
             const globalContacts = useMemo(() => {
@@ -32582,16 +32612,29 @@ const [courseModules, setCourseModules] = useState([]);
                         } catch (e) {}
                     }
                     setLoading(false);
-                } else if (!cachedData && !isBackground) {
-                    setLoading(true);
                 }
 
                 isFetchingOrdersRef.current = true;
+                window.__FIT_SYNCING = true;
                 setSyncing(true);
                 try {
-                    const res = await executeAPI({ action: 'get_all_dashboard_data', auth: auth });
-                    if (!res.ok) throw new Error("Network Error");
-                    const resData = await res.json();
+                    // ⚡ ৩ সেকেন্ডের কোরআন প্রিলোডার চলাকালীন প্যারালাল প্রি-ফেচ ডাটা থাকলে সাথে সাথে রিসিভ করা
+                    let resData = null;
+                    if (!isBackground && auth && window.__FIT_DASH_PREFETCH && window.__FIT_DASH_PREFETCH_UID === auth.userId) {
+                        const prefetchPromise = window.__FIT_DASH_PREFETCH;
+                        window.__FIT_DASH_PREFETCH = null;
+                        try {
+                            const prefetched = await prefetchPromise;
+                            if (prefetched && prefetched.success && !prefetched.sessionExpired) {
+                                resData = prefetched;
+                            }
+                        } catch (e) {}
+                    }
+                    if (!resData) {
+                        const res = await executeAPI({ action: 'get_all_dashboard_data', auth: auth });
+                        if (!res.ok) throw new Error("Network Error");
+                        resData = await res.json();
+                    }
 
                     if (resData.success) {
                         const d = resData.data || {};
@@ -32623,6 +32666,7 @@ const [courseModules, setCourseModules] = useState([]);
                     console.warn("Failed to load global data", e);
                 } finally {
                     isFetchingOrdersRef.current = false;
+                    window.__FIT_SYNCING = false;
                     lastSyncTsRef.current = Date.now();
                     setLoading(false);
                     setSyncing(false);
