@@ -295,16 +295,70 @@
         // REUSABLE UI COMPONENTS
         // ==========================================
         
-        const Icon = ({ name, className }) => {
+        const ICON_HTML_CACHE = new Map();
+        const Icon = React.memo(({ name, className = '' }) => {
             const spanRef = useRef(null);
+            const cacheKey = `${name}|${className}`;
+
+            const cachedHtml = useMemo(() => {
+                if (ICON_HTML_CACHE.has(cacheKey)) return ICON_HTML_CACHE.get(cacheKey);
+                if (typeof document !== 'undefined' && window.lucide && typeof window.lucide.createIcons === 'function') {
+                    const tmp = document.createElement('span');
+                    tmp.innerHTML = `<i data-lucide="${name}" class="${className}"></i>`;
+                    window.lucide.createIcons({ root: tmp });
+                    const out = tmp.innerHTML;
+                    if (out && out.indexOf('<svg') !== -1) {
+                        ICON_HTML_CACHE.set(cacheKey, out);
+                        return out;
+                    }
+                }
+                return '';
+            }, [cacheKey, name, className]);
+
             useEffect(() => {
-                if (spanRef.current && window.lucide) {
-                    spanRef.current.innerHTML = `<i data-lucide="${name}" class="${className || ''}"></i>`;
+                if (!cachedHtml && spanRef.current && window.lucide) {
+                    spanRef.current.innerHTML = `<i data-lucide="${name}" class="${className}"></i>`;
                     window.lucide.createIcons({ root: spanRef.current });
                 }
-            }, [name, className]);
+            }, [cachedHtml, name, className]);
+
+            if (cachedHtml) {
+                return <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: cachedHtml }} />;
+            }
             return <span ref={spanRef} style={{ display: 'contents' }}></span>;
-        };
+        });
+
+        // ⚡ Scroll-to-Load Hook (প্রথমে ১৫টি রো দেখাবে, স্ক্রল করলেই বাকিগুলো স্মুথলি লোড হবে)
+        function useProgressiveList(items = [], initialCount = 15, step = 20, resetKey = '') {
+            const [limit, setLimit] = useState(initialCount);
+            const sentinelRef = useRef(null);
+            const total = Array.isArray(items) ? items.length : 0;
+
+            useEffect(() => {
+                setLimit(initialCount);
+            }, [resetKey, initialCount]);
+
+            useEffect(() => {
+                if (limit >= total || typeof IntersectionObserver === 'undefined') return;
+                const el = sentinelRef.current;
+                if (!el) return;
+                const obs = new IntersectionObserver((entries) => {
+                    if (entries[0] && entries[0].isIntersecting) {
+                        setLimit(prev => Math.min(total, prev + step));
+                    }
+                }, { rootMargin: '260px 0px' });
+                obs.observe(el);
+                return () => obs.disconnect();
+            }, [limit, total, step]);
+
+            return {
+                visibleItems: Array.isArray(items) ? items.slice(0, limit) : [],
+                hasMore: limit < total,
+                remaining: Math.max(0, total - limit),
+                sentinelRef,
+                loadMore: () => setLimit(prev => Math.min(total, prev + step))
+            };
+        }
 
         const ToastContainer = ({ toasts, removeToast }) => (
             <div className="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 w-full max-w-[90%] md:max-w-sm">
@@ -6658,6 +6712,8 @@
                 return true;
             });
 
+            const { visibleItems: visibleRecords, hasMore: hasMoreRecords, remaining: remRecords, sentinelRef: recordsSentinelRef, loadMore: loadMoreRecords } = useProgressiveList(filteredRecords, 15, 25, `${filter}|${txSearch}`);
+
             // --- Actions ---
            // 🟢 Minimal & Premium Official A4 Payment Receipt (With Brand Logo + Corner Icon Watermark)
             const openReceipt = (record) => {
@@ -7286,7 +7342,7 @@
                                 <tbody className="divide-y divide-gray-100/50 dark:divide-white/5">
                                     {filteredRecords.length === 0 ? (
                                         <tr><td colSpan="6" className="p-8 text-center text-gray-500">No records found for this filter.</td></tr>
-                                    ) : filteredRecords.map((r, i) => (
+                                    ) : visibleRecords.map((r, i) => (
                                         <tr key={i} className={`transition-colors ${i % 2 === 0 ? 'bg-transparent' : 'bg-[#fcfcfc] dark:bg-dark-900/20'} hover:bg-black/5 dark:hover:bg-white/5`}>
                                             <td className="px-5 py-3.5">
                                                 <div className="flex flex-col">
@@ -7347,6 +7403,13 @@
                                     ))}
                                 </tbody>
                             </table>
+                            {hasMoreRecords && (
+                                <div ref={recordsSentinelRef} className="py-3 text-center">
+                                    <button type="button" onClick={loadMoreRecords} className="px-4 py-1.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-xs font-bold text-gray-600 dark:text-gray-300">
+                                        Loading more ({remRecords} remaining)...
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -7751,6 +7814,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
         });
     }, [leads, search, filterService, filterStatus, auth, usersList, nameCounts, phoneCounts, emailCounts]);
 
+    const { visibleItems: visibleClients, hasMore: hasMoreClients, remaining: remClients, sentinelRef: clientsSentinelRef, loadMore: loadMoreClients } = useProgressiveList(filteredLeads, 15, 20, `${search}|${filterService}|${filterStatus}`);
     const totalLeadsCount = filteredLeads.length;
     const convertedCount = filteredLeads.filter(l => ['Active', 'Completed'].includes(l.status)).length;
     const conversionRate = totalLeadsCount > 0 ? Math.round((convertedCount / totalLeadsCount) * 100) : 0;
@@ -7925,7 +7989,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                                     <tr><td colSpan="8" className="text-center py-12 text-gray-500"><Icon name="loader" className="w-6 h-6 animate-spin mx-auto mb-2 text-[#005fb8]"/> Loading client data...</td></tr>
                                 ) : filteredLeads.length === 0 ? (
                                     <tr><td colSpan="8" className="text-center py-12 text-gray-500 font-medium">No clients found matching your criteria.</td></tr>
-                                ) : filteredLeads.map((lead, i) => {
+                                ) : visibleClients.map((lead, i) => {
                                     const displayDate = lead.lastUpdated || moment(lead.timestamp || lead.date || new Date()).format('DD MMM YYYY, hh:mm A');
                                     const displayUpdatedBy = getUpdaterName(lead);
                                     const cleanDescription = getCleanDesc(lead.desc);
@@ -8072,6 +8136,13 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                                 })}
                             </tbody>
                         </table>
+                        {hasMoreClients && (
+                            <div ref={clientsSentinelRef} className="py-3 text-center">
+                                <button type="button" onClick={loadMoreClients} className="px-4 py-1.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-xs font-bold text-gray-600 dark:text-gray-300">
+                                    Loading more ({remClients} remaining)...
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -11775,6 +11846,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
         });
     }, [leads, search, filterCourse, filterStatus, auth, usersList, nameCounts, phoneCounts, emailCounts]);
 
+    const { visibleItems: visibleStudentLeads, hasMore: hasMoreStLeads, remaining: remStLeads, sentinelRef: stLeadsSentinelRef, loadMore: loadMoreStLeads } = useProgressiveList(filteredLeads, 15, 20, `${search}|${filterCourse}|${filterStatus}`);
     const totalLeadsCount = filteredLeads.length;
     const admittedCount = filteredLeads.filter(l => ['Admitted', 'Active'].includes(l.status)).length;
     const admissionRate = totalLeadsCount > 0 ? Math.round((admittedCount / totalLeadsCount) * 100) : 0;
@@ -11942,7 +12014,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     <tr><td colSpan="8" className="text-center py-12 text-gray-500"><Icon name="loader" className="w-6 h-6 animate-spin mx-auto mb-2 text-[#005fb8]"/> Loading student data...</td></tr>
                                 ) : filteredLeads.length === 0 ? (
                                     <tr><td colSpan="8" className="text-center py-12 text-gray-500 font-medium">No students found matching your criteria.</td></tr>
-                                ) : filteredLeads.map((lead, i) => {
+                                ) : visibleStudentLeads.map((lead, i) => {
                                     const displayDate = lead.lastUpdated || moment(lead.timestamp || lead.admissionDate || new Date()).format('DD MMM YYYY, hh:mm A');
                                     const displayUpdatedBy = lead.updatedBy || 'System';
 
@@ -12082,6 +12154,13 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 })}
                             </tbody>
                         </table>
+                        {hasMoreStLeads && (
+                            <div ref={stLeadsSentinelRef} className="py-3 text-center">
+                                <button type="button" onClick={loadMoreStLeads} className="px-4 py-1.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-xs font-bold text-gray-600 dark:text-gray-300">
+                                    Loading more ({remStLeads} remaining)...
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -13239,6 +13318,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 return String(a.name || '').localeCompare(String(b.name || ''));
             });
 
+            const { visibleItems: visibleStudents, hasMore: hasMoreStudents, remaining: remStudents, sentinelRef: studentsSentinelRef, loadMore: loadMoreStudents } = useProgressiveList(filteredStudents, 15, 20, `${search}|${filterCourse}|${filterStatus}`);
             // 🎯 ফিল্টার অনুযায়ী ডাইনামিক ৪টি KPI কার্ড হিসাব
             const filteredCount = filteredStudents.length;
             const filteredAtRiskCount = filteredStudents.filter(s => ['Active', 'Admitted'].includes(s.status) && !isStudentCourseExpired(s) && isStudentAtRisk(s)).length;
@@ -13421,7 +13501,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 </thead>
                                 <tbody className="divide-y divide-gray-50 dark:divide-white/5">
                                     {filteredStudents.length === 0 && <tr><td colSpan="6" className="text-center py-10 text-gray-500 font-medium">No students found matching your filters.</td></tr>}
-                                    {filteredStudents.map((st, i) => {
+                                    {visibleStudents.map((st, i) => {
                                         const stats = getAttendanceStats(st);
                                         const risk = isStudentAtRisk(st);
 
@@ -13527,6 +13607,13 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     })}
                                 </tbody>
                             </table>
+                            {hasMoreStudents && (
+                                <div ref={studentsSentinelRef} className="py-3 text-center">
+                                    <button type="button" onClick={loadMoreStudents} className="px-4 py-1.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-xs font-bold text-gray-600 dark:text-gray-300">
+                                        Loading more ({remStudents} remaining)...
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -32133,7 +32220,13 @@ const [courseModules, setCourseModules] = useState([]);
             const [workspaceLinks, setWorkspaceLinks] = useState([]); // 🟢 NEW: Quick Links
             const [marketplaceGigs, setMarketplaceGigs] = useState([]);
             const [marketplaceProfiles, setMarketplaceProfiles] = useState([]);
-            const [loading, setLoading] = useState(true);
+            const [loading, setLoading] = useState(() => {
+                try {
+                    return !(auth && localStorage.getItem('faridpurit_offline_db'));
+                } catch (e) {
+                    return true;
+                }
+            });
 
             // 🟢 GLOBAL SMART AUTOCOMPLETE ENGINE (SECURE & ISOLATED)
             const globalContacts = useMemo(() => {
@@ -32463,27 +32556,45 @@ const [courseModules, setCourseModules] = useState([]);
             const lastDataSnapshotRef = useRef('');
             const lastSyncTsRef = useRef(0);
 
+           // ⚡ 0ms Synchronous Pre-Paint Cache Hydration (প্রথম ফ্রেমেই কনটেন্ট চলে আসবে)
+            React.useLayoutEffect(() => {
+                if (!auth) return;
+                try {
+                    const cachedRaw = localStorage.getItem('faridpurit_offline_db');
+                    if (cachedRaw && lastDataSnapshotRef.current !== cachedRaw) {
+                        loadDataToState(JSON.parse(cachedRaw));
+                        lastDataSnapshotRef.current = cachedRaw;
+                        setLoading(false);
+                    }
+                } catch (e) {}
+            }, [auth?.userId]);
+
             const fetchOrders = async (isBackground = false) => {
-                // 🔋 ব্যাকগ্রাউন্ড ট্যাবে বা আগের রিকোয়েস্ট চলমান থাকলে পোলিং স্কিপ করবে
+                // 🔋 ব্যাকগ্রাউন্ড ট্যাবে বা আগের রিকোয়েস্ট চলমান থাকলে পোলিং স্কিপ করবে
                 if (isBackground && (document.hidden || isFetchingOrdersRef.current)) return;
 
                 const cachedData = localStorage.getItem('faridpurit_offline_db');
                 if (auth && cachedData && !isBackground) {
-                    try { loadDataToState(JSON.parse(cachedData)); setLoading(false); } catch(e){}
+                    if (lastDataSnapshotRef.current !== cachedData) {
+                        try {
+                            loadDataToState(JSON.parse(cachedData));
+                            lastDataSnapshotRef.current = cachedData;
+                        } catch (e) {}
+                    }
+                    setLoading(false);
                 } else if (!cachedData && !isBackground) {
                     setLoading(true);
                 }
-                
+
                 isFetchingOrdersRef.current = true;
                 setSyncing(true);
                 try {
                     const res = await executeAPI({ action: 'get_all_dashboard_data', auth: auth });
                     if (!res.ok) throw new Error("Network Error");
                     const resData = await res.json();
-                    
+
                     if (resData.success) {
                         const d = resData.data || {};
-                        // 🟢 লগআউট অবস্থায় শুধু পাবলিক কোর্স, সার্ভিস ও মার্কেটপ্লেস গিগ সিঙ্ক করবে
                         if (resData.publicOnly) {
                             if (Array.isArray(d.courses) && d.courses.length > 0) syncCoursesFromDB(d.courses, []);
                             if (Array.isArray(d.services) && d.services.length > 0) syncServicesFromDB(d.services, []);
@@ -32491,15 +32602,15 @@ const [courseModules, setCourseModules] = useState([]);
                             return;
                         }
 
-                        // ⚡ স্মার্ট ডিফ-চেক: ব্যাকএন্ড ডাটায় কোনো পরিবর্তন না থাকলে রি-রেন্ডার ও স্টোরেজ রাইট স্কিপ করবে
+                        // ⚡ স্মার্ট ডিফ-চেক: সার্ভারে কোনো পরিবর্তন না থাকলে অযথা রি-রেন্ডার করবে না
                         const nextSnapshot = JSON.stringify(d);
-                        if (isBackground && lastDataSnapshotRef.current === nextSnapshot) {
+                        if (lastDataSnapshotRef.current === nextSnapshot) {
                             return;
                         }
                         lastDataSnapshotRef.current = nextSnapshot;
 
                         try {
-                            localStorage.setItem('faridpurit_offline_db', nextSnapshot); 
+                            localStorage.setItem('faridpurit_offline_db', nextSnapshot);
                         } catch (storageError) {
                             console.warn("Storage Full! Cannot save offline cache.");
                             if (typeof addToast === 'function') {
@@ -32508,7 +32619,7 @@ const [courseModules, setCourseModules] = useState([]);
                         }
                         loadDataToState(d);
                     }
-                } catch(e) {
+                } catch (e) {
                     console.warn("Failed to load global data", e);
                 } finally {
                     isFetchingOrdersRef.current = false;
@@ -32520,8 +32631,9 @@ const [courseModules, setCourseModules] = useState([]);
             };
 
             useEffect(() => {
-                lastDataSnapshotRef.current = '';
-                fetchOrders(false);
+                const hasCached = Boolean(auth && localStorage.getItem('faridpurit_offline_db'));
+                if (!hasCached) lastDataSnapshotRef.current = '';
+                fetchOrders(hasCached);
                 if (!auth) return;
 
                 let interval;
