@@ -32729,6 +32729,15 @@ const handleAISubmit = async (e) => {
                 };
             }, [auth?.token]);
 
+            const [orders, setOrders] = useState([]);
+            const [expenses, setExpenses] = useState([]);
+            const [incomes, setIncomes] = useState([]);
+            const [financeConfig, setFinanceConfig] = useState({ savingsGoal: 10000, budgets: {}, balanceAdjustment: 0, reconciledAt: '', reconciledNote: '' });
+            const [trashItems, setTrashItems] = useState([]);
+            const [payouts, setPayouts] = useState([]);
+            const [paymentMethods, setPaymentMethods] = useState([]);
+            const [usersList, setUsersList] = useState([]); // Real users state
+
             // 🟢 STRICT LIVE AUTH SYNC (AUTO LOGOUT WITH FULL CACHE WIPE & ROLE UPDATE)
             useEffect(() => {
                 if (auth && usersList && usersList.length > 0) {
@@ -32753,15 +32762,6 @@ const handleAISubmit = async (e) => {
                     }
                 }
             }, [usersList, auth]);
-
-            const [orders, setOrders] = useState([]);
-            const [expenses, setExpenses] = useState([]);
-            const [incomes, setIncomes] = useState([]);
-            const [financeConfig, setFinanceConfig] = useState({ savingsGoal: 10000, budgets: {}, balanceAdjustment: 0, reconciledAt: '', reconciledNote: '' });
-            const [trashItems, setTrashItems] = useState([]);
-            const [payouts, setPayouts] = useState([]);
-            const [paymentMethods, setPaymentMethods] = useState([]);
-            const [usersList, setUsersList] = useState([]); // Real users state
             const [pendingUsersList, setPendingUsersList] = useState([]); // Pending approvals
             const [activityLogs, setActivityLogs] = useState([]); // 🟢 Recent Activity Logs
             const [notes, setNotes] = useState([]);
