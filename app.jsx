@@ -1844,6 +1844,8 @@
           const LandingView = ({ auth, currentRoute, setAuth, addToast, isDarkMode, setIsDarkMode, publicGigs = [], preBookingCourses = [], paymentConfig = null, preAdmissionCounts = {}, onOpenPublicMarketplace, onOpenPublicPortfolio, onOpenPublicGig, onOpenPublicCourse }) => {
             const [showLoginModal, setShowLoginModal] = useState(false);
             const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [globalCourseList] = useGlobalCourses();
+            const [globalServiceList] = useGlobalServices();
 
             const payCfg = paymentConfig || { bkash: '01642890942', nagad: '01642890942', binancePayId: '836898954', usdRate: 122, minAdvance: 500, defaultFee: 6000, pixelId: '' };
             const [checkoutCourse, setCheckoutCourse] = useState(null);
@@ -1912,8 +1914,6 @@
             const [successMsg, setSuccessMsg] = useState('We have received your registration request. We will review your details and reach out to you soon!');
               const [regForm, setRegForm] = useState({ name: '', email: '', password: '', course: '' });
               const [isRegistering, setIsRegistering] = useState(false);
-              const [globalCourseList] = useGlobalCourses();
-              const [globalServiceList] = useGlobalServices();
               const [demoForm, setDemoForm] = useState({ mode: 'demo', name: '', phone: '', email: '', topic: '', preferredTime: 'Evening (6 PM - 9 PM)', note: '' });
               const [isBookingDemo, setIsBookingDemo] = useState(false);
 
