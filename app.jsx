@@ -2105,7 +2105,7 @@
               );
           };
 
-          const LandingView = ({ auth, currentRoute, setAuth, addToast, isDarkMode, setIsDarkMode, publicGigs = [], preBookingCourses = [], preCoursesLoading = false, paymentConfig = null, preAdmissionCounts = {}, onOpenPublicMarketplace, onOpenPublicPortfolio, onOpenPublicGig, onOpenPublicCourse }) => {
+          const LandingView = ({ auth, currentRoute, setAuth, addToast, isDarkMode, setIsDarkMode, publicGigs = [], preBookingCourses = [], preCoursesLoading = false, paymentConfig = null, preAdmissionCounts = {}, onOpenPublicMarketplace, onOpenPublicHub, onOpenPublicJobs, onOpenPublicPortfolio, onOpenPublicGig, onOpenPublicCourse }) => {
             const [showLoginModal, setShowLoginModal] = useState(false);
             const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
             const [globalCourseList] = useGlobalCourses();
@@ -2438,7 +2438,7 @@
 
                      {/* Fixed Minimal Header + Responsive Slide-In Sidebar (All Devices) */}
                       <nav aria-label="Primary Navigation" className="glass-panel fixed top-0 left-0 w-full z-50 border-b border-gray-200/70 dark:border-white/10 px-3.5 md:px-8 py-2.5 md:py-3">
-                          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 flex-nowrap">
+                          <div className="w-full flex items-center justify-between gap-2 flex-nowrap">
                               {/* Official Logo Icon + Strictly No-Wrap Brand Name */}
                               <a href="https://faridpurit.com/" className="flex items-center gap-2 shrink-0 min-w-0">
                                   <img
@@ -2453,6 +2453,22 @@
 
                               {/* Clean Minimal Right Controls (All Devices) */}
                               <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+                                  <button
+                                      type="button"
+                                      onClick={() => { playSound('click'); if (typeof onOpenPublicHub === 'function') onOpenPublicHub(); }}
+                                      className="hidden lg:inline-flex h-9 px-3 items-center justify-center rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 text-xs font-bold gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                                  >
+                                      <Icon name="map-pin" className="w-3.5 h-3.5 text-[#005fb8] dark:text-[#60cdff] shrink-0" />
+                                      <span>City Hub</span>
+                                  </button>
+                                  <button
+                                      type="button"
+                                      onClick={() => { playSound('click'); if (typeof onOpenPublicJobs === 'function') onOpenPublicJobs(); }}
+                                      className="hidden lg:inline-flex h-9 px-3 items-center justify-center rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 text-xs font-bold gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                                  >
+                                      <Icon name="briefcase" className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                      <span>Job Board</span>
+                                  </button>
                                   <button
                                       type="button"
                                       onClick={() => openPreAdmissionFor()}
@@ -2562,6 +2578,22 @@
                                           >
                                               <Icon name="store" className="w-4 h-4 text-[#005fb8] shrink-0" />
                                               <span>Freelance Marketplace</span>
+                                          </button>
+                                          <button
+                                              type="button"
+                                              onClick={() => { setMobileMenuOpen(false); playSound('click'); if (typeof onOpenPublicHub === 'function') onOpenPublicHub(); }}
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="map-pin" className="w-4 h-4 text-[#005fb8] shrink-0" />
+                                              <span>City Hub</span>
+                                          </button>
+                                          <button
+                                              type="button"
+                                              onClick={() => { setMobileMenuOpen(false); playSound('click'); if (typeof onOpenPublicJobs === 'function') onOpenPublicJobs(); }}
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="briefcase" className="w-4 h-4 text-emerald-600 shrink-0" />
+                                              <span>Job Board</span>
                                           </button>
                                           <a
                                               href="#demo"
@@ -3247,277 +3279,8 @@
                               </div>
                           </div>
 
-                          {/* 🌟 SERVICES & COURSES (Minimal, Boxless, Responsive UI) */}
-                          <div className="w-full max-w-[80rem] mx-auto px-4 md:px-8 mt-16 mb-24 relative z-10 box-border text-left">
-                              <div className="text-center mb-16">
-                                  <span className="text-blue-600 dark:text-blue-400 font-normal uppercase tracking-widest text-xs mb-3 block">Explore What We Do</span>
-                                  {/* Heading size adjusted to fit nicely on all screens */}
-                                  <h2 className="text-2xl md:text-4xl font-normal text-gray-900 dark:text-white leading-tight mb-4">Our Premium Services & Courses</h2>
-                                  <p className="text-gray-500 dark:text-gray-400 font-light text-sm md:text-base max-w-2xl mx-auto">
-                                      We offer industry-leading digital solutions to scale your business and comprehensive training programs to build your freelancing career.
-                                  </p>
-                              </div>
-
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-                                  {/* Services */}
-                                  <div className="flex flex-col sm:flex-row items-start gap-4 p-2 group cursor-default">
-                                      <div className="w-14 h-14 bg-blue-50/50 dark:bg-blue-900/10 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300"><Icon name="code" className="w-6 h-6" /></div>
-                                      <div>
-                                          <h3 className="text-xl font-normal text-gray-900 dark:text-white mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">Web Development</h3>
-                                          <p className="text-sm md:text-base text-gray-500 dark:text-gray-400 font-light leading-relaxed">Responsive, fast-loading, and scalable websites tailored to enhance your online digital presence seamlessly.</p>
-                                      </div>
-                                  </div>
-                                  <div className="flex flex-col sm:flex-row items-start gap-4 p-2 group cursor-default">
-                                      <div className="w-14 h-14 bg-purple-50/50 dark:bg-purple-900/10 text-purple-600 dark:text-purple-400 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300"><Icon name="trending-up" className="w-6 h-6" /></div>
-                                      <div>
-                                          <h3 className="text-xl font-normal text-gray-900 dark:text-white mb-2 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">Digital Marketing & SEO</h3>
-                                          <p className="text-sm md:text-base text-gray-500 dark:text-gray-400 font-light leading-relaxed">Data-driven marketing strategies and advanced SEO techniques to skyrocket your sales and organic traffic.</p>
-                                      </div>
-                                  </div>
-                                  
-                                  {/* Courses */}
-                                  <div className="flex flex-col sm:flex-row items-start gap-4 p-2 group cursor-default">
-                                      <div className="w-14 h-14 bg-green-50/50 dark:bg-green-900/10 text-green-600 dark:text-green-400 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300"><Icon name="monitor" className="w-6 h-6" /></div>
-                                      <div>
-                                          <h3 className="text-xl font-normal text-gray-900 dark:text-white mb-2 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors">AI &amp; Agent-Based Freelancing</h3>
-                                          <p className="text-sm md:text-base text-gray-500 dark:text-gray-400 font-light leading-relaxed">Train with next-generation AI agents at Faridpur IT Institute, work on real agency projects, and build a global career on Upwork, Fiverr, and direct client markets.</p>
-                                      </div>
-                                  </div>
-                                  <div className="flex flex-col sm:flex-row items-start gap-4 p-2 group cursor-default">
-                                      <div className="w-14 h-14 bg-yellow-50/50 dark:bg-yellow-900/10 text-yellow-600 dark:text-yellow-400 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300"><Icon name="pen-tool" className="w-6 h-6" /></div>
-                                      <div>
-                                          <h3 className="text-xl font-normal text-gray-900 dark:text-white mb-2 group-hover:text-yellow-600 dark:group-hover:text-yellow-400 transition-colors">Graphic & UI/UX Design</h3>
-                                          <p className="text-sm md:text-base text-gray-500 dark:text-gray-400 font-light leading-relaxed">Learn to craft stunning visuals, branding identities, and seamless user experiences from expert mentors.</p>
-                                      </div>
-                                  </div>
-                              </div>
-                          </div>
-
-                          {/* 🌍 GLOBAL VISION & TECHNICAL SEO SECTION (English - Thin/Normal Font) */}
-                          <article className="w-full max-w-[90rem] mx-auto px-4 md:px-8 mt-12 md:mt-24 relative z-10 text-left box-border">
-                              
-                              {/* 🌍 GLOBAL VISION SECTION (Clean, Minimal, Boxless Typography) */}
-                              <div className="flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-20 mb-24">
-                                  <div className="w-full lg:w-1/2 flex flex-col justify-center">
-                                      <span className="text-blue-600 dark:text-blue-400 font-normal uppercase tracking-widest text-xs mb-4 block">Our Vision & Mission</span>
-                                      <h2 className="text-3xl md:text-5xl font-normal text-gray-900 dark:text-white leading-tight mb-6" aria-label="ফরিদপুর আইটি অ্যাপ, এআই অটোমেশন এবং গ্লোবাল টেকনোলজি ভিশন">
-                                          Empowering the <br /> <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400">4th Industrial Revolution.</span>
-                                      </h2>
-                                      <p className="text-gray-600 dark:text-gray-400 text-base md:text-lg leading-relaxed mb-6 font-light">
-                                          We are not just a traditional agency. We build world-class digital ecosystems using cutting-edge Artificial Intelligence (AI) and automation technology of the fourth generation. Our goal is to attract global attention and revolutionize the digital sector completely.
-                                      </p>
-                                      <p className="text-gray-600 dark:text-gray-400 text-base md:text-lg leading-relaxed mb-8 font-light">
-                                          Give us an opportunity to transform your business. Our modern technology and dedicated support will bring you results beyond your imagination. We are ready to achieve greatness together.
-                                      </p>
-                                      <div className="flex flex-col sm:flex-row gap-4">
-                                          <a href="https://faridpurit.com/contact" target="_blank" rel="noreferrer" className="bg-gray-900 hover:bg-gray-800 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-gray-900 px-8 py-3.5 rounded-xl font-normal text-sm transition-all text-center win-button shadow-md">
-                                              Partner With Us
-                                          </a>
-                                          <a href="https://wa.me/01721864124" target="_blank" rel="noreferrer" className="bg-transparent hover:bg-gray-100 dark:hover:bg-dark-800 text-gray-900 dark:text-white border border-gray-300 dark:border-gray-600 px-8 py-3.5 rounded-xl font-normal text-sm transition-all text-center flex items-center justify-center gap-2 win-button">
-                                              <Icon name="message-circle" className="w-4 h-4 text-green-500"/> Chat with Founders
-                                          </a>
-                                      </div>
-                                  </div>
-                                  
-                                  <div className="w-full lg:w-1/2 flex flex-col gap-10">
-                                      <div className="flex items-start gap-5">
-                                          <div className="w-14 h-14 rounded-2xl bg-blue-50/50 dark:bg-blue-900/10 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0"><Icon name="cpu" className="w-7 h-7"/></div>
-                                          <div>
-                                              <h4 className="text-xl font-normal text-gray-900 dark:text-white mb-2">Modern Tech Stack</h4>
-                                              <p className="text-sm md:text-base text-gray-500 dark:text-gray-400 leading-relaxed font-light">Utilizing state-of-the-art frameworks, cloud computing, and AI models, we ensure maximum speed, security, and scalability for your infrastructure.</p>
-                                          </div>
-                                      </div>
-                                      <div className="flex items-start gap-5">
-                                          <div className="w-14 h-14 rounded-2xl bg-purple-50/50 dark:bg-purple-900/10 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0"><Icon name="globe" className="w-7 h-7"/></div>
-                                          <div>
-                                              <h4 className="text-xl font-normal text-gray-900 dark:text-white mb-2">Global Standard Quality</h4>
-                                              <p className="text-sm md:text-base text-gray-500 dark:text-gray-400 leading-relaxed font-light">Every service and product we create maintains international standards, ensuring you stay ahead in both local and global competitive markets.</p>
-                                          </div>
-                                      </div>
-                                      <div className="flex items-start gap-5">
-                                          <div className="w-14 h-14 rounded-2xl bg-green-50/50 dark:bg-green-900/10 flex items-center justify-center text-green-600 dark:text-green-400 shrink-0"><Icon name="trending-up" className="w-7 h-7"/></div>
-                                          <div>
-                                              <h4 className="text-xl font-normal text-gray-900 dark:text-white mb-2">Guaranteed ROI & Support</h4>
-                                              <p className="text-sm md:text-base text-gray-500 dark:text-gray-400 leading-relaxed font-light">Investing in us means guaranteeing the growth of your business. We provide round-the-clock mentorship and lifetime dedicated support.</p>
-                                          </div>
-                                      </div>
-                                  </div>
-                              </div>
-
-                             {/* High-Authority E-E-A-T & Local SEO Content Block */}
-                              <div className="pt-10 border-t border-gray-200/50 dark:border-white/10 text-gray-700 dark:text-gray-300 font-light">
-                                  <header className="mb-10 border-b border-gray-200 dark:border-gray-800 pb-6">
-                                      <h2 className="text-xl md:text-3xl font-semibold text-gray-900 dark:text-white leading-tight mb-4">
-                                          Faridpur IT Institute: Best IT Institute in Faridpur &amp; Dhaka Division for AI, Agent-Based Training &amp; Agency Projects
-                                      </h2>
-                                      <p className="text-base md:text-lg leading-relaxed font-light">
-                                          In the era of rapid technological evolution, building a high-income digital career or scaling a modern business requires more than textbook theory. <strong className="font-semibold text-[#005fb8] dark:text-[#60cdff]">Faridpur IT Institute</strong> (<a href="https://faridpurit.com/" className="underline hover:text-[#005fb8]">faridpurit.com</a>) stands out as the premier IT training institute and full-service digital agency in <strong className="font-semibold text-gray-900 dark:text-white">Faridpur and Dhaka Division, Bangladesh</strong>. We combine real-world agency project execution with next-generation <strong className="font-semibold text-gray-900 dark:text-white">Artificial Intelligence (AI) and Agent-Based training</strong> so our students graduate ready for global markets.
-                                      </p>
-                                  </header>
-
-                                  <section className="mb-10">
-                                      <h2 className="text-xl md:text-2xl font-semibold text-gray-900 dark:text-white mb-4">Why Faridpur IT Institute Leads in Faridpur &amp; Dhaka Division</h2>
-                                      <p className="leading-relaxed mb-4 text-sm md:text-base text-justify font-light">
-                                          Unlike traditional computer centers, <strong className="font-medium text-gray-900 dark:text-white">Faridpur IT Institute (ফরিদপুর আইটি ইনস্টিটিউট)</strong> operates as an active digital agency delivering Web Development, Technical SEO, Software Solutions, Digital Marketing, and Branding for local and international clients. Because we actively build and ship real projects every day, our curriculum is constantly updated to match what international clients actually pay for right now.
-                                      </p>
-                                      <p className="leading-relaxed mb-4 text-sm md:text-base text-justify font-light">
-                                          Every student receives structured mentorship, live project participation, recorded class access, performance evaluation, and continuous post-course support. Whether you are a student aiming for financial independence or a business seeking measurable digital growth, our team is committed to delivering verifiable results.
-                                      </p>
-                                  </section>
-
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-                                      <section>
-                                          <h3 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-white mb-3">Agency Projects &amp; Digital Solutions</h3>
-                                          <ul className="list-disc pl-5 space-y-2.5 text-sm md:text-base font-light">
-                                              <li><strong className="font-medium text-gray-900 dark:text-white">Custom Web &amp; Software Development:</strong> High-speed, Core Web Vitals optimized websites, React web platforms, WordPress e-commerce, and custom business automation tools.</li>
-                                              <li><strong className="font-medium text-gray-900 dark:text-white">White-Hat Technical &amp; Local SEO:</strong> Complete On-Page, Technical, Schema Markup, and Local SEO engineered to rank businesses at the top of Google search across Dhaka Division and globally.</li>
-                                              <li><strong className="font-medium text-gray-900 dark:text-white">Performance Digital Marketing:</strong> Conversion-focused Meta Ads, Google Ads, analytics tracking, and full-funnel lead generation campaigns.</li>
-                                              <li><strong className="font-medium text-gray-900 dark:text-white">UI/UX &amp; Brand Identity Design:</strong> Modern visual identities, logos, and conversion-oriented user interfaces built to international standards.</li>
-                                          </ul>
-                                      </section>
-
-                                      <section>
-                                          <h3 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-white mb-3">AI &amp; Agent-Based Student Training</h3>
-                                          <p className="leading-relaxed mb-4 text-sm md:text-base text-justify font-light">
-                                              Our flagship training programs prepare students for the AI-first economy. We train learners to leverage autonomous AI agents alongside core technical skills so they can deliver 3x better work in less time.
-                                          </p>
-                                          <ul className="list-disc pl-5 space-y-2.5 text-sm md:text-base font-light">
-                                              <li><strong className="font-medium text-gray-900 dark:text-white">AI &amp; Agent-Based Workflows:</strong> Practical mastery of AI coding assistants, automated research agents, AI content &amp; marketing pipelines, and prompt engineering.</li>
-                                              <li><strong className="font-medium text-gray-900 dark:text-white">Live Agency Project Exposure:</strong> Hands-on assignments, real client workflows, and structured milestone tracking inside our student portal.</li>
-                                              <li><strong className="font-medium text-gray-900 dark:text-white">Dedicated Lifetime Support:</strong> Direct mentor feedback, community collaboration, and marketplace strategies for Upwork, Fiverr, and remote jobs.</li>
-                                          </ul>
-                                      </section>
-                                  </div>
-
-                                  {/* Visible White-Hat FAQ Section (Matches JSON-LD FAQPage Schema 100%) */}
-                                  <section className="mb-8 pt-8 border-t border-gray-200/60 dark:border-white/10">
-                                      <h2 className="text-xl md:text-2xl font-semibold text-gray-900 dark:text-white mb-6">Frequently Asked Questions — Faridpur IT Institute</h2>
-                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                          <div className="p-4 bg-white/70 dark:bg-[#1a1a1a] border border-gray-200/70 dark:border-white/10 rounded-lg">
-                                              <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Why is Faridpur IT Institute the best IT institute in Faridpur &amp; Dhaka Division?</h3>
-                                              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">We bridge real digital agency experience with modern IT education. Students learn through live projects, AI and Agent-based tools, structured module tracking, and lifetime mentor support.</p>
-                                          </div>
-                                          <div className="p-4 bg-white/70 dark:bg-[#1a1a1a] border border-gray-200/70 dark:border-white/10 rounded-lg">
-                                              <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">How does AI &amp; Agent-Based training benefit students?</h3>
-                                              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">Students learn to pair core skills (Web Dev, SEO, Marketing, Design) with intelligent AI agents—helping them execute client projects faster, reduce errors, and compete globally.</p>
-                                          </div>
-                                          <div className="p-4 bg-white/70 dark:bg-[#1a1a1a] border border-gray-200/70 dark:border-white/10 rounded-lg">
-                                              <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Do you also accept client projects for businesses?</h3>
-                                              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">Yes. Faridpur IT Institute delivers professional Web Development, SEO, Digital Marketing, and Software Automation services for businesses in Faridpur, Dhaka, and worldwide.</p>
-                                          </div>
-                                          <div className="p-4 bg-white/70 dark:bg-[#1a1a1a] border border-gray-200/70 dark:border-white/10 rounded-lg">
-                                              <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">How can I contact Faridpur IT Institute?</h3>
-                                              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">Email us at <a href="mailto:info@faridpurit.com" className="text-[#005fb8] dark:text-[#60cdff] font-medium underline">info@faridpurit.com</a>, visit <a href="https://faridpurit.com/" className="text-[#005fb8] dark:text-[#60cdff] font-medium underline">faridpurit.com</a>, or meet us at 19/A, Sharmin Villa (4th Floor), Rajendra College Road, Faridpur Sadar.</p>
-                                          </div>
-                                      </div>
-                                  </section>
-                              </div>
-                          </article>
-
-                      </main>
-                  </div> 
-
-                  {/* Formal Official Footer (Fully Responsive + Strictly No-Wrap Action Links) */}
-                  <footer className="w-full glass-panel border-t border-gray-200/50 dark:border-white/10 py-5 mt-auto relative z-20 shrink-0">
-                      <div className="max-w-6xl mx-auto px-4 flex flex-col lg:flex-row justify-between items-center gap-3.5">
-                          <div className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 text-center lg:text-left space-y-1 max-w-full">
-                              <p className="font-semibold text-gray-800 dark:text-gray-200">
-                                  &copy; {new Date().getFullYear()} Faridpur IT Institute <span className="text-gray-400 font-normal">• faridpurit.com</span>
-                              </p>
-                              <p className="text-[10px] sm:text-[11px] leading-snug opacity-90">
-                                  19/A, Sharmin Villa (4th Floor), Rajendra College Road, Faridpur Sadar, Dhaka Division
-                              </p>
-                          </div>
-
-                          <nav aria-label="Footer Links" className="w-full lg:w-auto flex items-center justify-center lg:justify-end flex-nowrap overflow-x-auto hide-scrollbar gap-3 sm:gap-5 py-1 text-[11px] sm:text-xs font-medium text-gray-600 dark:text-gray-300">
-                              <a href="https://faridpurit.com/" target="_blank" rel="noreferrer" className="whitespace-nowrap shrink-0 hover:text-[#005fb8] dark:hover:text-[#60cdff] transition-colors">Website</a>
-                              <span className="text-gray-300 dark:text-gray-700 shrink-0">•</span>
-                              <a href="mailto:info@faridpurit.com" className="whitespace-nowrap shrink-0 hover:text-[#005fb8] dark:hover:text-[#60cdff] transition-colors">info@faridpurit.com</a>
-                              <span className="text-gray-300 dark:text-gray-700 shrink-0">•</span>
-                              <a href="https://wa.me/8801642890942" target="_blank" rel="noreferrer" className="whitespace-nowrap shrink-0 hover:text-[#005fb8] dark:hover:text-[#60cdff] transition-colors">Support</a>
-                              <span className="text-gray-300 dark:text-gray-700 shrink-0">•</span>
-                              <a href="#login" className="whitespace-nowrap shrink-0 font-semibold text-[#005fb8] dark:text-[#facc15] hover:underline transition-colors">Portal Login</a>
-                          </nav>
-                      </div>
-                  </footer>
-
-                
-{/* 🚀 RESPONSIVE & THEMED LOGIN MODAL */}
-                  {showLoginModal && (
-                      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 dark:bg-black/70 backdrop-blur-sm transition-all" onClick={() => {setShowLoginModal(false); window.location.hash = '';}}>
-                          <div className="w-full max-w-[440px] bg-white dark:bg-[#161616] p-6 sm:p-8 md:p-10 rounded-[24px] shadow-[0_20px_60px_rgba(0,0,0,0.1)] dark:shadow-2xl modal-enter relative border border-gray-200 dark:border-white/5 overflow-hidden" onClick={e => e.stopPropagation()}>
-                              
-                              {/* Glowing Orb Animation */}
-                              <div className="absolute inset-0 overflow-hidden pointer-events-none flex items-center justify-center">
-                                  <div className="w-[300px] h-[300px] bg-blue-500/10 dark:bg-[#60cdff]/10 rounded-full blur-[80px] animate-pulse"></div>
-                              </div>
-
-                              <a href="#" onClick={(e) => { e.preventDefault(); playSound('cancel'); setShowLoginModal(false); window.location.hash = ''; }} className="absolute top-4 right-4 p-2 text-gray-500 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-[#202020] hover:bg-gray-200 dark:hover:bg-[#333] rounded-full transition-colors z-20">
-                                  <Icon name="x" className="w-4 h-4" />
-                              </a>
-
-                              <div className="text-center mb-8 mt-2 relative z-10">
-                                  <h2 className="text-2xl md:text-[26px] font-bold text-gray-900 dark:text-white tracking-tight mb-2">Welcome Back</h2>
-                                  <p className="text-[13px] text-gray-500 dark:text-gray-400 font-medium">
-                                      Don't have an account yet? <a href="#signup" onClick={() => playSound('click')} className="text-[#005fb8] dark:text-[#60cdff] hover:underline font-semibold transition-colors">Sign up</a>
-                                  </p>
-                              </div>
-
-                              <form onSubmit={handleLogin} className="space-y-4 relative z-10" autoComplete="off">
-                                  <div className="relative flex items-center group">
-                                      <Icon name="user" className="w-4 h-4 absolute left-4 text-gray-400 dark:text-gray-500 group-focus-within:text-[#005fb8] dark:group-focus-within:text-[#60cdff] transition-colors" />
-                                      <input 
-                                          type="text" 
-                                          value={cred.userId} 
-                                          onChange={e=>setCred({...cred, userId: e.target.value})} 
-                                          className="w-full bg-gray-50 dark:bg-[#1e1e1e] border border-gray-200 dark:border-transparent text-gray-900 dark:text-white text-sm font-medium rounded-xl pl-11 pr-4 py-3.5 focus:outline-none focus:ring-1 focus:ring-[#005fb8] dark:focus:ring-[#60cdff]/50 transition-all placeholder-gray-400 dark:placeholder-gray-500" 
-                                          required 
-                                          autoComplete="username" 
-                                          placeholder="User ID / Phone" 
-                                      />
-                                  </div>
-
-                                  <div className="relative flex items-center group">
-                                      <Icon name="lock" className="w-4 h-4 absolute left-4 text-gray-400 dark:text-gray-500 group-focus-within:text-[#005fb8] dark:group-focus-within:text-[#60cdff] transition-colors" />
-                                      <input 
-                                          type={showPassword ? "text" : "password"} 
-                                          value={cred.password} 
-                                          onChange={e=>setCred({...cred, password: e.target.value})} 
-                                          className="w-full bg-gray-50 dark:bg-[#1e1e1e] border border-gray-200 dark:border-transparent text-gray-900 dark:text-white text-sm font-medium rounded-xl pl-11 pr-11 py-3.5 focus:outline-none focus:ring-1 focus:ring-[#005fb8] dark:focus:ring-[#60cdff]/50 transition-all placeholder-gray-400 dark:placeholder-gray-500" 
-                                          required 
-                                          placeholder="Password" 
-                                      />
-                                      <button type="button" onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setShowPassword(!showPassword); }} className="absolute right-4 p-1 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-white transition-colors focus:outline-none">
-                                          <Icon name={showPassword ? "eye-off" : "eye"} className="w-4 h-4" />
-                                      </button>
-                                  </div>
-
-                                  <button type="submit" disabled={cred.loading} className="w-full bg-[#005fb8] dark:bg-[#2563eb] hover:bg-[#004a94] dark:hover:bg-[#1d4ed8] text-white font-bold py-3.5 rounded-xl transition-all mt-2 flex justify-center items-center gap-2 text-sm shadow-md disabled:opacity-50 win-button">
-                                      {cred.loading ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : null}
-                                      {cred.loading ? 'Authenticating...' : 'Secure Login'}
-                                  </button>
-                              </form>
-
-                              <div className="mt-6 mb-6 flex items-center gap-4 relative z-10">
-                                  <div className="flex-1 h-px bg-gray-200 dark:bg-[#333]"></div>
-                                  <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">OR</span>
-                                  <div className="flex-1 h-px bg-gray-200 dark:bg-[#333]"></div>
-                              </div>
-
-                              <div className="grid grid-cols-3 gap-3 relative z-10">
-                                  <a href="https://facebook.com/faridpurit" target="_blank" rel="noreferrer" className="flex justify-center items-center py-3 bg-gray-50 dark:bg-[#202020] hover:bg-gray-100 dark:hover:bg-[#2a2a2a] border border-gray-200 dark:border-transparent rounded-xl transition-colors text-gray-600 dark:text-gray-400 hover:text-[#1877F2] dark:hover:text-white shadow-sm dark:shadow-none win-button">
-                                      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                                  </a>
-                                  <a href="https://google.com" target="_blank" rel="noreferrer" className="flex justify-center items-center py-3 bg-gray-50 dark:bg-[#202020] hover:bg-gray-100 dark:hover:bg-[#2a2a2a] border border-gray-200 dark:border-transparent rounded-xl transition-colors text-gray-600 dark:text-gray-400 hover:text-[#ea4335] dark:hover:text-white shadow-sm dark:shadow-none win-button">
-                                      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.24 10.285V14.4h6.806c-.275 1.765-2.056 5.174-6.806 5.174-4.095 0-7.439-3.389-7.439-7.574s3.345-7.574 7.439-7.574c2.33 0 3.891.989 4.785 1.849l3.254-3.138C18.189 1.186 15.479 0 12.24 0c-6.635 0-12 5.365-12 12s5.365 12 12 12c6.926 0 11.52-4.869 11.52-11.726 0-.788-.085-1.39-.189-1.989H12.24z"/></svg>
-                                  </a>
-                                  <a href="https://wa.me/8801642890942" target="_blank" rel="noreferrer" className="flex justify-center items-center py-3 bg-gray-50 dark:bg-[#202020] hover:bg-gray-100 dark:hover:bg-[#2a2a2a] border border-gray-200 dark:border-transparent rounded-xl transition-colors text-gray-600 dark:text-gray-400 hover:text-[#25D366] dark:hover:text-white shadow-sm dark:shadow-none win-button">
-                                      <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                                  </a>
-                              </div>
-                          </div>
-                      </div>
-                  )}
+                          </main>
+                  </div>
 
                 {/* 🚀 RESPONSIVE & WIDE REGISTER MODAL (2 Columns on PC) */}
                   {showRegisterModal && (
@@ -33811,6 +33574,836 @@ const SmartPhoneAction = ({ phone }) => {
             );
         };
 
+       // ==========================================
+        // 🏙️ FARIDPUR CITY HUB (RENT, SALE, USED ITEMS, HOTELS, RESTAURANTS, HOSPITALS, BLOOD DONORS)
+        // ==========================================
+        const CityHubView = ({
+            auth = null,
+            listings = [],
+            inquiries = [],
+            executeAPI,
+            fetchOrders,
+            addToast,
+            isPublicMode = false,
+            isDarkMode = false,
+            setIsDarkMode,
+            onOpenJobs,
+            onClose
+        }) => {
+            const playAudio = (t) => { if (typeof window.playSound === 'function') window.playSound(t); };
+            const isAdminMgr = Boolean(auth && ['Admin', 'Manager'].includes(auth.role));
+            const myIdLow = String(auth?.userId || '').trim().toLowerCase();
+
+            const CATEGORIES = [
+                { id: 'All', label: 'সবগুলো', icon: 'grid' },
+                { id: 'Rent & Mess', label: 'বাসা ও মেস', icon: 'home' },
+                { id: 'Flat & Land', label: 'ফ্ল্যাট ও জমি', icon: 'building' },
+                { id: 'Used Items', label: 'পুরাতন জিনিস', icon: 'shopping-bag' },
+                { id: 'Hotel', label: 'আবাসিক হোটেল', icon: 'bed' },
+                { id: 'Restaurant', label: 'রেস্টুরেন্ট', icon: 'utensils' },
+                { id: 'Education', label: 'শিক্ষা ও কোচিং', icon: 'graduation-cap' },
+                { id: 'Hospital', label: 'হাসপাতাল', icon: 'heart-pulse' },
+                { id: 'Blood Donor', label: 'ব্লাড ডোনার', icon: 'droplet' }
+            ];
+            const BLOOD_GROUPS = ['All', 'A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+            const PUBLIC_CALL_CATS = ['Hotel', 'Restaurant', 'Hospital', 'Blood Donor', 'Education'];
+
+            const [pubListings, setPubListings] = useState(listings);
+            const [loadingPub, setLoadingPub] = useState(isPublicMode && listings.length === 0);
+            const [activeTab, setActiveTab] = useState('browse'); // 'browse' | 'pending' | 'inquiries'
+            const [cat, setCat] = useState('All');
+            const [bloodFilter, setBloodFilter] = useState('All');
+            const [searchQ, setSearchQ] = useState('');
+            const [busyId, setBusyId] = useState(null);
+
+            const [postModal, setPostModal] = useState({
+                isOpen: false, id: null, category: 'Rent & Mess', title: '', location: 'ফরিদপুর সদর',
+                price: '', details: '', ownerContact: '', bloodGroup: 'O+', imageUrl: '',
+                localPreviewUrl: '', pendingBase64: '', saving: false
+            });
+            const [inqModal, setInqModal] = useState({
+                isOpen: false, item: null, clientName: auth?.name || '', clientPhone: '', note: '', saving: false
+            });
+
+            useEffect(() => {
+                if (!isPublicMode) return;
+                let cancelled = false;
+                setLoadingPub(true);
+                fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'get_public_city_hub' })
+                })
+                    .then(r => r.json())
+                    .then(d => { if (!cancelled && d?.success && Array.isArray(d.listings)) setPubListings(d.listings); if (!cancelled) setLoadingPub(false); })
+                    .catch(() => { if (!cancelled) setLoadingPub(false); });
+                return () => { cancelled = true; };
+            }, [isPublicMode]);
+
+            const sourceList = isPublicMode ? pubListings : listings;
+            const pendingList = useMemo(() => sourceList.filter(x => x.status === 'Pending'), [sourceList]);
+            const approvedList = useMemo(() => sourceList.filter(x => x.status === 'Approved' || (!isAdminMgr && myIdLow && String(x.postedById || '').toLowerCase() === myIdLow)), [sourceList, isAdminMgr, myIdLow]);
+
+            const filteredItems = useMemo(() => {
+                const base = activeTab === 'pending' ? pendingList : approvedList;
+                const q = searchQ.trim().toLowerCase();
+                return base.filter(x => {
+                    if (cat !== 'All' && x.category !== cat) return false;
+                    if (cat === 'Blood Donor' && bloodFilter !== 'All' && x.bloodGroup !== bloodFilter) return false;
+                    if (q && !`${x.title} ${x.location} ${x.details} ${x.category} ${x.bloodGroup}`.toLowerCase().includes(q)) return false;
+                    return true;
+                });
+            }, [activeTab, pendingList, approvedList, cat, bloodFilter, searchQ]);
+
+            const handlePickImage = (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const img = new Image();
+                const objUrl = URL.createObjectURL(file);
+                img.onload = () => {
+                    const sc = Math.min(1, 960 / img.width);
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(img.width * sc);
+                    c.height = Math.round(img.height * sc);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    const dataUrl = c.toDataURL('image/jpeg', 0.8);
+                    setPostModal(p => ({ ...p, localPreviewUrl: dataUrl, pendingBase64: dataUrl.split(',')[1] }));
+                    URL.revokeObjectURL(objUrl);
+                };
+                img.onerror = () => { URL.revokeObjectURL(objUrl); addToast('ইমেজ পড়া যায়নি।', 'error'); };
+                img.src = objUrl;
+                e.target.value = '';
+            };
+
+            const handleSavePost = async (e) => {
+                e.preventDefault();
+                setPostModal(p => ({ ...p, saving: true }));
+                playAudio('action');
+                try {
+                    let finalImg = postModal.imageUrl;
+                    if (postModal.pendingBase64) {
+                        const upRes = await executeAPI({ action: 'upload_chat_file', filename: `hub_${Date.now()}.jpg`, mimeType: 'image/jpeg', data: postModal.pendingBase64 });
+                        const upData = await upRes.json();
+                        if (upData?.success && upData.fileId) finalImg = `https://lh3.googleusercontent.com/d/${upData.fileId}=w1000`;
+                        else { addToast('ছবি আপলোড ব্যর্থ হয়েছে।', 'error'); setPostModal(p => ({ ...p, saving: false })); return; }
+                    }
+                    const res = await executeAPI({
+                        action: 'save_city_listing',
+                        listing: {
+                            id: postModal.id, category: postModal.category, title: postModal.title,
+                            location: postModal.location, price: postModal.price, details: postModal.details,
+                            ownerContact: postModal.ownerContact,
+                            bloodGroup: postModal.category === 'Blood Donor' ? postModal.bloodGroup : '',
+                            imageUrl: finalImg
+                        }
+                    });
+                    const data = await res.json();
+                    if (data?.success) {
+                        playAudio('success');
+                        addToast(data.message, 'success');
+                        setPostModal(p => ({ ...p, isOpen: false, saving: false, localPreviewUrl: '', pendingBase64: '' }));
+                        if (typeof fetchOrders === 'function') fetchOrders(true);
+                    } else {
+                        addToast(data?.message || 'সেভ করা যায়নি।', 'error');
+                        setPostModal(p => ({ ...p, saving: false }));
+                    }
+                } catch (err) {
+                    addToast('নেটওয়ার্ক এরর।', 'error');
+                    setPostModal(p => ({ ...p, saving: false }));
+                }
+            };
+
+            const handleModerate = async (item, nextStatus) => {
+                setBusyId(item.id);
+                playAudio('action');
+                try {
+                    const res = await executeAPI({ action: 'moderate_city_listing', id: item.id, status: nextStatus });
+                    const data = await res.json();
+                    if (data?.success) { addToast(data.message, 'success'); fetchOrders(true); }
+                } catch (e) {}
+                setBusyId(null);
+            };
+
+            const handleDelete = async (item) => {
+                if (!window.confirm(`"${item.title}" ডিলিট করবেন?`)) return;
+                setBusyId(item.id);
+                try {
+                    const res = await executeAPI({ action: 'delete_city_listing', id: item.id });
+                    const data = await res.json();
+                    if (data?.success) { addToast(data.message, 'info'); fetchOrders(true); }
+                } catch (e) {}
+                setBusyId(null);
+            };
+
+            const handleSubmitInquiry = async (e) => {
+                e.preventDefault();
+                setInqModal(p => ({ ...p, saving: true }));
+                playAudio('action');
+                try {
+                    const res = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'submit_hub_inquiry',
+                            inquiry: {
+                                listingId: inqModal.item.id, listingTitle: inqModal.item.title, category: inqModal.item.category,
+                                clientName: inqModal.clientName, clientPhone: inqModal.clientPhone, note: inqModal.note
+                            }
+                        })
+                    });
+                    const data = await res.json();
+                    if (data?.success) {
+                        playAudio('success');
+                        addToast(data.message, 'success');
+                        setInqModal({ isOpen: false, item: null, clientName: auth?.name || '', clientPhone: '', note: '', saving: false });
+                        if (typeof fetchOrders === 'function' && isAdminMgr) fetchOrders(true);
+                    } else {
+                        addToast(data?.message || 'জমা দেওয়া যায়নি।', 'error');
+                        setInqModal(p => ({ ...p, saving: false }));
+                    }
+                } catch (err) {
+                    addToast('নেটওয়ার্ক এরর।', 'error');
+                    setInqModal(p => ({ ...p, saving: false }));
+                }
+            };
+
+            const content = (
+                <div className="space-y-4 pb-12 w-full max-w-full overflow-x-hidden">
+                    {/* Minimal No-Wrap Header */}
+                    <div className="glass-panel p-3.5 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3">
+                        <div className="flex items-center justify-between gap-2 flex-nowrap">
+                            <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2 min-w-0 truncate">
+                                <Icon name="map-pin" className="w-5 h-5 text-[#005fb8] shrink-0" />
+                                <span className="truncate whitespace-nowrap">City Hub</span>
+                            </h2>
+
+                            <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        playAudio('click');
+                                        const u = `${window.location.origin}/?hub=1`;
+                                        if (navigator.clipboard) navigator.clipboard.writeText(u);
+                                        addToast('পাবলিক লিংক কপি হয়েছে!', 'success');
+                                    }}
+                                    className="h-8 sm:h-9 px-2.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-700 dark:text-gray-200 text-xs font-bold flex items-center gap-1 whitespace-nowrap"
+                                    title="Share Public Link"
+                                >
+                                    <Icon name="share-2" className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="hidden sm:inline">Share</span>
+                                </button>
+                                {auth && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            playAudio('click');
+                                            setPostModal({
+                                                isOpen: true, id: null, category: cat !== 'All' ? cat : 'Rent & Mess',
+                                                title: '', location: 'ফরিদপুর সদর', price: '', details: '',
+                                                ownerContact: '', bloodGroup: 'O+', imageUrl: '', localPreviewUrl: '', pendingBase64: '', saving: false
+                                            });
+                                        }}
+                                        className="h-8 sm:h-9 px-3 sm:px-4 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap win-button"
+                                    >
+                                        <Icon name="plus" className="w-3.5 h-3.5 shrink-0" />
+                                        <span>নতুন পোস্ট</span>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Admin Tabs (Browse / Approval / Inquiries) */}
+                        {isAdminMgr && !isPublicMode && (
+                            <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-nowrap pt-1 border-t border-gray-100 dark:border-white/5">
+                                {[
+                                    { id: 'browse', label: `পাবলিক (${approvedList.length})` },
+                                    { id: 'pending', label: `অ্যাপ্রুভাল (${pendingList.length})` },
+                                    { id: 'inquiries', label: `কন্টাক্ট রিকোয়েস্ট (${inquiries.length})` }
+                                ].map(t => (
+                                    <button key={t.id} type="button" onClick={() => setActiveTab(t.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${activeTab === t.id ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>
+                                        {t.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* Category Chips + Search */}
+                        {activeTab !== 'inquiries' && (
+                            <div className="space-y-2.5 pt-2 border-t border-gray-100 dark:border-white/5">
+                                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-nowrap">
+                                    {CATEGORIES.map(c => (
+                                        <button
+                                            key={c.id}
+                                            type="button"
+                                            onClick={() => { playAudio('click'); setCat(c.id); }}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${cat === c.id ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}
+                                        >
+                                            <Icon name={c.icon} className="w-3.5 h-3.5 shrink-0" />
+                                            <span>{c.label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <div className="flex items-center bg-white dark:bg-dark-800 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 flex-1 min-w-0">
+                                        <Icon name="search" className="w-3.5 h-3.5 text-gray-400 mr-2 shrink-0" />
+                                        <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="এলাকা, টাইটেল বা তথ্য খুঁজুন..." className="bg-transparent border-none outline-none w-full text-xs sm:text-sm" />
+                                    </div>
+                                    {cat === 'Blood Donor' && (
+                                        <div className="flex items-center gap-1 overflow-x-auto hide-scrollbar flex-nowrap">
+                                            {BLOOD_GROUPS.map(bg => (
+                                                <button key={bg} type="button" onClick={() => setBloodFilter(bg)} className={`px-2.5 py-1.5 rounded-lg text-xs font-numbers font-bold whitespace-nowrap shrink-0 ${bloodFilter === bg ? 'bg-rose-600 text-white' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}`}>
+                                                    {bg}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* ADMIN INQUIRIES LIST */}
+                    {activeTab === 'inquiries' && isAdminMgr ? (
+                        <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 divide-y divide-gray-100 dark:divide-white/5 overflow-hidden">
+                            {inquiries.length === 0 ? (
+                                <div className="py-12 text-center text-xs text-gray-500">কোনো রিকোয়েস্ট নেই।</div>
+                            ) : inquiries.map(q => (
+                                <div key={q.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="space-y-1 min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-bold whitespace-nowrap">{q.category}</span>
+                                            <span className="text-sm font-bold text-gray-900 dark:text-white">{q.listingTitle}</span>
+                                            <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">{q.status}</span>
+                                        </div>
+                                        <p className="text-xs text-gray-600 dark:text-gray-300">
+                                            আগ্রহী: <strong>{q.clientName}</strong> (<span className="font-mono-code">{q.clientPhone}</span>)
+                                            {q.ownerContact && <> • পোস্টকারী: <span className="font-mono-code font-bold text-emerald-600">{q.ownerContact}</span></>}
+                                        </p>
+                                        {q.note && <p className="text-xs text-gray-500">{q.note}</p>}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+                                        <a href={`https://wa.me/88${String(q.clientPhone || '').replace(/^(\+?88)/, '')}`} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold whitespace-nowrap">WhatsApp</a>
+                                        {q.status !== 'Connected' && (
+                                            <button type="button" onClick={async () => { await executeAPI({ action: 'update_hub_inquiry_status', id: q.id, status: 'Connected' }); addToast('Connected marked!', 'success'); fetchOrders(true); }} className="px-3 py-1.5 rounded-lg bg-[#005fb8] text-white text-xs font-bold whitespace-nowrap">Done</button>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : loadingPub ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {[1, 2, 3, 4].map(n => <div key={n} className="h-64 rounded-2xl glass-panel animate-pulse" />)}
+                        </div>
+                    ) : filteredItems.length === 0 ? (
+                        <div className="glass-panel py-12 text-center rounded-2xl border border-dashed text-xs text-gray-500">কোনো তথ্য পাওয়া যায়নি।</div>
+                    ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {filteredItems.map(item => {
+                                const isDirectCall = PUBLIC_CALL_CATS.includes(item.category) && item.publicContact;
+                                const canManage = isAdminMgr || (myIdLow && String(item.postedById || '').toLowerCase() === myIdLow);
+                                return (
+                                    <div key={item.id} className="glass-panel rounded-2xl border border-gray-200/80 dark:border-white/10 overflow-hidden flex flex-col">
+                                        {item.imageUrl && (
+                                            <div className="relative aspect-video bg-gray-100 dark:bg-dark-900 overflow-hidden">
+                                                <img src={item.imageUrl} alt={item.title} loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover block" />
+                                            </div>
+                                        )}
+                                        <div className="p-3.5 flex-1 flex flex-col gap-2">
+                                            <div className="flex items-center justify-between gap-1.5 flex-nowrap">
+                                                <div className="flex items-center gap-1.5 flex-nowrap overflow-hidden">
+                                                    <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-bold whitespace-nowrap shrink-0">{item.category}</span>
+                                                    {item.bloodGroup && <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-numbers font-bold whitespace-nowrap shrink-0">{item.bloodGroup}</span>}
+                                                </div>
+                                                {item.status !== 'Approved' && (
+                                                    <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9px] font-bold uppercase whitespace-nowrap shrink-0">{item.status}</span>
+                                                )}
+                                            </div>
+
+                                            <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 dark:text-white leading-snug whitespace-normal break-words">{item.title}</h3>
+                                            <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                                                <Icon name="map-pin" className="w-3 h-3 shrink-0 text-rose-500" />
+                                                <span className="truncate">{item.location}</span>
+                                            </p>
+                                            {item.details && <p className="text-xs text-gray-600 dark:text-gray-300 line-clamp-3 leading-relaxed flex-1">{item.details}</p>}
+
+                                            <div className="pt-2.5 mt-auto border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-2 flex-nowrap">
+                                                <span className="text-sm font-numbers font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap truncate">
+                                                    {item.price || (item.bloodGroup ? 'Emergency' : 'Info')}
+                                                </span>
+
+                                                <div className="flex items-center gap-1 shrink-0 flex-nowrap">
+                                                    {activeTab === 'pending' && isAdminMgr ? (
+                                                        <>
+                                                            <button type="button" disabled={busyId === item.id} onClick={() => handleModerate(item, 'Approved')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold whitespace-nowrap">Approve</button>
+                                                            <button type="button" disabled={busyId === item.id} onClick={() => handleModerate(item, 'Rejected')} className="px-2 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-[11px] font-bold whitespace-nowrap">Reject</button>
+                                                        </>
+                                                    ) : isDirectCall ? (
+                                                        <a href={`tel:${item.publicContact}`} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 whitespace-nowrap">
+                                                            <Icon name="phone" className="w-3 h-3 shrink-0" /> কল করুন
+                                                        </a>
+                                                    ) : (
+                                                        <button type="button" onClick={() => { playAudio('click'); setInqModal({ isOpen: true, item, clientName: auth?.name || '', clientPhone: '', note: '', saving: false }); }} className="px-3 py-1.5 rounded-lg bg-[#005fb8] hover:bg-[#004a94] text-white text-[11px] font-bold whitespace-nowrap win-button">
+                                                            যোগাযোগ করুন
+                                                        </button>
+                                                    )}
+                                                    {canManage && !isPublicMode && (
+                                                        <button type="button" disabled={busyId === item.id} onClick={() => handleDelete(item)} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 shrink-0" title="Delete">
+                                                            <Icon name="trash-2" className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {/* Add Listing Modal (Deferred Image Upload) */}
+                    <Modal isOpen={postModal.isOpen} onClose={() => setPostModal(p => ({ ...p, isOpen: false }))} title="নতুন তথ্য / বিজ্ঞাপন দিন" maxWidth="max-w-lg" compact={true}>
+                        <form onSubmit={handleSavePost} className="space-y-3">
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">ক্যাটাগরি *</label>
+                                    <select value={postModal.category} onChange={e => setPostModal(p => ({ ...p, category: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold">
+                                        {CATEGORIES.filter(c => c.id !== 'All').map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                                    </select>
+                                </div>
+                                {postModal.category === 'Blood Donor' ? (
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-rose-600 uppercase mb-1">ব্লাড গ্রুপ *</label>
+                                        <select value={postModal.bloodGroup} onChange={e => setPostModal(p => ({ ...p, bloodGroup: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold">
+                                            {BLOOD_GROUPS.filter(b => b !== 'All').map(b => <option key={b} value={b}>{b}</option>)}
+                                        </select>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">ভাড়া / দাম (Optional)</label>
+                                        <input type="text" value={postModal.price} onChange={e => setPostModal(p => ({ ...p, price: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-semibold" placeholder="যেমন: ৳3,500/মাস" />
+                                    </div>
+                                )}
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">টাইটেল *</label>
+                                <input type="text" required value={postModal.title} onChange={e => setPostModal(p => ({ ...p, title: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-bold" placeholder="যেমন: রাজেন্দ্র কলেজ রোডে ১ সিট খালি / Core i5 ল্যাপটপ" />
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">লোকেশন *</label>
+                                    <input type="text" required value={postModal.location} onChange={e => setPostModal(p => ({ ...p, location: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-semibold" placeholder="এলাকার নাম" />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">কন্টাক্ট নাম্বার *</label>
+                                    <input type="tel" required value={postModal.ownerContact} onChange={e => setPostModal(p => ({ ...p, ownerContact: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-mono-code" placeholder="01XXXXXXXXX" />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">ছবি (Optional — সেভ করলে আপলোড হবে)</label>
+                                <div className="flex items-center gap-2">
+                                    <label className="px-3 py-2 rounded-lg bg-[#005fb8] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                                        <Icon name="image" className="w-3.5 h-3.5" /> ছবি বেছে নিন
+                                        <input type="file" accept="image/*" onChange={handlePickImage} className="hidden" />
+                                    </label>
+                                    {(postModal.localPreviewUrl || postModal.imageUrl) && (
+                                        <img src={postModal.localPreviewUrl || postModal.imageUrl} alt="" className="w-16 h-10 rounded object-cover border" />
+                                    )}
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">বিস্তারিত *</label>
+                                <textarea rows="3" required value={postModal.details} onChange={e => setPostModal(p => ({ ...p, details: e.target.value }))} className="w-full input-style px-3 py-2 text-xs" placeholder="সুবিধা, শর্তাবলি বা জরুরি তথ্য লিখুন..." />
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
+                                <button type="button" onClick={() => setPostModal(p => ({ ...p, isOpen: false }))} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-xs font-bold">Cancel</button>
+                                <button type="submit" disabled={postModal.saving} className="px-5 py-2 rounded-xl bg-[#005fb8] text-white text-xs font-bold win-button">
+                                    {postModal.saving ? 'Saving...' : 'সাবমিট করুন'}
+                                </button>
+                            </div>
+                        </form>
+                    </Modal>
+
+                    {/* Contact via Admin Modal */}
+                    <Modal isOpen={inqModal.isOpen} onClose={() => setInqModal(p => ({ ...p, isOpen: false }))} title="যোগাযোগের রিকোয়েস্ট" maxWidth="max-w-sm" compact={true}>
+                        {inqModal.item && (
+                            <form onSubmit={handleSubmitInquiry} className="space-y-3">
+                                <div className="p-2.5 rounded-xl bg-blue-500/[0.07] border border-blue-200/60 dark:border-blue-500/20 text-xs font-bold text-gray-800 dark:text-gray-200">
+                                    {inqModal.item.title}
+                                </div>
+                                <input type="text" required value={inqModal.clientName} onChange={e => setInqModal(p => ({ ...p, clientName: e.target.value }))} className="w-full input-style px-3 py-2 text-sm" placeholder="আপনার নাম *" />
+                                <input type="tel" required minLength={10} value={inqModal.clientPhone} onChange={e => setInqModal(p => ({ ...p, clientPhone: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-mono-code" placeholder="মোবাইল / WhatsApp নাম্বার *" />
+                                <textarea rows="2" value={inqModal.note} onChange={e => setInqModal(p => ({ ...p, note: e.target.value }))} className="w-full input-style px-3 py-2 text-xs resize-none" placeholder="কবে থেকে লাগবে বা কোনো প্রশ্ন..." />
+                                <button type="submit" disabled={inqModal.saving} className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold win-button">
+                                    {inqModal.saving ? 'পাঠানো হচ্ছে...' : 'রিকোয়েস্ট পাঠান'}
+                                </button>
+                            </form>
+                        )}
+                    </Modal>
+                </div>
+            );
+
+            if (!isPublicMode) return content;
+
+            return (
+                <div className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-hidden bg-gray-50/40 dark:bg-[#0b0b0d] text-gray-900 dark:text-gray-100 flex flex-col">
+                    <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#141416]/95 backdrop-blur-xl border-b border-gray-200/80 dark:border-white/10 px-3 sm:px-6 lg:px-8 py-3">
+                        <div className="w-full flex items-center justify-between gap-2 flex-nowrap">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <button type="button" onClick={onClose} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center shrink-0"><Icon name="arrow-left" className="w-4 h-4" /></button>
+                                <span className="text-xs sm:text-sm font-bold whitespace-nowrap truncate">Faridpur City Hub</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+                                {onOpenJobs && <button type="button" onClick={onOpenJobs} className="h-8 px-2.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-bold whitespace-nowrap">Job Board</button>}
+                                <button type="button" onClick={() => setIsDarkMode(p => !p)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center shrink-0"><Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" /></button>
+                                <button type="button" onClick={onClose} className="h-8 px-3 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold whitespace-nowrap">Home</button>
+                            </div>
+                        </div>
+                    </header>
+                    <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 py-5">{content}</main>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // 💼 JOB BOARD (ADMIN-MEDIATED APPLICATIONS)
+        // ==========================================
+        const JobBoardView = ({
+            auth = null,
+            jobs = [],
+            applications = [],
+            executeAPI,
+            fetchOrders,
+            addToast,
+            isPublicMode = false,
+            isDarkMode = false,
+            setIsDarkMode,
+            onOpenHub,
+            onClose
+        }) => {
+            const playAudio = (t) => { if (typeof window.playSound === 'function') window.playSound(t); };
+            const isAdminMgr = Boolean(auth && ['Admin', 'Manager'].includes(auth.role));
+            const JOB_TYPES = ['All', 'Remote', 'Local', 'Freelance', 'Internship', 'Full-Time', 'Part-Time'];
+
+            const [pubJobs, setPubJobs] = useState(jobs);
+            const [loadingPub, setLoadingPub] = useState(isPublicMode && jobs.length === 0);
+            const [activeTab, setActiveTab] = useState('jobs'); // 'jobs' | 'applications'
+            const [typeFilter, setTypeFilter] = useState('All');
+            const [searchQ, setSearchQ] = useState('');
+
+            const [jobModal, setJobModal] = useState({
+                isOpen: false, id: null, title: '', company: 'Faridpur IT Partner', jobType: 'Remote',
+                location: 'Faridpur / Remote', salary: '', description: '', deadline: '', saving: false
+            });
+            const [applyModal, setApplyModal] = useState({
+                isOpen: false, job: null, applicantName: auth?.name || '', phone: '', email: auth?.email || '',
+                portfolioUrl: '', note: '', saving: false
+            });
+
+            useEffect(() => {
+                if (!isPublicMode) return;
+                let cancelled = false;
+                setLoadingPub(true);
+                fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'get_public_jobs' })
+                })
+                    .then(r => r.json())
+                    .then(d => { if (!cancelled && d?.success && Array.isArray(d.jobs)) setPubJobs(d.jobs); if (!cancelled) setLoadingPub(false); })
+                    .catch(() => { if (!cancelled) setLoadingPub(false); });
+                return () => { cancelled = true; };
+            }, [isPublicMode]);
+
+            const sourceJobs = isPublicMode ? pubJobs : jobs;
+            const filteredJobs = useMemo(() => {
+                const q = searchQ.trim().toLowerCase();
+                return sourceJobs.filter(j => {
+                    if (!isAdminMgr && j.status !== 'Approved') return false;
+                    if (typeFilter !== 'All' && j.jobType !== typeFilter) return false;
+                    if (q && !`${j.title} ${j.company} ${j.location} ${j.description}`.toLowerCase().includes(q)) return false;
+                    return true;
+                });
+            }, [sourceJobs, isAdminMgr, typeFilter, searchQ]);
+
+            const handleSaveJob = async (e) => {
+                e.preventDefault();
+                setJobModal(p => ({ ...p, saving: true }));
+                playAudio('action');
+                try {
+                    const res = await executeAPI({ action: 'save_job', job: jobModal });
+                    const data = await res.json();
+                    if (data?.success) {
+                        playAudio('success');
+                        addToast(data.message, 'success');
+                        setJobModal(p => ({ ...p, isOpen: false, saving: false }));
+                        fetchOrders(true);
+                    } else {
+                        addToast(data?.message || 'সেভ ব্যর্থ।', 'error');
+                        setJobModal(p => ({ ...p, saving: false }));
+                    }
+                } catch (err) {
+                    addToast('নেটওয়ার্ক এরর।', 'error');
+                    setJobModal(p => ({ ...p, saving: false }));
+                }
+            };
+
+            const handleApply = async (e) => {
+                e.preventDefault();
+                setApplyModal(p => ({ ...p, saving: true }));
+                playAudio('action');
+                try {
+                    const res = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'apply_job',
+                            application: {
+                                jobId: applyModal.job.id, jobTitle: applyModal.job.title,
+                                applicantName: applyModal.applicantName, phone: applyModal.phone,
+                                email: applyModal.email, portfolioUrl: applyModal.portfolioUrl, note: applyModal.note
+                            }
+                        })
+                    });
+                    const data = await res.json();
+                    if (data?.success) {
+                        playAudio('success');
+                        addToast(data.message, 'success');
+                        setApplyModal(p => ({ ...p, isOpen: false, saving: false }));
+                        if (typeof fetchOrders === 'function' && isAdminMgr) fetchOrders(true);
+                    } else {
+                        addToast(data?.message || 'আবেদন জমা হয়নি।', 'error');
+                        setApplyModal(p => ({ ...p, saving: false }));
+                    }
+                } catch (err) {
+                    addToast('নেটওয়ার্ক এরর।', 'error');
+                    setApplyModal(p => ({ ...p, saving: false }));
+                }
+            };
+
+            const content = (
+                <div className="space-y-4 pb-12 w-full max-w-full overflow-x-hidden">
+                    <div className="glass-panel p-3.5 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3">
+                        <div className="flex items-center justify-between gap-2 flex-nowrap">
+                            <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2 min-w-0 truncate">
+                                <Icon name="briefcase" className="w-5 h-5 text-emerald-600 shrink-0" />
+                                <span className="truncate whitespace-nowrap">Job Board</span>
+                            </h2>
+
+                            <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        playAudio('click');
+                                        if (navigator.clipboard) navigator.clipboard.writeText(`${window.location.origin}/?jobs=1`);
+                                        addToast('জব বোর্ড লিংক কপি হয়েছে!', 'success');
+                                    }}
+                                    className="h-8 sm:h-9 px-2.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-700 dark:text-gray-200 text-xs font-bold flex items-center gap-1 whitespace-nowrap"
+                                >
+                                    <Icon name="share-2" className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="hidden sm:inline">Share</span>
+                                </button>
+                                {isAdminMgr && !isPublicMode && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            playAudio('click');
+                                            setJobModal({ isOpen: true, id: null, title: '', company: 'Faridpur IT Partner', jobType: 'Remote', location: 'Faridpur / Remote', salary: '', description: '', deadline: '', saving: false });
+                                        }}
+                                        className="h-8 sm:h-9 px-3 sm:px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap win-button"
+                                    >
+                                        <Icon name="plus" className="w-3.5 h-3.5 shrink-0" />
+                                        <span>Post Job</span>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {isAdminMgr && !isPublicMode && (
+                            <div className="flex items-center gap-1.5 flex-nowrap pt-1 border-t border-gray-100 dark:border-white/5">
+                                <button type="button" onClick={() => setActiveTab('jobs')} className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${activeTab === 'jobs' ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>
+                                    Jobs ({sourceJobs.length})
+                                </button>
+                                <button type="button" onClick={() => setActiveTab('applications')} className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${activeTab === 'applications' ? 'bg-emerald-600 text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>
+                                    Applications ({applications.length})
+                                </button>
+                            </div>
+                        )}
+
+                        {activeTab === 'jobs' && (
+                            <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-gray-100 dark:border-white/5">
+                                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-nowrap">
+                                    {JOB_TYPES.map(t => (
+                                        <button key={t} type="button" onClick={() => setTypeFilter(t)} className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${typeFilter === t ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>
+                                            {t}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="flex items-center bg-white dark:bg-dark-800 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 sm:w-64">
+                                    <Icon name="search" className="w-3.5 h-3.5 text-gray-400 mr-2 shrink-0" />
+                                    <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="জব খুঁজুন..." className="bg-transparent border-none outline-none w-full text-xs" />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* ADMIN APPLICATIONS PANEL */}
+                    {activeTab === 'applications' && isAdminMgr ? (
+                        <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 divide-y divide-gray-100 dark:divide-white/5 overflow-hidden">
+                            {applications.length === 0 ? (
+                                <div className="py-12 text-center text-xs text-gray-500">কোনো আবেদন জমা হয়নি।</div>
+                            ) : applications.map(a => (
+                                <div key={a.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="space-y-1 min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="text-sm font-bold text-gray-900 dark:text-white">{a.applicantName}</span>
+                                            <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-bold">{a.jobTitle}</span>
+                                            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">{a.status}</span>
+                                        </div>
+                                        <p className="text-xs text-gray-600 dark:text-gray-300 font-mono-code">
+                                            {a.phone} {a.email ? `• ${a.email}` : ''}
+                                        </p>
+                                        {a.portfolioUrl && <a href={a.portfolioUrl} target="_blank" rel="noreferrer" className="text-xs font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline inline-block">CV / Portfolio ↗</a>}
+                                        {a.note && <p className="text-xs text-gray-500">{a.note}</p>}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+                                        <select
+                                            value={a.status}
+                                            onChange={async (e) => { await executeAPI({ action: 'update_job_application_status', id: a.id, status: e.target.value }); addToast('Status updated!', 'success'); fetchOrders(true); }}
+                                            className="input-style px-2 py-1.5 text-xs font-bold"
+                                        >
+                                            {['New', 'Shortlisted', 'Connected', 'Hired', 'Closed'].map(st => <option key={st} value={st}>{st}</option>)}
+                                        </select>
+                                        <a href={`https://wa.me/88${String(a.phone || '').replace(/^(\+?88)/, '')}`} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold whitespace-nowrap">WhatsApp</a>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : loadingPub ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {[1, 2, 3].map(n => <div key={n} className="h-44 rounded-2xl glass-panel animate-pulse" />)}
+                        </div>
+                    ) : filteredJobs.length === 0 ? (
+                        <div className="glass-panel py-12 text-center rounded-2xl border border-dashed text-xs text-gray-500">বর্তমানে কোনো জব পোস্ট নেই।</div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {filteredJobs.map(job => (
+                                <div key={job.id} className="glass-panel p-4 rounded-2xl border border-gray-200/80 dark:border-white/10 flex flex-col gap-2.5">
+                                    <div className="flex items-center justify-between gap-2 flex-nowrap">
+                                        <span className="px-2.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap">{job.jobType}</span>
+                                        {job.deadline && <span className="text-[10px] font-numbers font-semibold text-gray-400 whitespace-nowrap">শেষ তারিখ: {job.deadline}</span>}
+                                    </div>
+                                    <h3 className="text-base font-bold text-gray-900 dark:text-white leading-snug whitespace-normal break-words">{job.title}</h3>
+                                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">{job.company} • {job.location}</p>
+                                    <p className="text-xs text-gray-600 dark:text-gray-300 line-clamp-3 leading-relaxed flex-1">{job.description}</p>
+                                    <div className="pt-2.5 mt-auto border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-2 flex-nowrap">
+                                        <span className="text-sm font-numbers font-bold text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap truncate">{job.salary || 'Negotiable'}</span>
+                                        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    playAudio('click');
+                                                    setApplyModal({
+                                                        isOpen: true, job, applicantName: auth?.name || '', phone: '', email: auth?.email || '',
+                                                        portfolioUrl: auth?.userId ? `${window.location.origin}/?p=${encodeURIComponent(String(auth.userId).slice(-4))}` : '',
+                                                        note: '', saving: false
+                                                    });
+                                                }}
+                                                className="px-3.5 py-1.5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold whitespace-nowrap win-button"
+                                            >
+                                                Apply Now
+                                            </button>
+                                            {isAdminMgr && !isPublicMode && (
+                                                <button type="button" onClick={async () => { if (!window.confirm('ডিলিট করবেন?')) return; await executeAPI({ action: 'delete_job', id: job.id }); fetchOrders(true); }} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 shrink-0">
+                                                    <Icon name="trash-2" className="w-3.5 h-3.5" />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Post Job Modal */}
+                    <Modal isOpen={jobModal.isOpen} onClose={() => setJobModal(p => ({ ...p, isOpen: false }))} title="Post New Job" maxWidth="max-w-lg" compact={true}>
+                        <form onSubmit={handleSaveJob} className="space-y-3">
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Job Title *</label>
+                                <input type="text" required value={jobModal.title} onChange={e => setJobModal(p => ({ ...p, title: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-bold" placeholder="e.g. Junior WordPress Developer" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Type</label>
+                                    <select value={jobModal.jobType} onChange={e => setJobModal(p => ({ ...p, jobType: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold">
+                                        {JOB_TYPES.filter(t => t !== 'All').map(t => <option key={t} value={t}>{t}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Salary / Budget</label>
+                                    <input type="text" value={jobModal.salary} onChange={e => setJobModal(p => ({ ...p, salary: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold" placeholder="৳15,000 - ৳25,000" />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Location</label>
+                                    <input type="text" value={jobModal.location} onChange={e => setJobModal(p => ({ ...p, location: e.target.value }))} className="w-full input-style px-3 py-2 text-xs" />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Deadline</label>
+                                    <input type="date" value={jobModal.deadline} onChange={e => setJobModal(p => ({ ...p, deadline: e.target.value }))} className="w-full input-style px-3 py-2 text-xs dark:[color-scheme:dark]" />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Requirements &amp; Details *</label>
+                                <textarea rows="3" required value={jobModal.description} onChange={e => setJobModal(p => ({ ...p, description: e.target.value }))} className="w-full input-style px-3 py-2 text-xs" placeholder="কাজের ধরন ও যোগ্যতা লিখুন..." />
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
+                                <button type="button" onClick={() => setJobModal(p => ({ ...p, isOpen: false }))} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-xs font-bold">Cancel</button>
+                                <button type="submit" disabled={jobModal.saving} className="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold win-button">{jobModal.saving ? 'Saving...' : 'Publish Job'}</button>
+                            </div>
+                        </form>
+                    </Modal>
+
+                    {/* Apply Job Modal */}
+                    <Modal isOpen={applyModal.isOpen} onClose={() => setApplyModal(p => ({ ...p, isOpen: false }))} title="Job Application" maxWidth="max-w-sm" compact={true}>
+                        {applyModal.job && (
+                            <form onSubmit={handleApply} className="space-y-3">
+                                <div className="p-2.5 rounded-xl bg-emerald-500/[0.08] border border-emerald-200/60 dark:border-emerald-500/20 text-xs font-bold">{applyModal.job.title}</div>
+                                <input type="text" required value={applyModal.applicantName} onChange={e => setApplyModal(p => ({ ...p, applicantName: e.target.value }))} className="w-full input-style px-3 py-2 text-sm" placeholder="আপনার পূর্ণ নাম *" />
+                                <input type="tel" required minLength={10} value={applyModal.phone} onChange={e => setApplyModal(p => ({ ...p, phone: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-mono-code" placeholder="WhatsApp / মোবাইল *" />
+                                <input type="email" value={applyModal.email} onChange={e => setApplyModal(p => ({ ...p, email: e.target.value }))} className="w-full input-style px-3 py-2 text-xs" placeholder="ইমেইল (Optional)" />
+                                <input type="url" value={applyModal.portfolioUrl} onChange={e => setApplyModal(p => ({ ...p, portfolioUrl: e.target.value }))} className="w-full input-style px-3 py-2 text-xs" placeholder="CV / Portfolio লিংক" />
+                                <textarea rows="2" value={applyModal.note} onChange={e => setApplyModal(p => ({ ...p, note: e.target.value }))} className="w-full input-style px-3 py-2 text-xs resize-none" placeholder="আপনার অভিজ্ঞতা সংক্ষেপে লিখুন..." />
+                                <button type="submit" disabled={applyModal.saving} className="w-full py-2.5 rounded-xl bg-[#005fb8] text-white text-xs font-bold win-button">
+                                    {applyModal.saving ? 'জমা হচ্ছে...' : 'আবেদন জমা দিন'}
+                                </button>
+                            </form>
+                        )}
+                    </Modal>
+                </div>
+            );
+
+            if (!isPublicMode) return content;
+
+            return (
+                <div className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-hidden bg-gray-50/40 dark:bg-[#0b0b0d] text-gray-900 dark:text-gray-100 flex flex-col">
+                    <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#141416]/95 backdrop-blur-xl border-b border-gray-200/80 dark:border-white/10 px-3 sm:px-6 lg:px-8 py-3">
+                        <div className="w-full flex items-center justify-between gap-2 flex-nowrap">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <button type="button" onClick={onClose} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center shrink-0"><Icon name="arrow-left" className="w-4 h-4" /></button>
+                                <span className="text-xs sm:text-sm font-bold whitespace-nowrap truncate">Faridpur IT Job Board</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+                                {onOpenHub && <button type="button" onClick={onOpenHub} className="h-8 px-2.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-bold whitespace-nowrap">City Hub</button>}
+                                <button type="button" onClick={() => setIsDarkMode(p => !p)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center shrink-0"><Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" /></button>
+                                <button type="button" onClick={onClose} className="h-8 px-3 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold whitespace-nowrap">Home</button>
+                            </div>
+                        </div>
+                    </header>
+                    <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 py-5">{content}</main>
+                </div>
+            );
+        };
+
         // ==========================================
         // MAIN APP COMPONENT
         // ==========================================
@@ -33877,8 +34470,10 @@ const SmartPhoneAction = ({ phone }) => {
                     }
                 } catch (e) {}
 
+                const isHub = /[?&]hub=/i.test(rawHref);
+                const isJobs = /[?&]jobs=/i.test(rawHref);
                 csId = String(csId || '').split('?')[0].split('#')[0].trim();
-                return { pSlug, gId, csId, cId, isMkt };
+                return { pSlug, gId, csId, cId, isMkt, isHub, isJobs };
             };
 
             const [publicCourseState, setPublicCourseState] = useState(() => ({ id: extractPublicParams().cId, initialCourse: null }));
@@ -33895,6 +34490,8 @@ const SmartPhoneAction = ({ phone }) => {
                 const parsed = extractPublicParams();
                 return !parsed.gId && !parsed.csId && !parsed.pSlug && parsed.isMkt;
             });
+            const [showPublicHub, setShowPublicHub] = useState(() => extractPublicParams().isHub);
+            const [showPublicJobs, setShowPublicJobs] = useState(() => extractPublicParams().isJobs);
             const [publicGigs, setPublicGigs] = useState([]);
             const [myPortfolioConfig, setMyPortfolioConfig] = useState({ tagline: '', bio: '', skills: [], portfolioItems: [] });
 
@@ -34393,6 +34990,14 @@ const handleAISubmit = async (e) => {
 
             useEffect(() => { if (isDarkMode) document.documentElement.classList.add('dark'); else document.documentElement.classList.remove('dark'); }, [isDarkMode]);
 
+            // 🔍 Keep static index.html SEO & Footer visible ONLY on the public home landing page
+            useEffect(() => {
+                const el = document.getElementById('fit-static-seo-footer');
+                if (!el) return;
+                const isHomeLanding = !auth && !publicCourseState.id && !publicGigState.id && !publicCaseStudyState.itemId && !publicPortfolioSlug && !showPublicMarketplace && !showPublicHub && !showPublicJobs;
+                el.style.display = isHomeLanding ? 'block' : 'none';
+            }, [auth, publicCourseState.id, publicGigState.id, publicCaseStudyState.itemId, publicPortfolioSlug, showPublicMarketplace]);
+
             // 🟢 Dynamic White-Hat SEO Title & Meta Description Sync (Logged-Out & Logged-In Both)
             useEffect(() => {
                 const routeTitles = {
@@ -34532,6 +35137,10 @@ const [courseModules, setCourseModules] = useState([]);
             const [workspaceLinks, setWorkspaceLinks] = useState([]); // 🟢 NEW: Quick Links
             const [marketplaceGigs, setMarketplaceGigs] = useState([]);
             const [marketplaceProfiles, setMarketplaceProfiles] = useState([]);
+            const [cityListings, setCityListings] = useState([]);
+            const [hubInquiries, setHubInquiries] = useState([]);
+            const [jobsList, setJobsList] = useState([]);
+            const [jobApplications, setJobApplications] = useState([]);
             const [loading, setLoading] = useState(false); // লেআউট কখনোই ফুল-স্ক্রিন লোডারে আটকাবে না
 
             // 🟢 GLOBAL SMART AUTOCOMPLETE ENGINE (SECURE & ISOLATED)
@@ -34840,6 +35449,10 @@ const [courseModules, setCourseModules] = useState([]);
                 setWorkspaceLinks(d.workspaceLinks || []); // 🟢 Load Links
                 setMarketplaceGigs(d.marketplaceGigs || []);
                 setMarketplaceProfiles(d.marketplaceProfiles || []);
+                setCityListings(d.cityListings || []);
+                setHubInquiries(d.hubInquiries || []);
+                setJobsList(d.jobs || []);
+                setJobApplications(d.jobApplications || []);
                 if (d.myPortfolioConfig) setMyPortfolioConfig(d.myPortfolioConfig);
                 if (typeof d.communityTodayCount === 'number') {
                     setCommunityAllTodayCount(d.communityTodayCount);
@@ -35565,6 +36178,7 @@ const [courseModules, setCourseModules] = useState([]);
                     Affiliator: ['community', 'dashboard', 'marketplace', 'orders', 'abandoned', 'affiliates', 'payouts', 'products', 'omni-search', 'notes', 'settings']
                 };
                 const allowed = permissions[role] || permissions.Student;
+                if (route === 'city-hub' || route === 'jobs') return true;
                 if (route === 'skill-exam' && ['Admin', 'Manager', 'Trainer', 'Student'].includes(role)) return true;
                 return allowed.includes(route);
             }, [auth]);
@@ -35876,7 +36490,7 @@ const [courseModules, setCourseModules] = useState([]);
              } catch (e) {}
              try {
                  const u = new URL(window.location.href);
-                 ['p', 'portfolio', 'g', 'gig', 'cs', 'case', 'market', 'marketplace'].forEach(k => u.searchParams.delete(k));
+                 ['p', 'portfolio', 'g', 'gig', 'cs', 'case', 'market', 'marketplace', 'hub', 'jobs'].forEach(k => u.searchParams.delete(k));
                  u.hash = '';
                  window.history.replaceState({}, '', u.toString());
              } catch (e) { window.location.hash = ''; }
@@ -35936,11 +36550,45 @@ const [courseModules, setCourseModules] = useState([]);
              setPublicGigState({ id: '', initialGig: null });
              setPublicCaseStudyState({ slug: '', itemId: '', initialProfile: null, initialItem: null });
              setPublicPortfolioSlug('');
+             setShowPublicHub(false);
+             setShowPublicJobs(false);
              setShowPublicMarketplace(true);
              try {
                  const u = new URL(window.location.href);
-                 ['p', 'portfolio', 'g', 'gig', 'cs', 'case'].forEach(k => u.searchParams.delete(k));
+                 ['p', 'portfolio', 'g', 'gig', 'cs', 'case', 'hub', 'jobs'].forEach(k => u.searchParams.delete(k));
                  u.searchParams.set('market', '1');
+                 u.hash = '';
+                 window.history.replaceState({}, '', u.toString());
+             } catch (e) {}
+         };
+
+         const openFullPublicHub = () => {
+             setPublicGigState({ id: '', initialGig: null });
+             setPublicCaseStudyState({ slug: '', itemId: '', initialProfile: null, initialItem: null });
+             setPublicPortfolioSlug('');
+             setShowPublicMarketplace(false);
+             setShowPublicJobs(false);
+             setShowPublicHub(true);
+             try {
+                 const u = new URL(window.location.href);
+                 ['p', 'portfolio', 'g', 'gig', 'cs', 'case', 'market', 'marketplace', 'jobs'].forEach(k => u.searchParams.delete(k));
+                 u.searchParams.set('hub', '1');
+                 u.hash = '';
+                 window.history.replaceState({}, '', u.toString());
+             } catch (e) {}
+         };
+
+         const openFullPublicJobs = () => {
+             setPublicGigState({ id: '', initialGig: null });
+             setPublicCaseStudyState({ slug: '', itemId: '', initialProfile: null, initialItem: null });
+             setPublicPortfolioSlug('');
+             setShowPublicMarketplace(false);
+             setShowPublicHub(false);
+             setShowPublicJobs(true);
+             try {
+                 const u = new URL(window.location.href);
+                 ['p', 'portfolio', 'g', 'gig', 'cs', 'case', 'market', 'marketplace', 'hub'].forEach(k => u.searchParams.delete(k));
+                 u.searchParams.set('jobs', '1');
                  u.hash = '';
                  window.history.replaceState({}, '', u.toString());
              } catch (e) {}
@@ -36047,6 +36695,40 @@ const [courseModules, setCourseModules] = useState([]);
              );
          }
 
+         if (showPublicHub) {
+             return (
+                 <>
+                     <ToastContainer toasts={toasts} removeToast={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
+                     <CityHubView
+                         auth={auth}
+                         isPublicMode={true}
+                         isDarkMode={isDarkMode}
+                         setIsDarkMode={setIsDarkMode}
+                         addToast={addToast}
+                         onOpenJobs={() => { setShowPublicHub(false); setShowPublicJobs(true); }}
+                         onClose={() => { setShowPublicHub(false); clearPublicParams(); }}
+                     />
+                 </>
+             );
+         }
+
+         if (showPublicJobs) {
+             return (
+                 <>
+                     <ToastContainer toasts={toasts} removeToast={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
+                     <JobBoardView
+                         auth={auth}
+                         isPublicMode={true}
+                         isDarkMode={isDarkMode}
+                         setIsDarkMode={setIsDarkMode}
+                         addToast={addToast}
+                         onOpenHub={() => { setShowPublicJobs(false); setShowPublicHub(true); }}
+                         onClose={() => { setShowPublicJobs(false); clearPublicParams(); }}
+                     />
+                 </>
+             );
+         }
+
          if (showPublicMarketplace) {
              return (
                  <>
@@ -36081,6 +36763,8 @@ const [courseModules, setCourseModules] = useState([]);
                          paymentConfig={paymentConfig}
                          preAdmissionCounts={preAdmissionCounts}
                          onOpenPublicMarketplace={openFullPublicMarketplace}
+                         onOpenPublicHub={openFullPublicHub}
+                         onOpenPublicJobs={openFullPublicJobs}
                          onOpenPublicPortfolio={openShortPortfolio}
                          onOpenPublicGig={openPublicGig}
                          onOpenPublicCourse={openPublicCourse}
@@ -36164,6 +36848,12 @@ const [courseModules, setCourseModules] = useState([]);
                                 <div className="space-y-0.5">
                                     {isSidebarOpen && <p className="px-3 text-[10px] font-bold text-gray-400 dark:text-gray-500 mb-1.5 text-left mt-3">Agency &amp; Market</p>}
                                     <NavItem route="marketplace" current={currentRoute} icon="store">Marketplace</NavItem>
+                                    <NavWithBadge count={['Admin', 'Manager'].includes(auth?.role) ? (cityListings.filter(c => c.status === 'Pending').length + hubInquiries.filter(q => q.status === 'New').length) : 0} isSidebarOpen={isSidebarOpen} title="Pending Posts / Requests">
+                                        <NavItem route="city-hub" current={currentRoute} icon="map-pin">City Hub</NavItem>
+                                    </NavWithBadge>
+                                    <NavWithBadge count={['Admin', 'Manager'].includes(auth?.role) ? jobApplications.filter(a => a.status === 'New').length : 0} isSidebarOpen={isSidebarOpen} title="New Job Applications">
+                                        <NavItem route="jobs" current={currentRoute} icon="briefcase">Job Board</NavItem>
+                                    </NavWithBadge>
                                     <NavItem route="projects" current={currentRoute} icon="briefcase">{auth?.role === 'Student' ? 'My Projects' : 'All Projects'}</NavItem>
                                     <NavItem route="clients" current={currentRoute} icon="phone-call">Client Leads</NavItem>
                                 </div>
@@ -36773,6 +37463,26 @@ const [courseModules, setCourseModules] = useState([]);
                                                         addToast={addToast}
                                                     />
                                                 )}
+                                                {currentRoute === 'city-hub' && (
+                                                    <CityHubView
+                                                        auth={auth}
+                                                        listings={cityListings}
+                                                        inquiries={hubInquiries}
+                                                        executeAPI={executeAPI}
+                                                        fetchOrders={fetchOrders}
+                                                        addToast={addToast}
+                                                    />
+                                                )}
+                                                {currentRoute === 'jobs' && (
+                                                    <JobBoardView
+                                                        auth={auth}
+                                                        jobs={jobsList}
+                                                        applications={jobApplications}
+                                                        executeAPI={executeAPI}
+                                                        fetchOrders={fetchOrders}
+                                                        addToast={addToast}
+                                                    />
+                                                )}
                                                 {currentRoute === 'projects' && <ProjectsView addToast={addToast} executeAPI={executeAPI} projects={myProjects} orders={orders} fetchOrders={fetchOrders} globalContacts={globalContacts} usersList={usersList} studentsPanel={studentsPanel} auth={auth} />}
                                                 {currentRoute === 'enrollments' && <EnrollmentsView addToast={addToast} executeAPI={executeAPI} leads={myStudentLeads} orders={orders} fetchOrders={fetchOrders} globalContacts={globalContacts} auth={auth} studentsPanel={myStudentsPanel} usersList={usersList} />}
                                                 {currentRoute === 'pre-admissions' && <PreAdmissionsView preAdmissions={preAdmissions} preBookingCourses={preBookingCourses} paymentConfig={paymentConfig} executeAPI={executeAPI} fetchOrders={fetchOrders} addToast={addToast} auth={auth} />}
@@ -37203,7 +37913,7 @@ const [courseModules, setCourseModules] = useState([]);
                     </span>
                 </div>
                 
-                {/* 🟢 Action Bar for AI Messages (Only Copy Button, Voice is remove) */}
+                {/* 🟢 Action Bar for AI Messages (Only Copy Button, Voice is removed) */}
                 {msg.role === 'model' && (
                     <div className="flex items-center gap-2 mt-1.5 ml-1">
                         <button onClick={() => copyToClipboard(msg.content)} className="flex items-center gap-1 text-[10px] font-bold text-gray-500 hover:text-[#005fb8] dark:text-gray-400 dark:hover:text-[#60cdff] transition-colors px-1.5 py-0.5 rounded hover:bg-gray-200 dark:hover:bg-dark-800 win-button">
