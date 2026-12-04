@@ -35,3 +35,5 @@ jobs:
           git add app.min.js
           git diff --cached --quiet || git commit -m "Auto-build app.min.js"
           git push origin main
+      - name: Auto-Purge jsDelivr Cache
+        run: curl -s "https://purge.jsdelivr.net/gh/mdroiseuddin/faridpurit-app@main/app.min.js" || true
