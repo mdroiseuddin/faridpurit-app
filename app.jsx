@@ -1262,19 +1262,239 @@
               } catch (e) { window.print(); }
           };
 
-          // 💳 3-STEP PRE-ADMISSION CHECKOUT FLOW (Exact 3-Step UI + Exit Popup + 10m Timer + bKash/Nagad/Binance Pay + Meta Pixel)
-         // 💳 GLOBAL 3-STEP PAYMENT CHECKOUT ENGINE (Reusable for Courses, Gigs, Products & Any Future Payment)
+          // ==========================================
+          // ⚙️ GLOBAL PAYMENT, ANTI-FRAUD, REFERRAL & META DEDUPLICATION ENGINE
+          // ==========================================
+          const CONFIG = {
+              WHATSAPP_NUMBER: '8801642890942',
+              BKASH_NUMBER: '01642890942',
+              NAGAD_NUMBER: '01642890942',
+              BINANCE_PAY_ID: '836898954',
+              USD_RATE: 122,
+              ORDER_API_URL: API_URL,
+              DELIVERY_CHARGE: 11,
+              PROMO_CODES: {
+                  ROYAL50: { type: 'flat', value: 5 },
+                  ROYAL70: { type: 'flat', value: 10 },
+                  MEGA100: { type: 'percent', value: 0.10 }
+              },
+              MAX_ATTEMPTS: 3,
+              BLOCK_DURATION: 7 * 24 * 60 * 60 * 1000
+          };
+
+          const parseBanglaPrice = (priceStr) => {
+              const bnMap = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+              const eng = String(priceStr ?? '0').replace(/[০-৯]/g, d => bnMap[d] || d);
+              const cleaned = eng.replace(/[^0-9.]/g, '');
+              const num = parseFloat(cleaned);
+              return isNaN(num) ? 0 : num;
+          };
+
+          const toEnglishDigits = (str) => {
+              const bnMap = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+              return String(str || '').replace(/[০-৯]/g, d => bnMap[d] || d);
+          };
+
+          const captureReferralFromUrl = () => {
+              try {
+                  const sp = new URLSearchParams(window.location.search);
+                  const rawRef = sp.get('ref') || sp.get('reffer') || '';
+                  const code = String(rawRef).trim().toUpperCase();
+                  if (code) {
+                      localStorage.setItem('royalshop_referral', JSON.stringify({
+                          code: code,
+                          expiry: Date.now() + (7 * 24 * 60 * 60 * 1000)
+                      }));
+                  }
+              } catch (e) {}
+          };
+
+          const getValidReferralCode = () => {
+              try {
+                  const raw = localStorage.getItem('royalshop_referral');
+                  if (!raw) return '';
+                  const parsed = JSON.parse(raw);
+                  if (parsed && parsed.code && parsed.expiry && Date.now() < Number(parsed.expiry)) {
+                      return String(parsed.code).toUpperCase();
+                  }
+                  localStorage.removeItem('royalshop_referral');
+              } catch (e) {}
+              return '';
+          };
+
+          const isUserFraudBlocked = () => {
+              try {
+                  const exp = localStorage.getItem('block_expiration');
+                  if (exp && Date.now() < parseInt(exp, 10)) return true;
+                  if (exp) {
+                      localStorage.removeItem('block_expiration');
+                      localStorage.removeItem('trx_fails');
+                  }
+              } catch (e) {}
+              return false;
+          };
+
+          // 🛡️ Meta Pixel Fraud Guard & CAPI Deduplication (2s Debounce + Last 20 Fired IDs Queue)
+          const advancedMetaTrack = (eventName, eventData = {}, customEventId = '', pixelIdOpt = '') => {
+              try {
+                  if (pixelIdOpt && typeof window.fbq === 'function' && !window.__FIT_INIT_PX?.[pixelIdOpt]) {
+                      window.__FIT_INIT_PX = window.__FIT_INIT_PX || {};
+                      window.__FIT_INIT_PX[pixelIdOpt] = true;
+                      window.fbq('init', pixelIdOpt);
+                  }
+                  if (typeof window.fbq !== 'function') return;
+
+                  const now = Date.now();
+                  const timeKey = `fbq_time_${eventName}`;
+                  const lastTs = parseInt(sessionStorage.getItem(timeKey) || '0', 10);
+                  if (now - lastTs < 2000) return;
+
+                  const eventID = customEventId || `${eventName}_${now}`;
+                  let firedIds = [];
+                  try { firedIds = JSON.parse(sessionStorage.getItem('fbq_fired_ids') || '[]'); } catch (e) { firedIds = []; }
+                  if (!Array.isArray(firedIds)) firedIds = [];
+                  if (firedIds.includes(eventID)) return;
+
+                  firedIds.push(eventID);
+                  if (firedIds.length > 20) firedIds = firedIds.slice(-20);
+                  sessionStorage.setItem('fbq_fired_ids', JSON.stringify(firedIds));
+                  sessionStorage.setItem(timeKey, String(now));
+
+                  window.fbq('track', eventName, eventData, { eventID });
+              } catch (e) {}
+          };
+
+          // 🚫 7-DAY ANTI-FRAUD BLOCKED VIEW
+          const BlockedNoticeView = () => {
+              const expMs = parseInt(localStorage.getItem('block_expiration') || '0', 10);
+              const remDays = Math.max(1, Math.ceil((expMs - Date.now()) / (24 * 60 * 60 * 1000)));
+              useEffect(() => {
+                  const seo = document.getElementById('fit-static-seo-footer');
+                  if (seo) seo.style.display = 'none';
+                  ['bot-wrapper', 'bot-overlay', 'bot-delete-zone'].forEach(id => {
+                      const el = document.getElementById(id);
+                      if (el) el.style.display = 'none';
+                  });
+              }, []);
+              return (
+                  <div className="min-h-[100dvh] w-full bg-gray-50 dark:bg-[#0f0f0f] flex items-center justify-center p-4">
+                      <div className="glass-panel max-w-md w-full p-6 sm:p-8 text-center space-y-4 border border-rose-300 dark:border-rose-500/30">
+                          <div className="w-14 h-14 rounded-full bg-rose-500/15 text-rose-600 flex items-center justify-center mx-auto">
+                              <Icon name="shield-alert" className="w-7 h-7" />
+                          </div>
+                          <h1 className="text-xl font-bold text-gray-900 dark:text-white">অ্যাক্সেস সাময়িকভাবে সীমিত করা হয়েছে</h1>
+                          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                              অতিরিক্ত ভুল ট্রানজেকশন তথ্য সাবমিট করার কারণে নিরাপত্তা ব্যবস্থার অংশ হিসেবে আপনার অ্যাক্সেস আগামী <strong>{remDays} দিন</strong> (৭ দিন পর্যন্ত) ব্লক করা হয়েছে।
+                          </p>
+                          <a
+                              href={`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent('আসসালামু আলাইকুম, ভুলবশত আমার অ্যাকাউন্টটি ৭ দিনের জন্য ব্লক হয়ে গেছে। দয়া করে সাহায্য করুন।')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 win-button"
+                          >
+                              <Icon name="message-circle" className="w-4 h-4" /> WhatsApp সাপোর্টে যোগাযোগ করুন
+                          </a>
+                      </div>
+                  </div>
+              );
+          };
+
+          // 📦 POST-ORDER TrxID TRACKING MODAL (3-Step Progress)
+          const OrderTrackerModal = ({ isOpen, onClose, initialTrxId = '' }) => {
+              const [trxInput, setTrxInput] = useState(initialTrxId);
+              const [checking, setChecking] = useState(false);
+              const [result, setResult] = useState(null);
+              const [errMsg, setErrMsg] = useState('');
+
+              const checkOrderStatus = async (overrideId) => {
+                  const cleanId = String(overrideId ?? trxInput).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+                  if (!cleanId) return;
+                  setTrxInput(cleanId);
+                  setChecking(true);
+                  setErrMsg('');
+                  setResult(null);
+                  try {
+                      const res = await fetch(`${CONFIG.ORDER_API_URL}?action=track_order&order_id=${encodeURIComponent(cleanId)}`);
+                      const data = await res.json();
+                      if (data && data.success && data.order) setResult(data.order);
+                      else setErrMsg((data && data.message) || 'কোনো অর্ডার পাওয়া যায়নি।');
+                  } catch (e) {
+                      setErrMsg('নেটওয়ার্ক সমস্যা! আবার চেষ্টা করুন।');
+                  }
+                  setChecking(false);
+              };
+
+              useEffect(() => {
+                  if (isOpen && initialTrxId) {
+                      setTrxInput(initialTrxId);
+                      checkOrderStatus(initialTrxId);
+                  }
+              }, [isOpen, initialTrxId]);
+
+              const rawSt = String(result?.status || '').toUpperCase();
+              const isErr = /CANCEL|FAKE|INVALID|REJECT/.test(rawSt);
+              const isDeliv = /DELIVER|COMPLET|APPROV/.test(rawSt);
+              const isConf = /CONFIRM|PROCESS|PARTIAL|PENDING/.test(rawSt) || isDeliv;
+              const statusLabel = isErr ? 'Canceled' : (isDeliv ? 'Delivered' : 'Processing');
+
+              return (
+                  <Modal isOpen={isOpen} onClose={onClose} title="Track Your Order (TrxID)" maxWidth="max-w-md" compact={true}>
+                      <div className="space-y-4">
+                          <form onSubmit={(e) => { e.preventDefault(); checkOrderStatus(); }} className="flex gap-2">
+                              <input
+                                  type="text"
+                                  value={trxInput}
+                                  onChange={e => setTrxInput(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))}
+                                  className="flex-1 input-style px-3 py-2 text-sm font-mono-code font-bold uppercase"
+                                  placeholder="Enter TrxID (e.g. 8N7O02M4RB)"
+                              />
+                              <button type="submit" disabled={checking} className="px-4 py-2 rounded-xl bg-[#005fb8] text-white text-xs font-bold whitespace-nowrap win-button">
+                                  {checking ? '...' : 'Track'}
+                              </button>
+                          </form>
+
+                          {errMsg && <p className="text-xs font-bold text-rose-600 text-center">{errMsg}</p>}
+
+                          {result && (
+                              <div className="space-y-4">
+                                  <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-bold">
+                                      <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40">1. Order Sent ✓</div>
+                                      <div className={`p-2.5 rounded-xl border ${isErr ? 'bg-rose-500/15 text-rose-600 border-rose-400/40' : isConf ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/40' : 'bg-gray-100 dark:bg-dark-800 text-gray-400 border-gray-200 dark:border-white/10'}`}>
+                                          2. {isErr ? 'Canceled' : 'Verifying'}
+                                      </div>
+                                      <div className={`p-2.5 rounded-xl border ${isErr ? 'bg-rose-500/15 text-rose-600 border-rose-400/40' : isDeliv ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/40' : 'bg-gray-100 dark:bg-dark-800 text-gray-400 border-gray-200 dark:border-white/10'}`}>
+                                          3. {isErr ? 'Rejected' : 'Delivered'}
+                                      </div>
+                                  </div>
+
+                                  <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/70 dark:border-white/10 text-xs space-y-1.5">
+                                      <div className="flex justify-between"><span className="text-gray-500">Order / TrxID:</span><strong className="font-mono-code text-[#005fb8]">{result.orderId}</strong></div>
+                                      <div className="flex justify-between"><span className="text-gray-500">Status:</span><strong className={isErr ? 'text-rose-600' : 'text-emerald-600'}>{statusLabel}</strong></div>
+                                      <div className="flex justify-between"><span className="text-gray-500">Item:</span><strong className="text-right">{result.product}</strong></div>
+                                      <div className="flex justify-between"><span className="text-gray-500">Amount:</span><strong className="font-numbers">{result.amount}</strong></div>
+                                  </div>
+                              </div>
+                          )}
+                      </div>
+                  </Modal>
+              );
+          };
+
+          // 💳 GLOBAL 3-STEP PAYMENT CHECKOUT ENGINE (Existing UI Kept 100% Intact + Full Anti-Fraud, Promo, Cross-Sell & Deduplication Logic)
           const GlobalPaymentCheckout = ({
               item = {},
               paymentConfig = {},
               allowPartial = false,
               partialPercent = 50,
+              allowQuantity = false,
+              crossSellOptions = [],
+              deliveryChargeProp = undefined,
               step1Title = 'অর্ডার কনফার্মেশন',
               summaryHeading = 'অর্ডার সামারি',
               slipBadge = 'Official Payment Slip',
-              exitTitle = 'যেতে চাইছেন? 🥺',
-              exitDesc = 'আপনি মাত্র এক ধাপ দূরে আছেন! এখনই পেমেন্ট কনফার্ম করে আপনার বুকিং নিশ্চিত করুন। ফিরে গেলে অফারটি মিস হতে পারে!',
-              stayBtnText = 'না, কনফার্ম করব',
+              exitTitle = 'অর্ডার অসম্পূর্ণ!',
+              exitDesc = 'আপনি মাত্র এক ধাপ দূরে আছেন! এখনই পেমেন্ট কনফার্ম করে আপনার বুকিং নিশ্চিত করুন।',
+              stayBtnText = 'না, অর্ডার করতে চাই',
               renderExtraStep1Fields = null,
               initialExtraFields = {},
               onVerifySubmit,
@@ -1283,56 +1503,132 @@
               inlineMode = false
           }) => {
               const payCfg = {
-                  bkash: '01642890942', nagad: '01642890942', binancePayId: '836898954',
-                  usdRate: 122, accountType: 'Personal', minAdvance: 500, defaultFee: 6000, pixelId: '',
+                  bkash: CONFIG.BKASH_NUMBER, nagad: CONFIG.NAGAD_NUMBER, binancePayId: CONFIG.BINANCE_PAY_ID,
+                  usdRate: CONFIG.USD_RATE, accountType: 'Personal', minAdvance: 500, defaultFee: 6000, pixelId: '',
                   ...(paymentConfig || {})
               };
 
               const itemTitle = item.title || 'Service / Course';
               const itemId = item.id || itemTitle;
-              const totalFee = Math.max(0, Number(item.totalAmount ?? item.fee) || 0);
-              const minAdvAllowed = Math.max(500, Number(item.minAdvance ?? payCfg.minAdvance) || 500);
-              const defaultAdvance = Math.min(
-                  totalFee || minAdvAllowed,
-                  Math.max(minAdvAllowed, Math.round((totalFee * (Number(partialPercent) || 50)) / 100))
-              );
-              const fixedPayable = Math.max(1, Number(item.payableAmount) || totalFee || minAdvAllowed);
-              const canOfferPartial = Boolean(allowPartial && totalFee > minAdvAllowed);
+              const currentBasePrice = Math.max(0, parseBanglaPrice(item.totalAmount ?? item.fee));
+              const minAdvAllowed = Math.max(500, parseBanglaPrice(item.minAdvance ?? payCfg.minAdvance) || 500);
+              const fixedPayableBase = Math.max(0, parseBanglaPrice(item.payableAmount));
+              const deliveryCharge = deliveryChargeProp !== undefined ? Number(deliveryChargeProp) : (item.deliveryCharge !== undefined ? Number(item.deliveryCharge) : CONFIG.DELIVERY_CHARGE);
 
+              const [selectedQuantity, setSelectedQuantity] = useState(1);
+              const [selectedCrossSellProducts, setSelectedCrossSellProducts] = useState([]);
+              const [showPromoBox, setShowPromoBox] = useState(false);
+              const [promoInput, setPromoInput] = useState('');
+              const [appliedPromoCode, setAppliedPromoCode] = useState('');
+              const [promoCodeDiscount, setPromoCodeDiscount] = useState(0);
+
+              const canOfferPartial = Boolean(allowPartial && currentBasePrice > minAdvAllowed);
               const [payOption, setPayOption] = useState(canOfferPartial && item.defaultPartial ? 'partial' : 'full');
-              const payableNow = canOfferPartial
-                  ? (payOption === 'partial' ? defaultAdvance : totalFee)
-                  : fixedPayable;
 
-              const [step, setStep] = useState(1); // 1=Info | 2=Method | 3=Verify | 4=Official Slip
+              // Dynamic Price Calculation (Exact Spec Formula)
+              const primaryLineTotal = (canOfferPartial ? (payOption === 'partial' ? Math.min(currentBasePrice, Math.max(minAdvAllowed, Math.round((currentBasePrice * (Number(partialPercent) || 50)) / 100))) : currentBasePrice) : (fixedPayableBase > 0 ? fixedPayableBase : currentBasePrice)) * selectedQuantity;
+              const crossSellSum = selectedCrossSellProducts.reduce((s, p) => s + parseBanglaPrice(p.price), 0);
+              const crossSellDiscount = selectedCrossSellProducts.length * 50;
+              const subtotal = primaryLineTotal + crossSellSum;
+
+              // Recalculate percent promo dynamically if quantity/option changes
+              const effectivePromoDiscount = useMemo(() => {
+                  if (!appliedPromoCode || !CONFIG.PROMO_CODES[appliedPromoCode]) return 0;
+                  const rule = CONFIG.PROMO_CODES[appliedPromoCode];
+                  const rawDisc = rule.type === 'percent' ? Math.round(primaryLineTotal * rule.value) : Number(rule.value || 0);
+                  return Math.min(primaryLineTotal, Math.max(0, rawDisc));
+              }, [appliedPromoCode, primaryLineTotal]);
+
+              const totalDiscount = effectivePromoDiscount + crossSellDiscount;
+              const totalAfterDisc = Math.max(0, subtotal - totalDiscount);
+              const finalPrice = totalAfterDisc + deliveryCharge;
+              const totalFeeFull = Math.max(finalPrice, (currentBasePrice * selectedQuantity) + crossSellSum);
+
+              const [step, setStep] = useState(1);
               const [showExitPopup, setShowExitPopup] = useState(false);
               const [showWhereTip, setShowWhereTip] = useState(false);
+              const [checkoutEndTime, setCheckoutEndTime] = useState(null);
               const [timerSec, setTimerSec] = useState(600);
+              const [copiedKey, setCopiedKey] = useState('');
               const [receipt, setReceipt] = useState(null);
+              const [trackModalOpen, setTrackModalOpen] = useState(false);
+              const whereTipTimerRef = useRef(null);
 
-              const [form, setForm] = useState({
-                  name: '',
-                  phone: '',
-                  email: '',
-                  paymentMethod: 'bKash',
-                  senderPhone: '',
-                  trxId: '',
-                  submitting: false,
-                  ...initialExtraFields
+              // Auto-fill from savedUserInfo (Privacy-Friendly LocalStorage)
+              const [form, setForm] = useState(() => {
+                  let saved = { name: '', mobile: '', email: '' };
+                  try { saved = { ...saved, ...(JSON.parse(localStorage.getItem('savedUserInfo') || '{}') || {}) }; } catch (e) {}
+                  return {
+                      name: saved.name || '',
+                      phone: saved.mobile || '',
+                      email: saved.email || '',
+                      paymentMethod: 'bKash',
+                      senderPhone: saved.mobile || '',
+                      trxId: '',
+                      submitting: false,
+                      ...initialExtraFields
+                  };
               });
 
+              // Distraction-Free Mode on Step 3 (Hides main header, footer, bottom nav, floating widgets)
               useEffect(() => {
-                  if (typeof trackMetaPixel === 'function') {
-                      trackMetaPixel('InitiateCheckout', { content_name: itemTitle, content_ids: [itemId], value: payableNow, currency: 'BDT' }, payCfg.pixelId);
+                  const styleId = 'fit-distraction-free-style';
+                  if (!document.getElementById(styleId)) {
+                      const st = document.createElement('style');
+                      st.id = styleId;
+                      st.textContent = 'body.fit-distraction-free header, body.fit-distraction-free footer, body.fit-distraction-free nav, body.fit-distraction-free #fit-static-seo-footer, body.fit-distraction-free #bot-wrapper { display: none !important; }';
+                      document.head.appendChild(st);
                   }
-              }, [itemId]);
+                  if (step === 3) document.body.classList.add('fit-distraction-free');
+                  else document.body.classList.remove('fit-distraction-free');
+                  return () => document.body.classList.remove('fit-distraction-free');
+              }, [step]);
 
+              // Live 10-Minute Countdown Timer synced with checkoutEndTime
               useEffect(() => {
                   if (step !== 3) return;
-                  setTimerSec(600);
-                  const iv = setInterval(() => setTimerSec(prev => (prev > 0 ? prev - 1 : 0)), 1000);
+                  const endAt = checkoutEndTime && checkoutEndTime > Date.now() ? checkoutEndTime : (Date.now() + 10 * 60 * 1000);
+                  if (!checkoutEndTime) setCheckoutEndTime(endAt);
+                  const tick = () => setTimerSec(Math.max(0, Math.floor((endAt - Date.now()) / 1000)));
+                  tick();
+                  const iv = setInterval(tick, 1000);
                   return () => clearInterval(iv);
-              }, [step, form.paymentMethod]);
+              }, [step, checkoutEndTime]);
+
+              // Auto-close "Where to find?" helper after 20 seconds
+              const toggleWhereTip = () => {
+                  if (whereTipTimerRef.current) clearTimeout(whereTipTimerRef.current);
+                  setShowWhereTip(prev => {
+                      const next = !prev;
+                      if (next) whereTipTimerRef.current = setTimeout(() => setShowWhereTip(false), 20000);
+                      return next;
+                  });
+              };
+              useEffect(() => () => { if (whereTipTimerRef.current) clearTimeout(whereTipTimerRef.current); }, []);
+
+              const applyPromoCode = () => {
+                  const code = String(promoInput || '').trim().toUpperCase();
+                  if (!code || !CONFIG.PROMO_CODES[code]) {
+                      return addToast('সঠিক প্রোমো কোড দিন (যেমন: ROYAL50, ROYAL70, MEGA100)।', 'error');
+                  }
+                  const rule = CONFIG.PROMO_CODES[code];
+                  const disc = rule.type === 'percent' ? Math.round(primaryLineTotal * rule.value) : Number(rule.value);
+                  setAppliedPromoCode(code);
+                  setPromoCodeDiscount(Math.min(primaryLineTotal, disc));
+                  if (typeof playSound === 'function') playSound('success');
+                  addToast(`প্রোমো কোড ${code} অ্যাপ্লাই হয়েছে!`, 'success');
+              };
+
+              const togglePromoBox = () => {
+                  setShowPromoBox(prev => {
+                      if (prev) {
+                          setAppliedPromoCode('');
+                          setPromoCodeDiscount(0);
+                          setPromoInput('');
+                      }
+                      return !prev;
+                  });
+              };
 
               const attemptBackOrClose = () => {
                   if (step === 4) { if (onClose) onClose(); return; }
@@ -1340,90 +1636,184 @@
                   setShowExitPopup(true);
               };
 
-              const validateTrx = (method, rawTrx) => {
-                  const t = String(rawTrx || '').trim().toUpperCase().replace(/\s+/g, '');
-                  if (!t) return { ok: false, msg: '' };
-                  const mLow = String(method).toLowerCase();
-                  const isBk = mLow === 'bkash';
-                  const isBin = mLow.indexOf('binance') !== -1;
-                  const lenOk = isBin ? (t.length >= 8 && t.length <= 24) : (isBk ? t.length === 10 : (t.length >= 8 && t.length <= 12));
-                  const charsOk = isBin ? /^[A-Z0-9]+$/.test(t) : (/^[A-Z0-9]+$/.test(t) && /[A-Z]/.test(t) && /[0-9]/.test(t));
-                  const bad = /(.)\1{4,}/.test(t) || /(12345|54321|ABCDE|TEST|FAKE|DEMO|ADMIN|00000)/i.test(t);
-                  if (!lenOk) return { ok: false, msg: isBin ? 'Binance ID ৮–২৪ অক্ষরের হতে হবে' : (isBk ? 'বিকাশ TrxID ঠিক ১০ অক্ষরের হতে হবে' : 'নগদ TrxID ৮–১২ অক্ষরের হতে হবে') };
-                  if (!charsOk || bad) return { ok: false, msg: 'সঠিক ও আসল TrxID লিখুন' };
-                  return { ok: true, msg: 'Valid TrxID ✓' };
-              };
-
-              const trxStatus = validateTrx(form.paymentMethod, form.trxId);
               const isBkash = form.paymentMethod === 'bKash';
-              const isBinance = form.paymentMethod === 'Binance Pay';
-              const usdRate = Math.max(80, Number(payCfg.usdRate) || 122);
-              const usdAmount = (payableNow / usdRate).toFixed(2);
-              const targetPayVal = isBinance ? (payCfg.binancePayId || '836898954') : (isBkash ? (payCfg.bkash || '01642890942') : (payCfg.nagad || '01642890942'));
+              const isNagad = form.paymentMethod === 'Nagad';
+              const isBinance = form.paymentMethod === 'Binance' || form.paymentMethod === 'Binance Pay';
+              const gatewayThemeColor = isBinance ? '#fcd535' : (isBkash ? '#e2136e' : '#f6921e');
+              const usdRate = Math.max(80, Number(payCfg.usdRate) || CONFIG.USD_RATE);
+              const exactBdtAmount = Math.round(finalPrice);
+              const usdAmount = (finalPrice / usdRate).toFixed(2);
+              const targetPayVal = isBinance ? (payCfg.binancePayId || CONFIG.BINANCE_PAY_ID) : (isBkash ? (payCfg.bkash || CONFIG.BKASH_NUMBER) : (payCfg.nagad || CONFIG.NAGAD_NUMBER));
               const mm = String(Math.floor(timerSec / 60)).padStart(2, '0');
               const ss = String(timerSec % 60).padStart(2, '0');
 
+              // STEP 1 VALIDATION + ABANDONED CART CAPTURE (Exact Spec)
               const handleStep1Next = (e) => {
                   e.preventDefault();
-                  if (form.name.trim().length < 2 || form.phone.replace(/[^0-9]/g, '').length < 11) {
-                      return addToast('সঠিক নাম ও ১১ ডিজিটের WhatsApp নাম্বার দিন।', 'error');
+                  const cleanName = String(form.name || '').trim();
+                  const cleanMobile = toEnglishDigits(form.phone).replace(/[^0-9]/g, '');
+                  const cleanEmail = String(form.email || '').trim();
+
+                  if (!cleanName) return addToast('অনুগ্রহ করে আপনার নাম লিখুন।', 'error');
+                  if (!/^(?:\+88|88)?(01[3-9]\d{8})$/.test(cleanMobile)) {
+                      return addToast('সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নাম্বার দিন (যেমন: 017XXXXXXXX)।', 'error');
                   }
+                  const core11 = cleanMobile.slice(-11);
+                  if (/^(\d)\1+$/.test(core11.substring(2))) {
+                      return addToast('ভুয়া বা একই সংখ্যার নাম্বার গ্রহণযোগ্য নয়। সঠিক মোবাইল নাম্বার দিন।', 'error');
+                  }
+                  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+                      return addToast('সঠিক ইমেইল অ্যাড্রেস দিন।', 'error');
+                  }
+
+                  const orderFormData = { name: cleanName, mobile: core11, email: cleanEmail };
+                  try { localStorage.setItem('savedUserInfo', JSON.stringify(orderFormData)); } catch (err) {}
+                  setForm(p => ({ ...p, name: cleanName, phone: core11, email: cleanEmail, senderPhone: core11 }));
+
+                  if (!checkoutEndTime || checkoutEndTime <= Date.now()) {
+                      setCheckoutEndTime(Date.now() + (10 * 60 * 1000));
+                  }
+
+                  const qtyTitle = selectedQuantity > 1 ? `${itemTitle} (x${selectedQuantity})` : itemTitle;
+                  const formattedTs = `'${moment().format('DD MMM YYYY, hh:mm A')}`;
+
+                  // Non-blocking Abandoned Cart / Step 1 Capture
+                  fetch(CONFIG.ORDER_API_URL, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                      body: JSON.stringify({
+                          action: 'step1',
+                          Timestamp: formattedTs,
+                          ProductName: qtyTitle,
+                          Name: cleanName,
+                          Phone: core11,
+                          Email: cleanEmail
+                      })
+                  }).catch(() => {});
+
+                  advancedMetaTrack('InitiateCheckout', {
+                      content_name: qtyTitle,
+                      content_ids: [itemId],
+                      value: exactBdtAmount,
+                      currency: 'BDT'
+                  }, `checkout_${itemId}_${selectedQuantity}`, payCfg.pixelId);
+
                   if (typeof playSound === 'function') playSound('click');
-                  setForm(p => ({ ...p, senderPhone: p.senderPhone || p.phone }));
                   setStep(2);
               };
 
               const handleStep2Next = () => {
                   if (typeof playSound === 'function') playSound('action');
-                  if (typeof trackMetaPixel === 'function') {
-                      trackMetaPixel('AddPaymentInfo', { content_name: itemTitle, value: payableNow, currency: 'BDT', payment_method: form.paymentMethod }, payCfg.pixelId);
-                  }
                   setStep(3);
               };
 
+              // STEP 3: 2.5s STEALTH VERIFICATION + STRICT REGEX + 7-DAY BLOCKING
               const handleFinalVerify = async (e) => {
                   e.preventDefault();
-                  if (!trxStatus.ok) return addToast(trxStatus.msg || 'সঠিক TrxID দিন।', 'error');
-                  if (typeof onVerifySubmit !== 'function') return;
+                  if (isUserFraudBlocked()) {
+                      window.dispatchEvent(new Event('fit-user-blocked'));
+                      return;
+                  }
+                  const rawTrxId = String(form.trxId || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+                  if (!rawTrxId) return addToast('অনুগ্রহ করে TrxID লিখুন।', 'error');
 
                   setForm(p => ({ ...p, submitting: true }));
                   if (typeof playSound === 'function') playSound('action');
+
+                  // 2500ms (2.5s) UX verification & brute-force throttle delay
+                  await new Promise(resolve => setTimeout(resolve, 2500));
+
+                  const isValidTrx = isBkash
+                      ? /^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{10}$/.test(rawTrxId)
+                      : isNagad
+                          ? /^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{8}$/.test(rawTrxId)
+                          : (rawTrxId.length >= 6 && /^[A-Z0-9]+$/.test(rawTrxId));
+
+                  if (!isValidTrx) {
+                      setForm(p => ({ ...p, submitting: false }));
+                      if (typeof playSound === 'function') playSound('cancel');
+                      const fails = parseInt(localStorage.getItem('trx_fails') || '0', 10) + 1;
+                      localStorage.setItem('trx_fails', String(fails));
+                      if (fails >= CONFIG.MAX_ATTEMPTS) {
+                          localStorage.setItem('block_expiration', String(Date.now() + CONFIG.BLOCK_DURATION));
+                          addToast('অতিরিক্ত ভুল তথ্য সাবমিট করার কারণে আপনাকে ৭ দিনের জন্য ব্লক করা হয়েছে।', 'error');
+                          window.dispatchEvent(new Event('fit-user-blocked'));
+                      } else {
+                          addToast('আপনার ট্রানজেকশন আইডিটি খুঁজে পাওয়া যায়নি। দয়া করে পেমেন্ট করে আবার চেষ্টা করুন।', 'error');
+                      }
+                      return;
+                  }
+
+                  // Valid TrxID -> Clear fail counter
+                  try { localStorage.removeItem('trx_fails'); } catch (err) {}
+
+                  const crossNames = selectedCrossSellProducts.map(x => x.title).join(', ');
+                  const discNote = totalDiscount > 0 ? ` (Total Discount: -৳${totalDiscount})` : '';
+                  const fullProductString = `${itemTitle}${selectedQuantity > 1 ? ` (x${selectedQuantity})` : ''}${crossNames ? ` + ${crossNames}` : ''}${discNote}`;
+                  const formattedTs = `'${moment().format('DD MMM YYYY, hh:mm A')}`;
+
                   try {
-                      const result = await onVerifySubmit({
-                          ...form,
-                          trxId: form.trxId.trim().toUpperCase(),
-                          paidAmount: payableNow,
-                          totalAmount: totalFee || payableNow,
-                          dueAmount: Math.max(0, (totalFee || payableNow) - payableNow),
-                          paymentType: canOfferPartial ? payOption : 'fixed'
-                      });
+                      let result = null;
+                      if (typeof onVerifySubmit === 'function') {
+                          result = await onVerifySubmit({
+                              ...form,
+                              trxId: rawTrxId,
+                              paidAmount: exactBdtAmount,
+                              totalAmount: totalFeeFull,
+                              dueAmount: Math.max(0, totalFeeFull - exactBdtAmount),
+                              coupon: appliedPromoCode || 'No Coupon',
+                              referralCode: getValidReferralCode() || 'No Referral',
+                              paymentType: canOfferPartial ? payOption : 'fixed'
+                          });
+                      } else {
+                          const res = await fetch(CONFIG.ORDER_API_URL, {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                              body: JSON.stringify({
+                                  action: 'step2',
+                                  Timestamp: formattedTs,
+                                  ProductName: fullProductString,
+                                  Name: form.name.trim(),
+                                  Phone: form.phone.trim(),
+                                  Email: form.email.trim(),
+                                  PaymentMethod: isBinance ? 'Binance' : form.paymentMethod,
+                                  Amount: `৳${exactBdtAmount}`,
+                                  TrxID: rawTrxId,
+                                  Coupon: appliedPromoCode || 'No Coupon',
+                                  ReferralCode: getValidReferralCode() || 'No Referral',
+                                  Status: 'Order Confirmed'
+                              })
+                          });
+                          result = await res.json();
+                      }
+
                       if (result && result.success) {
                           if (typeof playSound === 'function') playSound('success');
-                          if (typeof trackMetaPixel === 'function') {
-                              trackMetaPixel('Purchase', {
-                                  value: payableNow,
-                                  currency: 'BDT',
-                                  content_name: itemTitle,
-                                  content_ids: [itemId],
-                                  content_type: 'product'
-                              }, payCfg.pixelId);
-                          }
+                          advancedMetaTrack('Purchase', {
+                              value: exactBdtAmount,
+                              currency: 'BDT',
+                              content_name: fullProductString,
+                              content_ids: [itemId],
+                              content_type: 'product'
+                          }, `purchase_${rawTrxId}`, payCfg.pixelId);
+
+                          setCheckoutEndTime(null);
                           setReceipt({
-                              receiptId: result.id || `PAY-${Date.now().toString().slice(-5)}`,
+                              receiptId: result.id || result.orderId || rawTrxId,
                               receiptDate: result.receiptDate || moment().format('DD MMM YYYY, hh:mm A'),
                               name: form.name.trim(),
                               phone: form.phone.trim(),
                               email: form.email.trim(),
-                              course: itemTitle,
+                              course: fullProductString,
                               duration: item.duration || '',
                               mode: item.mode || '',
                               targetMonth: form.targetMonth || '',
                               targetDate: form.targetDate || result.deadlineDate || '',
                               preferredSlot: form.preferredSlot || item.subtitle || '',
                               paymentMethod: form.paymentMethod,
-                              trxId: form.trxId.trim().toUpperCase(),
-                              advanceAmount: payableNow,
-                              courseFee: totalFee || payableNow,
+                              trxId: rawTrxId,
+                              advanceAmount: exactBdtAmount,
+                              courseFee: totalFeeFull,
                               extraRows: result.extraRows || null,
                               whatsappText: result.whatsappText || ''
                           });
@@ -1438,15 +1828,19 @@
                   setForm(p => ({ ...p, submitting: false }));
               };
 
-              const copyText = (val, label) => {
+              const copyNumberToClipboard = (val, keyName, label) => {
                   if (typeof playSound === 'function') playSound('action');
                   if (navigator.clipboard) navigator.clipboard.writeText(String(val));
+                  setCopiedKey(keyName);
+                  setTimeout(() => setCopiedKey(prev => (prev === keyName ? '' : prev)), 2000);
                   addToast(`${label} কপি হয়েছে!`, 'success');
               };
 
+              const isTrxActive = String(form.trxId || '').trim().length > 3;
+
               return (
                   <div className={`w-full bg-white dark:bg-[#141417] text-gray-900 dark:text-gray-100 rounded-2xl border border-gray-200/90 dark:border-white/10 overflow-hidden shadow-lg relative ${inlineMode ? '' : 'max-w-3xl mx-auto'}`}>
-                      {/* Top Step Header (No-Wrap) */}
+                      {/* Top Step Header */}
                       <div className="px-4 sm:px-6 py-3.5 border-b border-gray-200/80 dark:border-white/10 flex items-center justify-between gap-2 flex-nowrap bg-white dark:bg-[#16161a]">
                           <div className="flex items-center gap-2.5 min-w-0 flex-nowrap">
                               <span className="w-6 h-6 rounded-full bg-[#0f172a] dark:bg-white text-white dark:text-[#0f172a] text-xs font-numbers font-bold flex items-center justify-center shrink-0">
@@ -1465,10 +1859,9 @@
                       </div>
 
                       <div className="p-4 sm:p-6">
-                          {/* STEP 1: SUMMARY + USER INFO */}
+                          {/* STEP 1 */}
                           {step === 1 && (
                               <form onSubmit={handleStep1Next} className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-start">
-                                  {/* Left Summary Card */}
                                   <div className="md:col-span-5 p-4 rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/50 dark:bg-white/[0.02] space-y-3.5">
                                       <p className="text-xs font-bold text-gray-800 dark:text-gray-200">{summaryHeading}</p>
                                       <div className="flex items-start gap-3">
@@ -1484,80 +1877,118 @@
                                               {Array.isArray(item.badges) && item.badges.length > 0 && (
                                                   <div className="flex flex-wrap gap-1 mt-1">
                                                       {item.badges.map((b, bi) => (
-                                                          <span key={bi} className={`text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${bi === 0 ? 'bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff]' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'}`}>
-                                                              {b}
-                                                          </span>
+                                                          <span key={bi} className={`text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${bi === 0 ? 'bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff]' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'}`}>{b}</span>
                                                       ))}
                                                   </div>
                                               )}
                                           </div>
                                       </div>
 
-                                      {/* Optional Full vs Advance Payment Switcher (e.g., for Gig Orders) */}
+                                      {allowQuantity && (
+                                          <div className="flex items-center justify-between pt-2 border-t border-gray-200/70 dark:border-white/10 text-xs">
+                                              <span className="font-bold text-gray-600 dark:text-gray-300">Quantity:</span>
+                                              <div className="flex items-center gap-2">
+                                                  <button type="button" onClick={() => setSelectedQuantity(q => Math.max(1, q - 1))} className="w-6 h-6 rounded bg-gray-200 dark:bg-dark-700 font-bold">-</button>
+                                                  <span className="font-numbers font-bold w-5 text-center">{selectedQuantity}</span>
+                                                  <button type="button" onClick={() => setSelectedQuantity(q => q + 1)} className="w-6 h-6 rounded bg-gray-200 dark:bg-dark-700 font-bold">+</button>
+                                              </div>
+                                          </div>
+                                      )}
+
                                       {canOfferPartial && (
                                           <div className="pt-2.5 border-t border-gray-200/80 dark:border-white/10 space-y-1.5">
                                               <span className="block text-[10px] font-bold uppercase text-gray-400">পেমেন্ট অপশন</span>
                                               <div className="grid grid-cols-2 gap-1.5">
-                                                  <button
-                                                      type="button"
-                                                      onClick={() => setPayOption('full')}
-                                                      className={`py-2 px-2 rounded-lg text-[11px] font-bold border transition-colors ${payOption === 'full' ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'}`}
-                                                  >
-                                                      ফুল পেমেন্ট (৳{totalFee.toLocaleString()})
+                                                  <button type="button" onClick={() => setPayOption('full')} className={`py-2 px-2 rounded-lg text-[11px] font-bold border ${payOption === 'full' ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'}`}>
+                                                      ফুল পেমেন্ট (৳{currentBasePrice.toLocaleString()})
                                                   </button>
-                                                  <button
-                                                      type="button"
-                                                      onClick={() => setPayOption('partial')}
-                                                      className={`py-2 px-2 rounded-lg text-[11px] font-bold border transition-colors ${payOption === 'partial' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'}`}
-                                                  >
-                                                      অ্যাডভান্স (৳{defaultAdvance.toLocaleString()})
+                                                  <button type="button" onClick={() => setPayOption('partial')} className={`py-2 px-2 rounded-lg text-[11px] font-bold border ${payOption === 'partial' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'}`}>
+                                                      অ্যাডভান্স (৳{Math.min(currentBasePrice, Math.max(minAdvAllowed, Math.round((currentBasePrice * (Number(partialPercent) || 50)) / 100))).toLocaleString()})
                                                   </button>
                                               </div>
                                           </div>
                                       )}
 
+                                      {Array.isArray(crossSellOptions) && crossSellOptions.length > 0 && (
+                                          <div className="pt-2.5 border-t border-gray-200/80 dark:border-white/10 space-y-1.5">
+                                              <span className="block text-[10px] font-bold uppercase text-emerald-600">অ্যাড-অন (প্রতিটিতে ৳50 ডিসকাউন্ট)</span>
+                                              {crossSellOptions.map(cs => {
+                                                  const picked = selectedCrossSellProducts.some(x => x.id === cs.id);
+                                                  return (
+                                                      <label key={cs.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 text-xs cursor-pointer">
+                                                          <span className="flex items-center gap-2 min-w-0">
+                                                              <input type="checkbox" checked={picked} onChange={() => setSelectedCrossSellProducts(prev => picked ? prev.filter(x => x.id !== cs.id) : [...prev, cs])} />
+                                                              <span className="truncate font-semibold">{cs.title}</span>
+                                                          </span>
+                                                          <span className="font-numbers font-bold shrink-0">৳{parseBanglaPrice(cs.price)}</span>
+                                                      </label>
+                                                  );
+                                              })}
+                                          </div>
+                                      )}
+
+                                      {/* Collapsible Promo Code */}
+                                      <div className="pt-2 border-t border-gray-200/80 dark:border-white/10 space-y-2">
+                                          <button type="button" onClick={togglePromoBox} className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline">
+                                              {showPromoBox ? 'কুপন বাতিল করুন ×' : 'প্রোমো / কুপন কোড আছে?'}
+                                          </button>
+                                          {showPromoBox && (
+                                              <div className="flex gap-1.5">
+                                                  <input type="text" value={promoInput} onChange={e => setPromoInput(e.target.value.toUpperCase())} className="flex-1 input-style px-2.5 py-1.5 text-xs font-mono-code uppercase" placeholder="ROYAL50" />
+                                                  <button type="button" onClick={applyPromoCode} className="px-3 py-1.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[11px] font-bold">Apply</button>
+                                              </div>
+                                          )}
+                                      </div>
+
+                                      {/* Itemized Breakdown */}
                                       <div className="pt-3 border-t border-gray-200/80 dark:border-white/10 space-y-1.5 text-xs">
                                           <div className="flex justify-between text-gray-600 dark:text-gray-300">
-                                              <span>মোট মূল্য:</span>
-                                              <span className="font-numbers font-semibold">৳{(totalFee || payableNow).toLocaleString()}</span>
+                                              <span>মূল আইটেম{selectedQuantity > 1 ? ` (×${selectedQuantity})` : ''}:</span>
+                                              <span className="font-numbers font-semibold">৳{primaryLineTotal.toLocaleString()}</span>
                                           </div>
-                                          {Math.max(0, (totalFee || payableNow) - payableNow) > 0 && (
+                                          {selectedCrossSellProducts.map(cs => (
+                                              <div key={cs.id} className="flex justify-between text-gray-600 dark:text-gray-300">
+                                                  <span className="truncate pr-2">+ {cs.title}:</span>
+                                                  <span className="font-numbers font-semibold shrink-0">৳{parseBanglaPrice(cs.price).toLocaleString()}</span>
+                                              </div>
+                                          ))}
+                                          {totalDiscount > 0 && (
+                                              <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
+                                                  <span>সাশ্রয় ({[appliedPromoCode, crossSellDiscount > 0 ? 'Combo' : ''].filter(Boolean).join(' + ')}):</span>
+                                                  <span className="font-numbers">-৳{totalDiscount.toLocaleString()}</span>
+                                              </div>
+                                          )}
+                                          {deliveryCharge > 0 && (
                                               <div className="flex justify-between text-gray-600 dark:text-gray-300">
-                                                  <span>বাকি থাকবে:</span>
-                                                  <span className="font-numbers font-semibold">৳{Math.max(0, (totalFee || payableNow) - payableNow).toLocaleString()}</span>
+                                                  <span>সার্ভিস চার্জ:</span>
+                                                  <span className="font-numbers font-semibold">৳{deliveryCharge}</span>
                                               </div>
                                           )}
                                       </div>
 
                                       <div className="pt-3 border-t border-gray-200/80 dark:border-white/10 flex items-center justify-between">
                                           <span className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">এখন পেমেন্ট:</span>
-                                          <span className="text-xl font-numbers font-extrabold text-gray-900 dark:text-white">৳{payableNow.toLocaleString()}</span>
+                                          <span className="text-xl font-numbers font-extrabold text-gray-900 dark:text-white">৳{exactBdtAmount.toLocaleString()}</span>
                                       </div>
                                   </div>
 
-                                  {/* Right Input Form */}
                                   <div className="md:col-span-7 p-4 rounded-xl border border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#18181c] space-y-3">
                                       <p className="text-xs font-bold text-gray-800 dark:text-gray-200 pb-2 border-b border-gray-100 dark:border-white/10">আপনার তথ্য দিন</p>
-
                                       <div>
                                           <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">আপনার নাম *</label>
                                           <input type="text" required value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} className="w-full input-style px-3 py-2 text-sm" placeholder="নাম লিখুন" />
                                       </div>
-
                                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                           <div>
                                               <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">মোবাইল নাম্বার (WhatsApp) *</label>
-                                              <input type="tel" required minLength={11} maxLength={14} value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value.replace(/[^0-9]/g, '') }))} className="w-full input-style px-3 py-2 text-sm font-mono-code" placeholder="01XXXXXXXXX" />
+                                              <input type="tel" required value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-mono-code" placeholder="01XXXXXXXXX" />
                                           </div>
                                           <div>
                                               <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">ইমেইল এড্রেস *</label>
                                               <input type="email" required value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} className="w-full input-style px-3 py-2 text-sm" placeholder="example@gmail.com" />
                                           </div>
                                       </div>
-
-                                      {/* Custom Extra Fields per Payment Type (Course Batch / Gig Brief / etc.) */}
                                       {typeof renderExtraStep1Fields === 'function' && renderExtraStep1Fields(form, setForm)}
-
                                       <button type="submit" className="w-full py-3 rounded-xl bg-[#0f172a] hover:bg-black dark:bg-[#005fb8] dark:hover:bg-[#004a94] text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors win-button mt-1">
                                           <span>পরবর্তী ধাপে যান</span>
                                           <Icon name="arrow-right" className="w-4 h-4" />
@@ -1566,14 +1997,14 @@
                               </form>
                           )}
 
-                          {/* STEP 2: BKASH / NAGAD / BINANCE PAY SELECTOR */}
+                          {/* STEP 2 */}
                           {step === 2 && (
                               <div className="max-w-md mx-auto py-4 space-y-5 text-center">
                                   <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
                                       {[
-                                          { id: 'bKash', label: 'bKash', accent: '#E2136E', short: 'bKash' },
-                                          { id: 'Nagad', label: 'Nagad', accent: '#EC1C24', short: 'নগদ' },
-                                          { id: 'Binance Pay', label: 'Binance Pay', accent: '#F3BA2F', short: 'BINANCE' }
+                                          { id: 'bKash', label: 'bKash', accent: '#e2136e', short: 'bKash' },
+                                          { id: 'Nagad', label: 'Nagad', accent: '#f6921e', short: 'নগদ' },
+                                          { id: 'Binance', label: 'Binance Pay', accent: '#fcd535', short: 'BINANCE' }
                                       ].map(m => {
                                           const active = form.paymentMethod === m.id;
                                           return (
@@ -1581,11 +2012,7 @@
                                                   key={m.id}
                                                   type="button"
                                                   onClick={() => { if (typeof playSound === 'function') playSound('click'); setForm(p => ({ ...p, paymentMethod: m.id, trxId: '' })); }}
-                                                  className={`p-3.5 sm:p-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all ${
-                                                      active
-                                                          ? 'border-gray-900 dark:border-white bg-gray-50 dark:bg-white/10 shadow-sm'
-                                                          : 'border-gray-200 dark:border-white/15 hover:border-gray-400'
-                                                  }`}
+                                                  className={`p-3.5 sm:p-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all ${active ? 'border-gray-900 dark:border-white bg-gray-50 dark:bg-white/10 shadow-sm' : 'border-gray-200 dark:border-white/15 hover:border-gray-400'}`}
                                               >
                                                   <span className="text-sm sm:text-base font-extrabold tracking-tight whitespace-nowrap" style={{ color: m.accent }}>{m.short}</span>
                                                   <span className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">{m.label}</span>
@@ -1593,19 +2020,17 @@
                                           );
                                       })}
                                   </div>
-
                                   <button type="button" onClick={handleStep2Next} className="w-full py-3 rounded-xl bg-[#0f172a] hover:bg-black dark:bg-[#005fb8] text-white text-sm font-bold flex items-center justify-center gap-2 win-button">
                                       <span>Proceed to Pay</span>
                                       <Icon name="lock" className="w-4 h-4" />
                                   </button>
-
                                   <button type="button" onClick={() => setStep(1)} className="text-xs font-semibold text-gray-500 hover:text-gray-900 dark:hover:text-white inline-flex items-center gap-1">
                                       <Icon name="arrow-left" className="w-3.5 h-3.5" /> তথ্য পরিবর্তন করুন
                                   </button>
                               </div>
                           )}
 
-                          {/* STEP 3: 10-MINUTE TIMER + COPY BOXES + TRXID VERIFICATION */}
+                          {/* STEP 3: DISTRACTION-FREE + 10 MIN TIMER + COPY + 2.5s VERIFICATION */}
                           {step === 3 && (
                               <form onSubmit={handleFinalVerify} className="max-w-md mx-auto space-y-4">
                                   <div className="p-3.5 rounded-xl border border-rose-200 dark:border-rose-500/35 bg-rose-50/40 dark:bg-rose-500/10 text-center space-y-2">
@@ -1621,9 +2046,9 @@
                                       <div className="text-center">
                                           <p className="text-xs font-bold text-sky-900 dark:text-sky-200">
                                               {isBinance ? (
-                                                  <>আপনার Binance অ্যাপ থেকে নিচের Pay ID তে <span className="text-amber-600 dark:text-amber-400">Send</span> করুন।</>
+                                                  <>আপনার Binance অ্যাপ থেকে নিচের Pay ID তে <span style={{ color: '#d97706' }}>Send</span> করুন।</>
                                               ) : (
-                                                  <>আপনার {form.paymentMethod} অ্যাপ থেকে নিচের নাম্বারে <span style={{ color: isBkash ? '#E2136E' : '#EC1C24' }}>Send Money</span> করুন।</>
+                                                  <>আপনার {form.paymentMethod} অ্যাপ থেকে নিচের নাম্বারে <span style={{ color: gatewayThemeColor }}>Send Money</span> করুন।</>
                                               )}
                                           </p>
                                           {isBinance && <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-0.5">(Rate: ৳{usdRate}/$)</p>}
@@ -1631,41 +2056,37 @@
 
                                       <div className="p-2.5 rounded-lg border border-dashed border-sky-300 dark:border-sky-500/40 bg-white/80 dark:bg-black/25 flex items-center justify-between gap-2">
                                           <div className="min-w-0">
-                                              <span className="block text-[9.5px] font-bold uppercase tracking-wider text-gray-500">
-                                                  {isBinance ? 'BINANCE PAY ID' : 'SEND MONEY TO THIS NUMBER'}
-                                              </span>
+                                              <span className="block text-[9.5px] font-bold uppercase tracking-wider text-gray-500">{isBinance ? 'BINANCE PAY ID' : 'SEND MONEY TO THIS NUMBER'}</span>
                                               <span className="text-base font-mono-code font-extrabold text-gray-900 dark:text-white tracking-wide">{targetPayVal}</span>
                                           </div>
-                                          <button type="button" onClick={() => copyText(targetPayVal, isBinance ? 'Binance Pay ID' : form.paymentMethod + ' নাম্বার')} className="px-3 py-1.5 rounded-md border border-dashed border-sky-400 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold hover:bg-sky-500/10 shrink-0">
-                                              COPY
+                                          <button type="button" onClick={() => copyNumberToClipboard(targetPayVal, 'num', isBinance ? 'Binance Pay ID' : form.paymentMethod + ' নাম্বার')} className={`px-3 py-1.5 rounded-md border text-[11px] font-bold shrink-0 transition-colors ${copiedKey === 'num' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-dashed border-sky-400 text-[#005fb8] dark:text-[#60cdff] hover:bg-sky-500/10'}`}>
+                                              {copiedKey === 'num' ? 'Copied' : 'COPY'}
                                           </button>
                                       </div>
 
                                       <div className="p-2.5 rounded-lg border border-dashed border-sky-300 dark:border-sky-500/40 bg-white/80 dark:bg-black/25 flex items-center justify-between gap-2">
                                           <div className="min-w-0">
                                               <span className="block text-[9.5px] font-bold uppercase tracking-wider text-gray-500">SEND EXACTLY</span>
-                                              <span className="text-base font-mono-code font-extrabold text-gray-900 dark:text-white">
-                                                  {isBinance ? `$${usdAmount}` : `৳${payableNow}`}
-                                              </span>
+                                              <span className="text-base font-mono-code font-extrabold text-gray-900 dark:text-white">{isBinance ? `$${usdAmount}` : `৳${exactBdtAmount}`}</span>
                                           </div>
-                                          <button type="button" onClick={() => copyText(isBinance ? usdAmount : payableNow, 'Amount')} className="px-3 py-1.5 rounded-md border border-dashed border-sky-400 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold hover:bg-sky-500/10 shrink-0">
-                                              COPY
+                                          <button type="button" onClick={() => copyNumberToClipboard(isBinance ? usdAmount : exactBdtAmount, 'amt', 'Amount')} className={`px-3 py-1.5 rounded-md border text-[11px] font-bold shrink-0 transition-colors ${copiedKey === 'amt' ? 'bg-emerald-600 text-white border-emerald-600' : 'border-dashed border-sky-400 text-[#005fb8] dark:text-[#60cdff] hover:bg-sky-500/10'}`}>
+                                              {copiedKey === 'amt' ? 'Copied' : 'COPY'}
                                           </button>
                                       </div>
                                   </div>
 
                                   <div>
                                       <div className="flex items-center justify-between gap-2 mb-1">
-                                          <label className="text-xs font-bold text-gray-700 dark:text-gray-200">Enter TrxID *</label>
-                                          <button type="button" onClick={() => setShowWhereTip(p => !p)} className="text-[10.5px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline flex items-center gap-1">
+                                          <label className="text-xs font-bold text-gray-700 dark:text-gray-200">{isBinance ? 'Enter Order ID *' : 'Enter TrxID *'}</label>
+                                          <button type="button" onClick={toggleWhereTip} className="text-[10.5px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline flex items-center gap-1">
                                               <Icon name="help-circle" className="w-3 h-3" /> WHERE TO FIND?
                                           </button>
                                       </div>
                                       {showWhereTip && (
-                                          <p className="text-[11px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-dark-800 p-2 rounded-lg mb-2">
+                                          <p className="text-[11px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-dark-800 p-2.5 rounded-lg mb-2">
                                               {isBinance
-                                                  ? 'Binance অ্যাপের Pay History / Order Details-এ থাকা Order ID বা Transaction ID এখানে বসান।'
-                                                  : `${form.paymentMethod} থেকে Send Money করার পর কনফার্মেশন SMS বা Inbox-এ যে TrxID পাবেন সেটি হুবহু লিখুন।`}
+                                                  ? 'Binance অ্যাপের Pay History / Order Details-এ থাকা Order ID এখানে লিখুন (e.g. 123456789)।'
+                                                  : `${form.paymentMethod} থেকে Send Money করার পর কনফার্মেশন SMS বা Inbox-এ থাকা ${isBkash ? '১০ অক্ষরের' : '৮ অক্ষরের'} TrxID হুবহু লিখুন।`}
                                           </p>
                                       )}
                                       <input
@@ -1673,28 +2094,20 @@
                                           required
                                           value={form.trxId}
                                           onChange={e => setForm(p => ({ ...p, trxId: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') }))}
-                                          maxLength={isBinance ? 24 : 12}
+                                          maxLength={isBinance ? 24 : (isBkash ? 10 : 8)}
                                           className="w-full input-style px-3.5 py-2.5 text-sm font-mono-code font-bold tracking-widest uppercase"
-                                          placeholder="E.G. 8N7002M4RB"
+                                          placeholder={isBinance ? 'E.G. 123456789' : (isBkash ? 'E.G. 8N7O02M4RB' : 'E.G. 72A8B9C1')}
                                       />
-                                      {form.trxId && (
-                                          <p className={`text-[11px] font-bold mt-1 ${trxStatus.ok ? 'text-emerald-600' : 'text-rose-500'}`}>
-                                              {trxStatus.msg}
-                                          </p>
-                                      )}
                                   </div>
 
                                   <button
                                       type="submit"
-                                      disabled={form.submitting || !trxStatus.ok}
-                                      className="w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50 win-button shadow-sm"
-                                      style={{
-                                          backgroundColor: isBinance ? '#F3BA2F' : (isBkash ? '#E2136E' : '#EC1C24'),
-                                          color: isBinance ? '#111827' : '#ffffff'
-                                      }}
+                                      disabled={form.submitting || !isTrxActive}
+                                      className="w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all win-button shadow-sm"
+                                      style={isTrxActive ? { backgroundColor: gatewayThemeColor, color: isBinance ? '#111827' : '#ffffff' } : { backgroundColor: '#94a3b8', color: '#ffffff', opacity: 0.7 }}
                                   >
-                                      {form.submitting ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : null}
-                                      <span>{form.submitting ? 'Verifying...' : 'Verify Payment'}</span>
+                                      {form.submitting && <Icon name="loader" className="w-4 h-4 animate-spin" />}
+                                      <span>{form.submitting ? 'VERIFYING PAYMENT...' : 'Verify Payment'}</span>
                                   </button>
 
                                   <div className="text-center">
@@ -1705,35 +2118,26 @@
                               </form>
                           )}
 
-                          {/* STEP 4: OFFICIAL PREMIUM CLASSIC SLIP + DOWNLOAD */}
+                          {/* STEP 4: OFFICIAL SLIP + DOWNLOAD + TRACK ORDER + WHATSAPP */}
                           {step === 4 && receipt && (
                               <div className="max-w-xl mx-auto space-y-4">
-                                  <div className="relative bg-white text-slate-900 border border-slate-200 overflow-hidden shadow-sm">
+                                  <div id="fit-checkout-invoice-slip" className="relative bg-white text-slate-900 border border-slate-200 overflow-hidden shadow-sm">
                                       <div className="w-full h-[3.5px]" style={{ background: 'linear-gradient(90deg, #dc2626 0%, #005fb8 55%, #09203f 100%)' }} />
                                       <img
                                           src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
-                                          alt=""
-                                          aria-hidden="true"
-                                          crossOrigin="anonymous"
-                                          referrerPolicy="no-referrer"
+                                          alt="" aria-hidden="true" crossOrigin="anonymous" referrerPolicy="no-referrer"
                                           className="pointer-events-none select-none z-0"
                                           style={{ position: 'absolute', right: '-8px', bottom: '12px', width: '175px', height: '175px', opacity: 0.055, objectFit: 'contain' }}
                                       />
                                       <div className="relative z-10 p-4 sm:p-6 space-y-4">
                                           <div className="pb-3 border-b border-slate-200 flex items-end justify-between gap-2 flex-nowrap">
                                               <div className="min-w-0">
-                                                  <img
-                                                      src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png"
-                                                      alt="Faridpur IT Institute"
-                                                      crossOrigin="anonymous"
-                                                      referrerPolicy="no-referrer"
-                                                      className="h-9 sm:h-11 w-auto max-w-[215px] object-contain object-left -ml-1.5 block"
-                                                  />
+                                                  <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png" alt="Faridpur IT Institute" crossOrigin="anonymous" referrerPolicy="no-referrer" className="h-9 sm:h-11 w-auto max-w-[215px] object-contain object-left -ml-1.5 block" />
                                                   <p className="text-[9px] sm:text-[10px] font-bold text-[#005fb8] uppercase tracking-[0.12em] mt-1">{slipBadge}</p>
                                               </div>
                                               <div className="text-right shrink-0 leading-tight">
-                                                  <span className="block text-[8.5px] font-bold uppercase text-slate-400">Ref ID</span>
-                                                  <span className="block font-mono-code text-xs font-bold text-[#005fb8] whitespace-nowrap">{receipt.receiptId}</span>
+                                                  <span className="block text-[8.5px] font-bold uppercase text-slate-400">TrxID / Ref</span>
+                                                  <span className="block font-mono-code text-xs font-bold text-[#005fb8] whitespace-nowrap">{receipt.trxId}</span>
                                                   <span className="block text-[10px] text-slate-500 mt-0.5 whitespace-nowrap">{receipt.receiptDate}</span>
                                               </div>
                                           </div>
@@ -1743,8 +2147,6 @@
                                                   { k: 'Name', v: receipt.name, cls: 'font-bold text-[#09203f] text-sm' },
                                                   { k: 'WhatsApp / Phone', v: receipt.phone, cls: 'font-mono-code font-bold text-slate-800' },
                                                   { k: 'Item', v: receipt.course, cls: 'font-bold text-[#005fb8]' },
-                                                  ...(receipt.targetDate ? [{ k: 'Schedule / Delivery', v: receipt.targetMonth ? `${receipt.targetMonth} • ${receipt.targetDate}` : receipt.targetDate, cls: 'font-semibold text-slate-800' }] : []),
-                                                  ...(receipt.preferredSlot ? [{ k: 'Details', v: receipt.preferredSlot, cls: 'text-slate-700' }] : []),
                                                   { k: 'Payment & TrxID', v: `${receipt.paymentMethod} • ${receipt.trxId}`, cls: 'font-mono-code font-bold text-emerald-700' }
                                               ]).map(r => (
                                                   <div key={r.k} className="grid grid-cols-[105px_1fr] sm:grid-cols-[135px_1fr] py-2 gap-2 items-center">
@@ -1755,45 +2157,40 @@
                                           </div>
 
                                           <div className="grid grid-cols-3 border-y border-blue-100 divide-x divide-slate-200/80 text-center">
-                                              <div className="py-2.5 bg-[#f8fafc]">
-                                                  <span className="block text-[8.5px] font-bold uppercase text-slate-500">Total</span>
-                                                  <span className="text-sm sm:text-base font-numbers font-extrabold text-slate-900">৳{Number(receipt.courseFee).toLocaleString()}</span>
-                                              </div>
-                                              <div className="py-2.5 bg-emerald-50/90">
-                                                  <span className="block text-[8.5px] font-bold uppercase text-emerald-700">Paid Now</span>
-                                                  <span className="text-sm sm:text-base font-numbers font-extrabold text-emerald-600">৳{Number(receipt.advanceAmount).toLocaleString()}</span>
-                                              </div>
-                                              <div className="py-2.5 bg-amber-50/90">
-                                                  <span className="block text-[8.5px] font-bold uppercase text-amber-700">Due</span>
-                                                  <span className="text-sm sm:text-base font-numbers font-extrabold text-amber-700">৳{Math.max(0, Number(receipt.courseFee) - Number(receipt.advanceAmount)).toLocaleString()}</span>
-                                              </div>
+                                              <div className="py-2.5 bg-[#f8fafc]"><span className="block text-[8.5px] font-bold uppercase text-slate-500">Total</span><span className="text-sm sm:text-base font-numbers font-extrabold text-slate-900">৳{Number(receipt.courseFee).toLocaleString()}</span></div>
+                                              <div className="py-2.5 bg-emerald-50/90"><span className="block text-[8.5px] font-bold uppercase text-emerald-700">Paid Now</span><span className="text-sm sm:text-base font-numbers font-extrabold text-emerald-600">৳{Number(receipt.advanceAmount).toLocaleString()}</span></div>
+                                              <div className="py-2.5 bg-amber-50/90"><span className="block text-[8.5px] font-bold uppercase text-amber-700">Due</span><span className="text-sm sm:text-base font-numbers font-extrabold text-amber-700">৳{Math.max(0, Number(receipt.courseFee) - Number(receipt.advanceAmount)).toLocaleString()}</span></div>
                                           </div>
 
                                           <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[9px] sm:text-[10px] text-slate-500 font-semibold">
                                               <span><strong className="text-[#09203f]">Faridpur IT Institute</strong> • faridpurit.com</span>
-                                              <span className="text-emerald-600 font-bold whitespace-nowrap">Payment Submitted ✓</span>
+                                              <span className="text-emerald-600 font-bold whitespace-nowrap">Order Confirmed ✓</span>
                                           </div>
                                       </div>
                                   </div>
 
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                      <button type="button" onClick={() => downloadPreAdmissionSlipPNG(receipt, addToast)} className="py-2.5 px-4 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 win-button">
-                                          <Icon name="download" className="w-4 h-4" /> স্লিপ ডাউনলোড করুন (PNG)
+                                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                      <button type="button" onClick={() => downloadPreAdmissionSlipPNG(receipt, addToast)} className="py-2.5 px-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 win-button">
+                                          <Icon name="download" className="w-4 h-4" /> PNG রিসিট
+                                      </button>
+                                      <button type="button" onClick={() => setTrackModalOpen(true)} className="py-2.5 px-3 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold flex items-center justify-center gap-1.5 win-button">
+                                          <Icon name="search" className="w-4 h-4" /> Track Order
                                       </button>
                                       <a
-                                          href={`https://wa.me/8801642890942?text=${encodeURIComponent(receipt.whatsappText || `আসসালামু আলাইকুম, আমি পেমেন্ট কনফার্ম করেছি।\nRef ID: ${receipt.receiptId}\nName: ${receipt.name}\nItem: ${receipt.course}\nPayment: ${receipt.paymentMethod} ৳${receipt.advanceAmount}\nTrxID: ${receipt.trxId}`)}`}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 win-button"
+                                          href={`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(receipt.whatsappText || `আসসালামু আলাইকুম, আমার অর্ডার কনফার্ম করেছি।\nTrxID: ${receipt.trxId}\nName: ${receipt.name}\nItem: ${receipt.course}\nPaid: ৳${receipt.advanceAmount} (${receipt.paymentMethod})`)}`}
+                                          target="_blank" rel="noopener noreferrer"
+                                          className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 win-button"
                                       >
-                                          <Icon name="message-circle" className="w-4 h-4" /> WhatsApp-এ কনফার্ম করুন
+                                          <Icon name="message-circle" className="w-4 h-4" /> WhatsApp
                                       </a>
                                   </div>
+
+                                  <OrderTrackerModal isOpen={trackModalOpen} onClose={() => setTrackModalOpen(false)} initialTrxId={receipt.trxId} />
                               </div>
                           )}
                       </div>
 
-                      {/* 🚨 EXIT / BACK CONFIRMATION POPUP */}
+                      {/* Back-Button Retention Popup */}
                       {showExitPopup && (
                           <div className="fixed inset-0 z-[999999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowExitPopup(false)}>
                               <div className="w-full max-w-sm bg-white dark:bg-[#1a1a1f] rounded-2xl border-2 border-rose-500 p-6 text-center space-y-4 shadow-2xl modal-enter" onClick={e => e.stopPropagation()}>
@@ -1807,7 +2204,7 @@
                                           <Icon name="check-circle" className="w-4 h-4" /> {stayBtnText}
                                       </button>
                                       <button type="button" onClick={() => { if (typeof playSound === 'function') playSound('cancel'); setShowExitPopup(false); if (onClose) onClose(); }} className="w-full py-2.5 rounded-xl bg-white dark:bg-dark-800 border border-gray-300 dark:border-white/15 text-gray-600 dark:text-gray-300 text-xs font-semibold hover:bg-gray-50">
-                                          হ্যাঁ, ফিরে যেতে চাই
+                                          হ্যাঁ, যেতে চাই
                                       </button>
                                   </div>
                               </div>
@@ -15041,6 +15438,10 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
             const [form, setForm] = useState({ taskTitle: '', link: '' });
             const [gradeForm, setGradeForm] = useState({ id: null, mark: '', feedback: '' });
             const [resubmitModal, setResubmitModal] = useState({ isOpen: false, id: null, link: '' });
+            const [deletedAsnIds, setDeletedAsnIds] = useState([]);
+            const [adminEditAsnModal, setAdminEditAsnModal] = useState({
+                isOpen: false, id: null, studentName: '', taskTitle: '', link: '', status: 'Pending', mark: '', feedback: '', saving: false
+            });
             const [isProcessing, setIsProcessing] = useState(false);
             const [filterStatus, setFilterStatus] = useState('Pending');
             const [subSearch, setSubSearch] = useState('');
@@ -15101,11 +15502,14 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
             // 🟢 Statistics Calculations (With Instant 0ms Local Optimistic Overrides)
             const myAssignments = (isAdmin ? assignments : assignments.filter(a => String(a.studentId || '').trim().toLowerCase() === String(auth?.userId || '').trim().toLowerCase()))
+                .filter(a => !deletedAsnIds.includes(a.id))
                 .map(a => {
                     const ov = localGradeOverrides[a.id];
                     const cleanSt = getCleanAsnStatus(a);
                     return {
                         ...a,
+                        taskTitle: ov?.taskTitle !== undefined ? ov.taskTitle : a.taskTitle,
+                        link: ov?.link !== undefined ? ov.link : a.link,
                         status: cleanSt,
                         mark: ov?.mark !== undefined ? ov.mark : a.mark,
                         feedback: ov?.feedback !== undefined ? ov.feedback : a.feedback
@@ -15473,6 +15877,59 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     } else addToast(data.message, 'error');
                 } catch(err) { addToast('Failed to grade assignment', 'error'); }
                 setIsProcessing(false);
+            };
+
+            const handleAdminSaveAsn = async (e) => {
+                e.preventDefault();
+                if (!adminEditAsnModal.id || adminEditAsnModal.saving) return;
+                playSound('action');
+                setAdminEditAsnModal(prev => ({ ...prev, saving: true }));
+                const payloadAsn = {
+                    id: adminEditAsnModal.id,
+                    taskTitle: String(adminEditAsnModal.taskTitle || '').trim(),
+                    link: String(adminEditAsnModal.link || '').trim(),
+                    status: adminEditAsnModal.status || 'Pending',
+                    mark: adminEditAsnModal.status === 'Graded' ? adminEditAsnModal.mark : '',
+                    feedback: String(adminEditAsnModal.feedback || '').trim()
+                };
+                try {
+                    const res = await executeAPI({ action: 'admin_edit_assignment', assignment: payloadAsn });
+                    const data = await res.json();
+                    if (data && data.success) {
+                        playSound('success');
+                        setLocalGradeOverrides(prev => ({ ...prev, [payloadAsn.id]: payloadAsn }));
+                        addToast(data.message || 'Assignment updated!', 'success');
+                        setAdminEditAsnModal({ isOpen: false, id: null, studentName: '', taskTitle: '', link: '', status: 'Pending', mark: '', feedback: '', saving: false });
+                        fetchOrders(true);
+                    } else {
+                        addToast((data && data.message) || 'Update failed.', 'error');
+                        setAdminEditAsnModal(prev => ({ ...prev, saving: false }));
+                    }
+                } catch (err) {
+                    addToast('Network error updating assignment.', 'error');
+                    setAdminEditAsnModal(prev => ({ ...prev, saving: false }));
+                }
+            };
+
+            const handleAdminDeleteAsn = async (asn) => {
+                if (!window.confirm(`"${asn.taskTitle}" (${asn.studentName}) অ্যাসাইনমেন্টটি ডিলিট করবেন?`)) return;
+                playSound('cancel');
+                setDeletedAsnIds(prev => [...prev, asn.id]);
+                setSelectedSubIds(prev => prev.filter(x => x !== asn.id));
+                try {
+                    const res = await executeAPI({ action: 'delete_assignment', id: asn.id });
+                    const data = await res.json();
+                    if (data && data.success) {
+                        addToast(data.message || 'Assignment moved to Trash.', 'info');
+                        fetchOrders(true);
+                    } else {
+                        setDeletedAsnIds(prev => prev.filter(x => x !== asn.id));
+                        addToast((data && data.message) || 'Delete failed.', 'error');
+                    }
+                } catch (err) {
+                    setDeletedAsnIds(prev => prev.filter(x => x !== asn.id));
+                    addToast('Network error deleting assignment.', 'error');
+                }
             };
 
             return (
@@ -15978,6 +16435,40 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                                                 <Icon name="refresh-cw" className="w-3 h-3" /> Resubmit
                                                             </button>
                                                         )}
+
+                                                        {['Admin', 'Manager'].includes(auth?.role) && (
+                                                            <div className="flex items-center gap-1 shrink-0 flex-nowrap">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        playSound('click');
+                                                                        setAdminEditAsnModal({
+                                                                            isOpen: true,
+                                                                            id: asn.id,
+                                                                            studentName: asn.studentName || '',
+                                                                            taskTitle: asn.taskTitle || '',
+                                                                            link: asn.link || '',
+                                                                            status: asn.status || 'Pending',
+                                                                            mark: asn.mark !== undefined && asn.mark !== null ? String(asn.mark) : '',
+                                                                            feedback: asn.feedback || '',
+                                                                            saving: false
+                                                                        });
+                                                                    }}
+                                                                    className="h-7 w-7 rounded-lg bg-blue-500/10 hover:bg-[#005fb8] text-[#005fb8] hover:text-white dark:text-[#60cdff] inline-flex items-center justify-center transition-colors shrink-0"
+                                                                    title="Edit Submission"
+                                                                >
+                                                                    <Icon name="edit-2" className="w-3.5 h-3.5" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleAdminDeleteAsn(asn)}
+                                                                    className="h-7 w-7 rounded-lg bg-rose-500/10 hover:bg-rose-600 text-rose-600 hover:text-white dark:text-rose-400 inline-flex items-center justify-center transition-colors shrink-0"
+                                                                    title="Delete Submission"
+                                                                >
+                                                                    <Icon name="trash-2" className="w-3.5 h-3.5" />
+                                                                </button>
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 </div>
 
@@ -16093,6 +16584,82 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 <button type="submit" disabled={isProcessing} className="px-5 py-2 rounded-lg bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 win-button">
                                     {isProcessing ? <Icon name="loader" className="w-3.5 h-3.5 animate-spin" /> : <Icon name="send" className="w-3.5 h-3.5" />}
                                     <span>{isProcessing ? 'Updating...' : 'Update Link'}</span>
+                                </button>
+                            </div>
+                        </form>
+                    </Modal>
+
+                   {/* Admin Edit Submitted Assignment Modal */}
+                    <Modal
+                        isOpen={adminEditAsnModal.isOpen}
+                        onClose={() => setAdminEditAsnModal(prev => ({ ...prev, isOpen: false }))}
+                        title={`Edit Submission${adminEditAsnModal.studentName ? ` — ${adminEditAsnModal.studentName}` : ''}`}
+                        maxWidth="max-w-md"
+                        compact={true}
+                    >
+                        <form onSubmit={handleAdminSaveAsn} className="space-y-3">
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Task Title *</label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={adminEditAsnModal.taskTitle}
+                                    onChange={e => setAdminEditAsnModal(p => ({ ...p, taskTitle: e.target.value }))}
+                                    className="w-full input-style px-3 py-2 text-sm font-semibold"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Submission Link *</label>
+                                <input
+                                    type="url"
+                                    required
+                                    value={adminEditAsnModal.link}
+                                    onChange={e => setAdminEditAsnModal(p => ({ ...p, link: e.target.value }))}
+                                    className="w-full input-style px-3 py-2 text-xs font-mono-code"
+                                />
+                            </div>
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Status</label>
+                                    <select
+                                        value={adminEditAsnModal.status}
+                                        onChange={e => setAdminEditAsnModal(p => ({ ...p, status: e.target.value }))}
+                                        className="w-full input-style px-3 py-2 text-xs font-bold"
+                                    >
+                                        <option value="Pending">Pending</option>
+                                        <option value="Graded">Graded</option>
+                                        <option value="Resubmit">Resubmit</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Mark (0-100)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        disabled={adminEditAsnModal.status !== 'Graded'}
+                                        value={adminEditAsnModal.mark}
+                                        onChange={e => setAdminEditAsnModal(p => ({ ...p, mark: e.target.value }))}
+                                        className="w-full input-style px-3 py-2 text-xs font-numbers font-bold disabled:opacity-50"
+                                        placeholder="e.g. 90"
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Feedback Note</label>
+                                <textarea
+                                    rows="2"
+                                    value={adminEditAsnModal.feedback}
+                                    onChange={e => setAdminEditAsnModal(p => ({ ...p, feedback: e.target.value }))}
+                                    className="w-full input-style px-3 py-2 text-xs resize-none"
+                                    placeholder="Optional mentor feedback..."
+                                />
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
+                                <button type="button" onClick={() => setAdminEditAsnModal(p => ({ ...p, isOpen: false }))} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-xs font-bold win-button">Cancel</button>
+                                <button type="submit" disabled={adminEditAsnModal.saving} className="px-5 py-2 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 win-button">
+                                    {adminEditAsnModal.saving ? <Icon name="loader" className="w-3.5 h-3.5 animate-spin" /> : <Icon name="save" className="w-3.5 h-3.5" />}
+                                    <span>{adminEditAsnModal.saving ? 'Saving...' : 'Save Changes'}</span>
                                 </button>
                             </div>
                         </form>
@@ -34084,6 +34651,7 @@ const SmartPhoneAction = ({ phone }) => {
             const [busyId, setBusyId] = useState(null);
             const [inlineDetail, setInlineDetail] = useState(null);
             const [showAuthGate, setShowAuthGate] = useState(false);
+            const [editInqModal, setEditInqModal] = useState({ isOpen: false, id: '', clientName: '', clientPhone: '', note: '', status: 'New', saving: false });
 
             const [postModal, setPostModal] = useState({
                 isOpen: false, id: null, category: 'House Rent', title: '', location: 'ফরিদপুর সদর',
@@ -34365,9 +34933,11 @@ const SmartPhoneAction = ({ phone }) => {
                                             {q.ownerContact && <> • পোস্টকারী: <span className="font-mono-code font-bold text-emerald-600">{q.ownerContact}</span></>}
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                        <a href={`https://wa.me/88${String(q.clientPhone || '').replace(/^(\+?88)/, '')}`} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">WhatsApp</a>
-                                        {q.status !== 'Connected' && <button type="button" onClick={async () => { await executeAPI({ action: 'update_hub_inquiry_status', id: q.id, status: 'Connected' }); fetchOrders(true); }} className="px-3 py-1.5 rounded-lg bg-[#005fb8] text-white text-xs font-bold">Done</button>}
+                                    <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                        <a href={`https://wa.me/88${String(q.clientPhone || '').replace(/^(\+?88)/, '')}`} target="_blank" rel="noreferrer" className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">WhatsApp</a>
+                                        {q.status !== 'Connected' && <button type="button" onClick={async () => { await executeAPI({ action: 'update_hub_inquiry_status', id: q.id, status: 'Connected' }); fetchOrders(true); }} className="px-2.5 py-1.5 rounded-lg bg-[#005fb8] text-white text-xs font-bold">Done</button>}
+                                        <button type="button" onClick={() => setEditInqModal({ isOpen: true, ...q, saving: false })} className="p-1.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff]" title="Edit"><Icon name="edit-2" className="w-3.5 h-3.5" /></button>
+                                        <button type="button" onClick={async () => { if (!window.confirm('রিকোয়েস্ট ডিলিট করবেন?')) return; const r = await executeAPI({ action: 'delete_hub_inquiry', id: q.id }); const d = await r.json(); if (d?.success) addToast(d.message, 'info'); fetchOrders(true); }} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600" title="Delete"><Icon name="trash-2" className="w-3.5 h-3.5" /></button>
                                     </div>
                                 </div>
                             ))}
@@ -34583,6 +35153,25 @@ const SmartPhoneAction = ({ phone }) => {
                         </form>
                     </Modal>
 
+                    <Modal isOpen={editInqModal.isOpen} onClose={() => setEditInqModal(p => ({ ...p, isOpen: false }))} title="Edit Contact Request" maxWidth="max-w-sm" compact={true}>
+                        <form
+                            onSubmit={async (e) => {
+                                e.preventDefault();
+                                setEditInqModal(p => ({ ...p, saving: true }));
+                                const r = await executeAPI({ action: 'edit_hub_inquiry', inquiry: editInqModal });
+                                const d = await r.json();
+                                if (d?.success) { addToast(d.message, 'success'); setEditInqModal(p => ({ ...p, isOpen: false, saving: false })); fetchOrders(true); }
+                                else { addToast(d?.message || 'Failed.', 'error'); setEditInqModal(p => ({ ...p, saving: false })); }
+                            }}
+                            className="space-y-3"
+                        >
+                            <input type="text" required value={editInqModal.clientName} onChange={e => setEditInqModal(p => ({ ...p, clientName: e.target.value }))} className="w-full input-style px-3 py-2 text-sm" placeholder="Name *" />
+                            <input type="tel" required value={editInqModal.clientPhone} onChange={e => setEditInqModal(p => ({ ...p, clientPhone: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-mono-code" placeholder="Phone *" />
+                            <textarea rows="2" value={editInqModal.note || ''} onChange={e => setEditInqModal(p => ({ ...p, note: e.target.value }))} className="w-full input-style px-3 py-2 text-xs resize-none" placeholder="Note" />
+                            <button type="submit" disabled={editInqModal.saving} className="w-full py-2.5 rounded-xl bg-[#005fb8] text-white text-xs font-bold win-button">{editInqModal.saving ? 'Saving...' : 'Save'}</button>
+                        </form>
+                    </Modal>
+
                     <PublicAuthGateModal isOpen={showAuthGate} onClose={() => setShowAuthGate(false)} setAuth={setAuth} addToast={addToast} />
                 </div>
             );
@@ -34611,18 +35200,269 @@ const SmartPhoneAction = ({ phone }) => {
         // ==========================================
         // 💼 PRO JOB BOARD (SLIDE FILTER DRAWER + PENDING REVIEW + EDIT RE-REVIEW + UPWORK/BDJOBS UI)
         // ==========================================
-        const ApplicantCountStack = ({ count = 0 }) => {
+        // 🎨 4:3 SOCIAL MEDIA JOB POSTER GENERATOR (1200x900 HD PNG with Official Institute Logo & App Icon)
+        const downloadJobSocialPoster = async (job, addToast) => {
+            if (!job) return;
+            if (typeof window.playSound === 'function') window.playSound('action');
+            try {
+                const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
+                const LOGO_ICON = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp';
+
+                const loadImg = (url) => new Promise((resolve) => {
+                    if (!url) return resolve(null);
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.referrerPolicy = 'no-referrer';
+                    const t = setTimeout(() => resolve(null), 4000);
+                    img.onload = () => { clearTimeout(t); resolve(img); };
+                    img.onerror = () => { clearTimeout(t); resolve(null); };
+                    img.src = url;
+                });
+
+                const [logoFull, logoIcon, compLogo] = await Promise.all([
+                    loadImg(LOGO_FULL),
+                    loadImg(LOGO_ICON),
+                    loadImg(job.companyLogo || '')
+                ]);
+
+                // Strict 4:3 Ratio (1200 x 900 @ 2x = 2400 x 1800 crisp social media image)
+                const W = 1200, H = 900, dpr = 2;
+                const canvas = document.createElement('canvas');
+                canvas.width = W * dpr;
+                canvas.height = H * dpr;
+                const ctx = canvas.getContext('2d');
+                ctx.scale(dpr, dpr);
+
+                const font = "'Inter', 'Hind Siliguri', 'Segoe UI', Arial, sans-serif";
+                const roundRect = (x, y, w, h, r) => {
+                    ctx.beginPath();
+                    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+                    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                    ctx.lineTo(x + w, y + h - r);
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                    ctx.lineTo(x + r, y + h);
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                    ctx.lineTo(x, y + r);
+                    ctx.quadraticCurveTo(x, y, x + r, y);
+                    ctx.closePath();
+                };
+                const wrapText = (txt, maxW, maxLines = 3) => {
+                    const words = String(txt || '').trim().split(/\s+/);
+                    const lines = []; let cur = '';
+                    for (let i = 0; i < words.length; i++) {
+                        const test = cur ? `${cur} ${words[i]}` : words[i];
+                        if (ctx.measureText(test).width > maxW && cur) {
+                            lines.push(cur);
+                            cur = words[i];
+                            if (lines.length >= maxLines) break;
+                        } else cur = test;
+                    }
+                    if (cur && lines.length < maxLines) lines.push(cur);
+                    return lines;
+                };
+
+                // Clean Premium Background
+                const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+                bgGrad.addColorStop(0, '#f8fafc');
+                bgGrad.addColorStop(1, '#eef5ff');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, W, H);
+
+                // Top Official Accent Bar
+                const barGrad = ctx.createLinearGradient(0, 0, W, 0);
+                barGrad.addColorStop(0, '#dc2626');
+                barGrad.addColorStop(0.55, '#005fb8');
+                barGrad.addColorStop(1, '#09203f');
+                ctx.fillStyle = barGrad;
+                ctx.fillRect(0, 0, W, 10);
+
+                // Watermark App Icon
+                if (logoIcon && logoIcon.naturalWidth > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = 0.05;
+                    ctx.drawImage(logoIcon, W - 360, H - 410, 340, 340);
+                    ctx.restore();
+                }
+
+                // Header: Official Institute Full Logo (Left) + WE ARE HIRING Badge (Right)
+                const pad = 64;
+                if (logoFull && logoFull.naturalWidth > 0) {
+                    const targetH = 62;
+                    const aspect = logoFull.naturalWidth / logoFull.naturalHeight;
+                    const drawW = Math.min(340, targetH * aspect);
+                    ctx.drawImage(logoFull, pad - 10, 44, drawW, drawW / aspect);
+                } else {
+                    ctx.fillStyle = '#09203f';
+                    ctx.font = `800 32px ${font}`;
+                    ctx.textBaseline = 'top';
+                    ctx.fillText('FARIDPUR IT INSTITUTE', pad, 56);
+                }
+
+                roundRect(W - pad - 240, 48, 240, 48, 24);
+                ctx.fillStyle = '#059669';
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `800 18px ${font}`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('WE ARE HIRING', W - pad - 120, 72);
+
+                // Main Poster Card Container
+                roundRect(pad, 134, W - pad * 2, 578, 24);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.strokeStyle = '#dbeafe';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Company Logo + Company Name
+                const cardX = pad + 44, cardY = 172;
+                if (compLogo && compLogo.naturalWidth > 0) {
+                    ctx.save();
+                    roundRect(cardX, cardY, 84, 84, 18);
+                    ctx.clip();
+                    ctx.drawImage(compLogo, cardX, cardY, 84, 84);
+                    ctx.restore();
+                } else {
+                    roundRect(cardX, cardY, 84, 84, 18);
+                    ctx.fillStyle = '#005fb8';
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `800 30px ${font}`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    const init = String(job.company || 'CO').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                    ctx.fillText(init, cardX + 42, cardY + 42);
+                }
+
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'top';
+                ctx.fillStyle = '#005fb8';
+                ctx.font = `700 20px ${font}`;
+                ctx.fillText(String(job.company || 'Verified Employer').toUpperCase(), cardX + 104, cardY + 8);
+                ctx.fillStyle = '#64748b';
+                ctx.font = `600 18px ${font}`;
+                ctx.fillText(`${job.jobType || 'Full-Time'}  •  ${job.location || 'Faridpur / Remote'}`, cardX + 104, cardY + 42);
+
+                // Job Title (Large & Bold, up to 2 lines)
+                ctx.fillStyle = '#09203f';
+                ctx.font = `800 44px ${font}`;
+                const titleLines = wrapText(job.title || 'Job Opening', W - pad * 2 - 88, 2);
+                let curY = cardY + 112;
+                titleLines.forEach(ln => {
+                    ctx.fillText(ln, cardX, curY);
+                    curY += 54;
+                });
+
+                // 3-Column Highlight Strip (Salary, Job Type, Deadline)
+                curY += 16;
+                const stripW = W - pad * 2 - 88;
+                const colW = (stripW - 28) / 3;
+                const pills = [
+                    { k: 'SALARY / BUDGET', v: job.salary || 'Negotiable', bg: '#ecfdf5', bd: '#a7f3d0', vc: '#059669' },
+                    { k: 'LOCATION', v: job.location || 'Faridpur / Remote', bg: '#eff6ff', bd: '#bfdbfe', vc: '#005fb8' },
+                    { k: 'DEADLINE', v: job.deadline || 'Open Now', bg: '#fffbeb', bd: '#fde68a', vc: '#d97706' }
+                ];
+                pills.forEach((p, idx) => {
+                    const px = cardX + idx * (colW + 14);
+                    roundRect(px, curY, colW, 86, 14);
+                    ctx.fillStyle = p.bg; ctx.fill();
+                    ctx.strokeStyle = p.bd; ctx.lineWidth = 1.5; ctx.stroke();
+                    ctx.fillStyle = '#64748b'; ctx.font = `700 13px ${font}`;
+                    ctx.fillText(p.k, px + 18, curY + 16);
+                    ctx.fillStyle = p.vc; ctx.font = `800 22px ${font}`;
+                    const vLine = wrapText(p.v, colW - 36, 1)[0] || p.v;
+                    ctx.fillText(vLine, px + 18, curY + 42);
+                });
+
+                // Requirements / Description Bullets
+                curY += 116;
+                ctx.fillStyle = '#475569';
+                ctx.font = `700 15px ${font}`;
+                ctx.fillText('KEY HIGHLIGHTS & REQUIREMENTS', cardX, curY);
+                curY += 28;
+                ctx.fillStyle = '#1e293b';
+                ctx.font = `500 20px ${font}`;
+                const rawLines = String(job.description || '').split('\n').map(l => l.replace(/^[-•*✅✔️]\s*/, '').trim()).filter(Boolean);
+                const bullets = rawLines.length > 1 ? rawLines.slice(0, 4) : wrapText(job.description || 'Apply now through Faridpur IT Job Board.', stripW - 24, 4);
+                bullets.forEach(line => {
+                    const clipped = wrapText(line, stripW - 30, 1)[0] || line;
+                    ctx.fillStyle = '#059669';
+                    ctx.fillText('✓', cardX, curY);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillText(clipped, cardX + 26, curY);
+                    curY += 32;
+                });
+
+                // Dark Navy Official CTA Footer (App Logo + Apply URL + WhatsApp)
+                const ftY = H - 150;
+                ctx.fillStyle = '#09203f';
+                ctx.fillRect(0, ftY, W, 150);
+
+                if (logoIcon && logoIcon.naturalWidth > 0) {
+                    roundRect(pad, ftY + 34, 82, 82, 18);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.drawImage(logoIcon, pad + 8, ftY + 42, 66, 66);
+                }
+
+                const textX = pad + 104;
+                ctx.fillStyle = '#facc15';
+                ctx.font = `700 16px ${font}`;
+                ctx.fillText('APPLY ONLINE ON FARIDPUR IT APP', textX, ftY + 36);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `800 26px ${font}`;
+                ctx.fillText(`app.faridpurit.com/?job=${job.id || ''}`, textX, ftY + 62);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = `500 16px ${font}`;
+                ctx.fillText('Faridpur IT Institute  •  faridpurit.com  •  WhatsApp: +880 1642-890942', textX, ftY + 100);
+
+                // Right Badge on Footer
+                roundRect(W - pad - 210, ftY + 48, 210, 54, 14);
+                ctx.fillStyle = '#005fb8';
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `800 19px ${font}`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('APPLY NOW →', W - pad - 105, ftY + 75);
+
+                const dataUrl = canvas.toDataURL('image/png', 1.0);
+                const fileName = `FaridpurIT_Job_Poster_${job.id || 'Hiring'}.png`;
+                if (window.AndroidApp && typeof window.AndroidApp.saveBase64File === 'function') {
+                    window.AndroidApp.saveBase64File(dataUrl, fileName, 'image/png');
+                } else {
+                    const a = document.createElement('a');
+                    a.download = fileName;
+                    a.href = dataUrl;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
+                if (typeof window.playSound === 'function') window.playSound('success');
+                if (typeof addToast === 'function') addToast('4:3 সোশ্যাল মিডিয়া জব পোস্টার ডাউনলোড হয়েছে!', 'success');
+            } catch (err) {
+                if (typeof addToast === 'function') addToast('পোস্টার তৈরি করা যায়নি।', 'error');
+            }
+        };
+
+        // 🔵 CIRCULAR API PROFILE AVATAR STACK (Anonymous DiceBear Avatars — Perfectly Round)
+        const ApplicantCountStack = ({ count = 0, jobId = 'job' }) => {
             const n = Math.max(0, Number(count) || 0);
-            const dots = Math.min(3, n);
-            const palette = ['bg-[#005fb8]', 'bg-emerald-600', 'bg-purple-600'];
+            const shown = Math.min(4, n);
             return (
                 <div className="inline-flex items-center gap-2 whitespace-nowrap">
-                    {dots > 0 && (
+                    {shown > 0 && (
                         <div className="flex items-center -space-x-2">
-                            {Array.from({ length: dots }).map((_, i) => (
-                                <span key={i} className={`w-5 h-5 rounded-full ${palette[i % palette.length]} border-2 border-white dark:border-[#141417] flex items-center justify-center text-white`}>
-                                    <Icon name="user" className="w-2.5 h-2.5" />
-                                </span>
+                            {Array.from({ length: shown }).map((_, i) => (
+                                <img
+                                    key={i}
+                                    src={`https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(`${jobId}_cand_${i + 1}`)}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`}
+                                    alt=""
+                                    loading="lazy"
+                                    className="w-6 h-6 object-cover border-2 border-white dark:border-[#141417] bg-gray-100 shrink-0 shadow-sm"
+                                    style={{ borderRadius: '9999px' }}
+                                />
                             ))}
                         </div>
                     )}
@@ -34744,6 +35584,11 @@ const SmartPhoneAction = ({ phone }) => {
                                 <Icon name="arrow-left" className="w-4 h-4 shrink-0" /> Job Board
                             </button>
                             <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+                                {job && (
+                                    <button type="button" onClick={() => downloadJobSocialPoster(job, addToast)} className="h-8 px-2.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-1 whitespace-nowrap" title="Download 4:3 Social Poster">
+                                        <Icon name="file-text" className="w-3.5 h-3.5 shrink-0" /> Poster
+                                    </button>
+                                )}
                                 <button type="button" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(shareUrl); addToast('জব লিংক কপি হয়েছে!', 'success'); }} className="h-8 px-2.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-bold flex items-center gap-1 whitespace-nowrap">
                                     <Icon name="share-2" className="w-3.5 h-3.5" /> Share
                                 </button>
@@ -34801,7 +35646,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     </div>
 
                                     <div className="py-2.5 border-y border-gray-100 dark:border-white/10">
-                                        <ApplicantCountStack count={job.applicantsCount} />
+                                        <ApplicantCountStack count={job.applicantsCount} jobId={job.id} />
                                     </div>
 
                                     <button type="button" onClick={() => openApplyForm()} className="w-full py-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-sm font-bold flex items-center justify-center gap-2 win-button">
@@ -34866,6 +35711,7 @@ const SmartPhoneAction = ({ phone }) => {
             const [inlineJob, setInlineJob] = useState(null);
             const [busyId, setBusyId] = useState(null);
             const [showAuthGate, setShowAuthGate] = useState(false);
+            const [editAppModal, setEditAppModal] = useState({ isOpen: false, id: '', applicantName: '', phone: '', email: '', portfolioUrl: '', cvUrl: '', note: '', status: 'New', saving: false });
 
             const [jobModal, setJobModal] = useState({
                 isOpen: false, id: null, title: '', company: 'Faridpur IT Partner', jobType: 'Remote',
@@ -35058,7 +35904,7 @@ const SmartPhoneAction = ({ phone }) => {
                         </div>
                     </FilterDrawer>
 
-                    {/* ADMIN APPLICATIONS VIEW */}
+                    {/* ADMIN APPLICATIONS VIEW (ACCEPT -> AUTO EMAIL + EDIT + DELETE) */}
                     {activeTab === 'applications' && isAdminMgr ? (
                         <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 divide-y divide-gray-100 dark:divide-white/5 overflow-hidden">
                             {applications.length === 0 ? (
@@ -35069,7 +35915,7 @@ const SmartPhoneAction = ({ phone }) => {
                                         <div className="flex items-center gap-1.5 flex-wrap">
                                             <span className="text-sm font-bold">{a.applicantName}</span>
                                             <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] text-[10px] font-bold">{a.jobTitle}</span>
-                                            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 text-[10px] font-bold">{a.status}</span>
+                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${a.status === 'Accepted' || a.status === 'Hired' ? 'bg-emerald-600 text-white' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>{a.status}</span>
                                         </div>
                                         <p className="text-xs text-gray-600 dark:text-gray-300 font-mono-code">{a.phone} {a.email ? `• ${a.email}` : ''}</p>
                                         <div className="flex flex-wrap gap-3 text-xs font-bold">
@@ -35078,11 +35924,23 @@ const SmartPhoneAction = ({ phone }) => {
                                         </div>
                                         {a.note && <p className="text-xs text-gray-500">{a.note}</p>}
                                     </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                        <select value={a.status} onChange={async (e) => { await executeAPI({ action: 'update_job_application_status', id: a.id, status: e.target.value }); fetchOrders(true); }} className="input-style px-2 py-1.5 text-xs font-bold">
-                                            {['New', 'Shortlisted', 'Connected', 'Hired', 'Closed'].map(st => <option key={st} value={st}>{st}</option>)}
+                                    <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                        <select
+                                            value={a.status}
+                                            onChange={async (e) => {
+                                                const st = e.target.value;
+                                                const r = await executeAPI({ action: 'update_job_application_status', id: a.id, status: st });
+                                                const d = await r.json();
+                                                if (d?.success) addToast(d.message, 'success');
+                                                fetchOrders(true);
+                                            }}
+                                            className="input-style px-2 py-1.5 text-xs font-bold"
+                                        >
+                                            {['New', 'Accepted', 'Shortlisted', 'Connected', 'Hired', 'Closed'].map(st => <option key={st} value={st}>{st}</option>)}
                                         </select>
-                                        <a href={`https://wa.me/88${String(a.phone || '').replace(/^(\+?88)/, '')}`} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">WhatsApp</a>
+                                        <a href={`https://wa.me/88${String(a.phone || '').replace(/^(\+?88)/, '')}`} target="_blank" rel="noreferrer" className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold whitespace-nowrap">WhatsApp</a>
+                                        <button type="button" onClick={() => setEditAppModal({ isOpen: true, ...a, saving: false })} className="p-1.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff]" title="Edit Application"><Icon name="edit-2" className="w-3.5 h-3.5" /></button>
+                                        <button type="button" onClick={async () => { if (!window.confirm(`"${a.applicantName}"-এর আবেদন ডিলিট করবেন?`)) return; const r = await executeAPI({ action: 'delete_job_application', id: a.id }); const d = await r.json(); if (d?.success) addToast(d.message, 'info'); fetchOrders(true); }} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600" title="Delete Application"><Icon name="trash-2" className="w-3.5 h-3.5" /></button>
                                     </div>
                                 </div>
                             ))}
@@ -35145,7 +36003,7 @@ const SmartPhoneAction = ({ phone }) => {
 
                                                 {/* Footer Meta: Applicants Count + Deadline */}
                                                 <div className="pt-1 flex items-center gap-3 flex-wrap">
-                                                    <ApplicantCountStack count={job.applicantsCount} />
+                                                    <ApplicantCountStack count={job.applicantsCount} jobId={job.id} />
                                                     {job.deadline && (
                                                         <span className="text-[11px] font-numbers font-medium text-gray-400 inline-flex items-center gap-1 whitespace-nowrap">
                                                             <Icon name="calendar" className="w-3 h-3 shrink-0" /> শেষ তারিখ: {job.deadline}
@@ -35170,9 +36028,19 @@ const SmartPhoneAction = ({ phone }) => {
                                                         <button type="button" disabled={busyId === job.id} onClick={async () => { setBusyId(job.id); await executeAPI({ action: 'moderate_job', id: job.id, status: 'Rejected' }); fetchOrders(true); setBusyId(null); }} className="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-bold whitespace-nowrap">Reject</button>
                                                     </>
                                                 ) : (
-                                                    <button type="button" onClick={() => openJobDetails(job)} className="px-4 py-2 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold whitespace-nowrap win-button">
-                                                        Apply Now →
-                                                    </button>
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => downloadJobSocialPoster(job, addToast)}
+                                                            className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-600 text-rose-600 hover:text-white transition-colors shrink-0"
+                                                            title="Download 4:3 Social Media Job Poster"
+                                                        >
+                                                            <Icon name="file-text" className="w-4 h-4" />
+                                                        </button>
+                                                        <button type="button" onClick={() => openJobDetails(job)} className="px-4 py-2 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold whitespace-nowrap win-button">
+                                                            Apply Now →
+                                                        </button>
+                                                    </>
                                                 )}
                                                 {canManage && !isPublicMode && (
                                                     <button type="button" onClick={(e) => openEditJob(e, job)} className="p-2 rounded-xl bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] shrink-0" title="Edit Job"><Icon name="edit-2" className="w-3.5 h-3.5" /></button>
@@ -35267,6 +36135,34 @@ const SmartPhoneAction = ({ phone }) => {
                         </form>
                     </Modal>
 
+                    {/* Admin Edit Job Application Modal */}
+                    <Modal isOpen={editAppModal.isOpen} onClose={() => setEditAppModal(p => ({ ...p, isOpen: false }))} title="Edit Job Application" maxWidth="max-w-md" compact={true}>
+                        <form
+                            onSubmit={async (e) => {
+                                e.preventDefault();
+                                setEditAppModal(p => ({ ...p, saving: true }));
+                                const r = await executeAPI({ action: 'edit_job_application', application: editAppModal });
+                                const d = await r.json();
+                                if (d?.success) { addToast(d.message, 'success'); setEditAppModal(p => ({ ...p, isOpen: false, saving: false })); fetchOrders(true); }
+                                else { addToast(d?.message || 'Update failed.', 'error'); setEditAppModal(p => ({ ...p, saving: false })); }
+                            }}
+                            className="space-y-3"
+                        >
+                            <input type="text" required value={editAppModal.applicantName} onChange={e => setEditAppModal(p => ({ ...p, applicantName: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-bold" placeholder="Applicant Name *" />
+                            <div className="grid grid-cols-2 gap-2">
+                                <input type="tel" required value={editAppModal.phone} onChange={e => setEditAppModal(p => ({ ...p, phone: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-mono-code" placeholder="Phone *" />
+                                <input type="email" value={editAppModal.email} onChange={e => setEditAppModal(p => ({ ...p, email: e.target.value }))} className="w-full input-style px-3 py-2 text-xs" placeholder="Email" />
+                            </div>
+                            <input type="url" value={editAppModal.cvUrl || ''} onChange={e => setEditAppModal(p => ({ ...p, cvUrl: e.target.value }))} className="w-full input-style px-3 py-2 text-xs" placeholder="CV / Resume URL" />
+                            <input type="url" value={editAppModal.portfolioUrl || ''} onChange={e => setEditAppModal(p => ({ ...p, portfolioUrl: e.target.value }))} className="w-full input-style px-3 py-2 text-xs" placeholder="Portfolio URL" />
+                            <textarea rows="2" value={editAppModal.note || ''} onChange={e => setEditAppModal(p => ({ ...p, note: e.target.value }))} className="w-full input-style px-3 py-2 text-xs resize-none" placeholder="Note" />
+                            <div className="flex justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
+                                <button type="button" onClick={() => setEditAppModal(p => ({ ...p, isOpen: false }))} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-xs font-bold">Cancel</button>
+                                <button type="submit" disabled={editAppModal.saving} className="px-5 py-2 rounded-xl bg-[#005fb8] text-white text-xs font-bold win-button">{editAppModal.saving ? 'Saving...' : 'Save'}</button>
+                            </div>
+                        </form>
+                    </Modal>
+
                     <PublicAuthGateModal isOpen={showAuthGate} onClose={() => setShowAuthGate(false)} setAuth={setAuth} addToast={addToast} />
                 </div>
             );
@@ -35296,6 +36192,35 @@ const SmartPhoneAction = ({ phone }) => {
         // MAIN APP COMPONENT
         // ==========================================
         const App = () => {
+            // 🛡️ GLOBAL ANTI-FRAUD GUARD, REFERRAL CAPTURE & COPY-FRIENDLY SOURCE PROTECTION
+            const [isFraudBlocked, setIsFraudBlocked] = useState(() => isUserFraudBlocked());
+
+            useEffect(() => {
+                captureReferralFromUrl();
+                const onBlocked = () => setIsFraudBlocked(true);
+                window.addEventListener('fit-user-blocked', onBlocked);
+
+                // Block DevTools shortcuts & right-click, while keeping Ctrl+C and text selection intact
+                const onContext = (e) => {
+                    if (['INPUT', 'TEXTAREA'].includes(e.target?.tagName)) return;
+                    e.preventDefault();
+                };
+                const onKeyDown = (e) => {
+                    const key = e.keyCode || e.which;
+                    if (key === 123) { e.preventDefault(); return false; } // F12
+                    if (e.ctrlKey && e.shiftKey && (key === 73 || key === 74)) { e.preventDefault(); return false; } // Ctrl+Shift+I / J
+                    if (e.ctrlKey && key === 85) { e.preventDefault(); return false; } // Ctrl+U
+                };
+                document.addEventListener('contextmenu', onContext);
+                document.addEventListener('keydown', onKeyDown);
+
+                return () => {
+                    window.removeEventListener('fit-user-blocked', onBlocked);
+                    document.removeEventListener('contextmenu', onContext);
+                    document.removeEventListener('keydown', onKeyDown);
+                };
+            }, []);
+
             // 🟢 MISSING AUTH & CORE APP STATES RECOVERED
            const [auth, setAuth] = useState(() => { try { return JSON.parse(localStorage.getItem('faridpurit_auth')) || null; } catch(e) { return null; } });
             const [currentRoute, setCurrentRoute] = useState('dashboard');
@@ -37505,6 +38430,15 @@ const [courseModules, setCourseModules] = useState([]);
                  window.history.replaceState({}, '', u.toString());
              } catch (e) {}
          };
+
+         if (isFraudBlocked) {
+             return (
+                 <>
+                     <ToastContainer toasts={toasts} removeToast={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
+                     <BlockedNoticeView />
+                 </>
+             );
+         }
 
          if (publicCourseState.id) {
              return (
