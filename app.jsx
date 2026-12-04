@@ -1022,8 +1022,135 @@
             );
         };
 
-          const LandingView = ({ auth, currentRoute, setAuth, addToast, isDarkMode, setIsDarkMode, publicGigs = [], onOpenPublicMarketplace, onOpenPublicPortfolio, onOpenPublicGig }) => {
+          const LandingView = ({ auth, currentRoute, setAuth, addToast, isDarkMode, setIsDarkMode, publicGigs = [], paymentConfig = null, preAdmissionCounts = {}, onOpenPublicMarketplace, onOpenPublicPortfolio, onOpenPublicGig }) => {
             const [showLoginModal, setShowLoginModal] = useState(false);
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+            // 🎓 12-Month Pre-Admission & bKash/Nagad Payment Gateway States
+            const payCfg = paymentConfig || { bkash: '01642890942', nagad: '01642890942', accountType: 'Personal', minAdvance: 500, defaultFee: 6000, courseFees: {} };
+            const next12Months = useMemo(() => {
+                return Array.from({ length: 12 }).map((_, i) => {
+                    const m = moment().add(i, 'months');
+                    return {
+                        ym: m.format('YYYY-MM'),
+                        label: m.format('MMMM YYYY'),
+                        short: m.format('MMM YY'),
+                        defaultDate: i === 0 ? moment().add(2, 'days').format('YYYY-MM-DD') : m.startOf('month').format('YYYY-MM-DD')
+                    };
+                });
+            }, []);
+
+            const [preModal, setPreModal] = useState({
+                isOpen: false,
+                step: 1, // 1 = Student & Future Batch | 2 = bKash/Nagad Gateway | 3 = Receipt
+                name: '',
+                phone: '',
+                email: '',
+                course: '',
+                targetMonth: next12Months[0]?.ym || moment().format('YYYY-MM'),
+                targetDate: next12Months[0]?.defaultDate || moment().format('YYYY-MM-DD'),
+                preferredSlot: 'Evening (6 PM - 9 PM)',
+                paymentMethod: 'bKash',
+                senderPhone: '',
+                trxId: '',
+                advanceAmount: String(payCfg.minAdvance || 500),
+                note: '',
+                submitting: false,
+                receiptId: ''
+            });
+
+            const getCourseFee = (cName) => {
+                const fees = payCfg.courseFees || {};
+                const exact = fees[cName];
+                if (exact && Number(exact) > 0) return Number(exact);
+                return Number(payCfg.defaultFee) || 6000;
+            };
+
+            const validateTrxFormat = (method, rawTrx) => {
+                const t = String(rawTrx || '').trim().toUpperCase().replace(/\s+/g, '');
+                if (!t) return { ok: false, msg: '' };
+                const isBk = String(method).toLowerCase() === 'bkash';
+                const lenOk = isBk ? t.length === 10 : (t.length >= 8 && t.length <= 12);
+                const alphaNum = /^[A-Z0-9]+$/.test(t) && /[A-Z]/.test(t) && /[0-9]/.test(t);
+                const rep = /(.)\1{4,}/.test(t);
+                const fake = /(12345|54321|ABCDE|TEST|FAKE|DEMO|ADMIN|00000)/i.test(t);
+                if (!lenOk) return { ok: false, msg: isBk ? 'বিকাশ TrxID ঠিক ১০ অক্ষরের হতে হবে' : 'নগদ TrxID ৮–১২ অক্ষরের হতে হবে' };
+                if (!alphaNum || rep || fake) return { ok: false, msg: 'সঠিক অক্ষর ও সংখ্যার আসল TrxID লিখুন' };
+                return { ok: true, msg: 'Valid TrxID Format ✓' };
+            };
+
+            const openPreAdmissionFor = (courseName = '') => {
+                playSound('click');
+                setMobileMenuOpen(false);
+                const firstM = next12Months[0] || { ym: moment().format('YYYY-MM'), defaultDate: moment().format('YYYY-MM-DD') };
+                setPreModal({
+                    isOpen: true,
+                    step: 1,
+                    name: '',
+                    phone: '',
+                    email: '',
+                    course: courseName || globalCourseList[0] || 'Web Design',
+                    targetMonth: firstM.ym,
+                    targetDate: firstM.defaultDate,
+                    preferredSlot: 'Evening (6 PM - 9 PM)',
+                    paymentMethod: 'bKash',
+                    senderPhone: '',
+                    trxId: '',
+                    advanceAmount: String(Math.max(500, Number(payCfg.minAdvance) || 500)),
+                    note: '',
+                    submitting: false,
+                    receiptId: ''
+                });
+            };
+
+            const handlePreAdmissionSubmit = async (e) => {
+                e.preventDefault();
+                const advNum = Number(preModal.advanceAmount) || 0;
+                const minAdv = Math.max(500, Number(payCfg.minAdvance) || 500);
+                if (advNum < minAdv) return addToast(`সর্বনিম্ন ৳${minAdv} টাকা অ্যাডভান্স দিতে হবে।`, 'error');
+                const trxCheck = validateTrxFormat(preModal.paymentMethod, preModal.trxId);
+                if (!trxCheck.ok) return addToast(trxCheck.msg || 'সঠিক Transaction ID দিন।', 'error');
+                if (String(preModal.senderPhone || '').replace(/[^0-9]/g, '').length < 11) {
+                    return addToast('যে নাম্বার থেকে পেমেন্ট করেছেন তার ১১ ডিজিট দিন।', 'error');
+                }
+
+                setPreModal(p => ({ ...p, submitting: true }));
+                playSound('action');
+                try {
+                    const res = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'submit_pre_admission',
+                            admission: {
+                                ...preModal,
+                                trxId: String(preModal.trxId || '').trim().toUpperCase(),
+                                advanceAmount: advNum,
+                                courseFee: getCourseFee(preModal.course)
+                            }
+                        })
+                    });
+                    const data = await res.json();
+                    if (data && data.success) {
+                        playSound('success');
+                        setPreModal(p => ({ ...p, step: 3, submitting: false, receiptId: data.id || 'PRE-OK' }));
+                    } else {
+                        playSound('cancel');
+                        addToast((data && data.message) || 'আবেদন জমা দেওয়া যায়নি।', 'error');
+                        setPreModal(p => ({ ...p, submitting: false }));
+                    }
+                } catch (err) {
+                    addToast('নেটওয়ার্ক এরর! আবার চেষ্টা করুন।', 'error');
+                    setPreModal(p => ({ ...p, submitting: false }));
+                }
+            };
+
+            const scrollToCourses = () => {
+                playSound('click');
+                setMobileMenuOpen(false);
+                const el = document.getElementById('landing-courses-section');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
             const [homeGigRowLimit, setHomeGigRowLimit] = useState(() => {
                 if (typeof window === 'undefined') return 12;
                 if (window.innerWidth < 640) return 3;   // Mobile: 1 per row × 3 rows
@@ -1324,31 +1451,98 @@
                       <div className="absolute top-[-15%] left-[-10%] w-[50%] h-[50%] bg-yellow-400/20 dark:bg-yellow-600/10 rounded-full blur-[100px] pointer-events-none"></div>
                       <div className="absolute bottom-[10%] right-[-5%] w-[40%] h-[40%] bg-orange-400/20 dark:bg-orange-600/10 rounded-full blur-[100px] pointer-events-none"></div>
 
-                      {/* Fixed Header */}
-                      <nav aria-label="Primary Navigation" className="glass-panel fixed top-0 left-0 w-full z-50 border-b border-yellow-200/50 dark:border-white/10 px-4 md:px-8 py-2.5 md:py-3.5 flex justify-between items-center shadow-sm">
-                          <a href="https://faridpurit.com/" className="flex items-center gap-2 md:gap-3">
-                              <HeroBot scale={0.45} extraClass="mx-0" />
-                              <span className="text-base sm:text-lg md:text-xl font-semibold tracking-tight text-gray-900 dark:text-white ml-1">Faridpur IT Institute</span>
-                          </a>
-                          <div className="flex items-center gap-2 md:gap-4">
-                              <button onClick={() => { playSound('click'); setIsDarkMode(!isDarkMode); }} onDoubleClick={() => { document.body.classList.toggle('privacy-mode'); addToast('Privacy Mode Toggled', 'info'); }} className="w-9 h-9 flex items-center justify-center bg-white/80 dark:bg-[#282828]/80 text-gray-600 dark:text-gray-300 rounded-xl border border-gray-200/50 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-dark-600 transition-colors shrink-0 shadow-sm win-button" title="Toggle Theme">
-                                  <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
-                              </button>
-                              <button
-                                  type="button"
-                                  onClick={() => { playSound('click'); if (typeof onOpenPublicMarketplace === 'function') onOpenPublicMarketplace(); }}
-                                  className="flex bg-blue-50/90 dark:bg-blue-900/30 text-[#005fb8] dark:text-[#60cdff] border border-blue-200/70 dark:border-blue-800/50 px-2.5 md:px-4 py-1.5 md:py-2 rounded-xl font-semibold transition-colors items-center gap-1.5 win-button text-xs md:text-sm whitespace-nowrap shrink-0 hover:bg-blue-100 dark:hover:bg-blue-900/50"
-                              >
-                                  <Icon name="store" className="w-4 h-4 shrink-0" />
-                                  <span>Marketplace</span>
-                              </button>
-                              <a href="#signup" onClick={() => playSound('click')} className="hidden sm:flex bg-green-50/80 dark:bg-green-900/30 text-green-700 dark:text-green-400 border border-green-200/50 dark:border-green-800/50 px-3 md:px-4 py-1.5 md:py-2 rounded-xl font-medium transition-colors items-center gap-1.5 win-button text-xs md:text-sm shadow-sm hover:bg-green-100 dark:hover:bg-green-900/50 whitespace-nowrap shrink-0">
-                                  <Icon name="user-plus" className="w-4 h-4"/> Enroll Now
+                      {/* Fixed Responsive Header (No-Wrap Official Brand + Clean Mobile Menu Drawer) */}
+                      <nav aria-label="Primary Navigation" className="glass-panel fixed top-0 left-0 w-full z-50 border-b border-gray-200/70 dark:border-white/10 px-3.5 md:px-8 py-2.5 md:py-3">
+                          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 flex-nowrap">
+                              {/* Official Logo Icon + Strictly No-Wrap Brand Name */}
+                              <a href="https://faridpurit.com/" className="flex items-center gap-2 shrink-0 min-w-0">
+                                  <img
+                                      src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s192-rw/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
+                                      alt="Faridpur IT Institute"
+                                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-contain shrink-0"
+                                  />
+                                  <span className="text-[15px] sm:text-lg md:text-xl font-bold tracking-tight text-gray-900 dark:text-white whitespace-nowrap">
+                                      Faridpur IT Institute
+                                  </span>
                               </a>
-                              <a href="#login" onClick={() => playSound('click')} className="w-9 h-9 md:w-auto md:px-6 md:py-2 flex items-center justify-center bg-yellow-400 hover:bg-yellow-500 text-gray-900 rounded-xl font-medium transition-colors shadow-sm gap-1.5 win-button text-sm shrink-0">
-                                  <Icon name="log-in" className="w-4 h-4" /> <span className="hidden md:inline">Student Login</span>
-                              </a>
+
+                              {/* Desktop Inline Navigation Menu */}
+                              <div className="hidden lg:flex items-center gap-1.5">
+                                  <button type="button" onClick={scrollToCourses} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 whitespace-nowrap transition-colors">
+                                      Courses
+                                  </button>
+                                  <button type="button" onClick={() => openPreAdmissionFor()} className="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 whitespace-nowrap transition-colors">
+                                      Pre-Admission
+                                  </button>
+                                  <button type="button" onClick={() => { playSound('click'); if (typeof onOpenPublicMarketplace === 'function') onOpenPublicMarketplace(); }} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#005fb8] dark:text-[#60cdff] hover:bg-blue-500/10 whitespace-nowrap transition-colors flex items-center gap-1.5">
+                                      <Icon name="store" className="w-3.5 h-3.5" /> Marketplace
+                                  </button>
+                                  <a href="#demo" onClick={() => playSound('click')} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 whitespace-nowrap transition-colors">
+                                      Free Demo
+                                  </a>
+                                  <button type="button" onClick={() => { playSound('click'); setIsDarkMode(!isDarkMode); }} className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/20 transition-colors ml-1" title="Toggle Dark Mode">
+                                      <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
+                                  </button>
+                                  <a href="#login" onClick={() => playSound('click')} className="ml-1 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-gray-900 rounded-xl font-bold text-xs flex items-center gap-1.5 whitespace-nowrap win-button">
+                                      <Icon name="log-in" className="w-3.5 h-3.5" /> Portal Login
+                                  </a>
+                              </div>
+
+                              {/* Mobile / Tablet Compact Controls: Quick Login + Hamburger Menu Bar */}
+                              <div className="flex lg:hidden items-center gap-2 shrink-0 flex-nowrap">
+                                  <a href="#login" onClick={() => playSound('click')} className="h-9 px-3 flex items-center justify-center bg-yellow-400 hover:bg-yellow-500 text-gray-900 rounded-xl font-bold text-xs gap-1 whitespace-nowrap shrink-0 win-button">
+                                      <Icon name="log-in" className="w-3.5 h-3.5 shrink-0" />
+                                      <span>Login</span>
+                                  </a>
+                                  <button
+                                      type="button"
+                                      onClick={() => { playSound('click'); setMobileMenuOpen(prev => !prev); }}
+                                      aria-label="Open Menu"
+                                      className="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 dark:bg-white/10 text-gray-800 dark:text-white border border-gray-200/80 dark:border-white/10 shrink-0"
+                                  >
+                                      <Icon name={mobileMenuOpen ? 'x' : 'menu'} className="w-5 h-5" />
+                                  </button>
+                              </div>
                           </div>
+
+                          {/* Responsive Dropdown Menu Drawer (Mobile & Tablet) */}
+                          {mobileMenuOpen && (
+                              <div className="lg:hidden mt-3 pt-3 border-t border-gray-200/70 dark:border-white/10 space-y-1.5 max-w-7xl mx-auto animate-in fade-in">
+                                  <button type="button" onClick={scrollToCourses} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/10 flex items-center justify-between">
+                                      <span className="flex items-center gap-2.5"><Icon name="graduation-cap" className="w-4 h-4 text-[#005fb8]" /> Courses &amp; Syllabus</span>
+                                      <Icon name="chevron-right" className="w-4 h-4 text-gray-400" />
+                                  </button>
+                                  <button type="button" onClick={() => openPreAdmissionFor()} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 flex items-center justify-between">
+                                      <span className="flex items-center gap-2.5"><Icon name="calendar-check" className="w-4 h-4 text-emerald-600" /> Pre-Admission (Book Future Seat)</span>
+                                      <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-600 text-white">৳500 Adv</span>
+                                  </button>
+                                  <button type="button" onClick={() => { setMobileMenuOpen(false); playSound('click'); if (typeof onOpenPublicMarketplace === 'function') onOpenPublicMarketplace(); }} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-[#005fb8] dark:text-[#60cdff] hover:bg-blue-500/10 flex items-center justify-between">
+                                      <span className="flex items-center gap-2.5"><Icon name="store" className="w-4 h-4" /> Freelance Marketplace</span>
+                                      <Icon name="chevron-right" className="w-4 h-4 opacity-60" />
+                                  </button>
+                                  <a href="#demo" onClick={() => { setMobileMenuOpen(false); playSound('click'); }} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/10 flex items-center justify-between">
+                                      <span className="flex items-center gap-2.5"><Icon name="sparkles" className="w-4 h-4 text-amber-500" /> Book Free Demo / Consultation</span>
+                                      <Icon name="chevron-right" className="w-4 h-4 text-gray-400" />
+                                  </a>
+                                  <a href="#signup" onClick={() => { setMobileMenuOpen(false); playSound('click'); }} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/10 flex items-center justify-between">
+                                      <span className="flex items-center gap-2.5"><Icon name="user-plus" className="w-4 h-4 text-purple-500" /> Student Registration</span>
+                                      <Icon name="chevron-right" className="w-4 h-4 text-gray-400" />
+                                  </a>
+                                  <div className="pt-2 mt-1 border-t border-gray-200/60 dark:border-white/10 flex items-center justify-between px-3 py-1.5">
+                                      <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-2">
+                                          <Icon name={isDarkMode ? 'moon' : 'sun'} className="w-4 h-4 text-amber-500" />
+                                          {isDarkMode ? 'Dark Mode Active' : 'Light Mode Active'}
+                                      </span>
+                                      <button
+                                          type="button"
+                                          onClick={() => { playSound('click'); setIsDarkMode(!isDarkMode); }}
+                                          className="px-3 py-1 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold"
+                                      >
+                                          Switch Theme
+                                      </button>
+                                  </div>
+                              </div>
+                          )}
                       </nav>
 
                       {/* Hero Section (Single Primary H1 for Strong Semantic SEO) */}
@@ -1421,6 +1615,92 @@
                                   </div>
                               </div>
                           </div>
+
+                          {/* 🎓 COURSES & 12-MONTH PRE-ADMISSION SHOWCASE */}
+                          <section id="landing-courses-section" className="w-full max-w-6xl mx-auto mt-14 md:mt-20 px-1 md:px-4 relative z-10 box-border text-left">
+                              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+                                  <div>
+                                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider mb-2">
+                                          <Icon name="calendar-check" className="w-3.5 h-3.5" /> 12-Month Pre-Admission Open
+                                      </span>
+                                      <h2 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
+                                          আমাদের কোর্সসমূহ ও অগ্রিম সিট বুকিং
+                                      </h2>
+                                      <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                          আগামী ১২ মাসের যেকোনো মাসে মাত্র ৳{Math.max(500, Number(payCfg.minAdvance) || 500)} অ্যাডভান্স করে আপনার ব্যাচের সিট আগে থেকেই নিশ্চিত করুন।
+                                      </p>
+                                  </div>
+                                  <button
+                                      type="button"
+                                      onClick={() => openPreAdmissionFor()}
+                                      className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 win-button shadow-sm"
+                                  >
+                                      <Icon name="sparkles" className="w-4 h-4 shrink-0" />
+                                      <span>Book Any Future Month</span>
+                                  </button>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                  {globalCourseList.map((courseName, idx) => {
+                                      const fee = getCourseFee(courseName);
+                                      const nextMonthKey = `${String(courseName).trim().toLowerCase()}|${next12Months[0]?.ym || ''}`;
+                                      const next2Key = `${String(courseName).trim().toLowerCase()}|${next12Months[1]?.ym || ''}`;
+                                      const bookedCount = (Number(preAdmissionCounts[nextMonthKey]) || 0) + (Number(preAdmissionCounts[next2Key]) || 0);
+                                      const accentColors = ['text-[#005fb8] bg-blue-500/10', 'text-emerald-600 bg-emerald-500/10', 'text-purple-600 bg-purple-500/10', 'text-amber-600 bg-amber-500/10', 'text-rose-600 bg-rose-500/10', 'text-cyan-600 bg-cyan-500/10'];
+                                      const iconNames = ['monitor', 'code', 'trending-up', 'pen-tool', 'video', 'search'];
+
+                                      return (
+                                          <div key={courseName} className="glass-panel p-5 rounded-2xl border border-gray-200/80 dark:border-white/10 hover:border-[#005fb8] transition-all flex flex-col justify-between gap-4">
+                                              <div className="space-y-2.5">
+                                                  <div className="flex items-start justify-between gap-2">
+                                                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${accentColors[idx % accentColors.length]}`}>
+                                                          <Icon name={iconNames[idx % iconNames.length]} className="w-5 h-5" />
+                                                      </div>
+                                                      <span className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-white/10 text-[10px] font-bold text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                                                          3 Months • Live Lab
+                                                      </span>
+                                                  </div>
+
+                                                  <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white leading-snug">
+                                                      {courseName}
+                                                  </h3>
+                                                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                                                      AI ও প্র্যাকটিক্যাল ক্লাস, লাইভ প্রজেক্ট, রেকর্ডেড ভিডিও, স্কিল এক্সাম এবং লাইফটাইম মেন্টর সাপোর্ট।
+                                                  </p>
+                                              </div>
+
+                                              <div className="pt-3 border-t border-gray-100 dark:border-white/10 space-y-3">
+                                                  <div className="flex items-center justify-between text-xs">
+                                                      <div>
+                                                          <span className="text-[10px] text-gray-400 uppercase font-bold block">Course Fee</span>
+                                                          <span className="text-base font-numbers font-bold text-gray-900 dark:text-white">
+                                                              {CURRENCY_SYMBOL}{fee.toLocaleString()}
+                                                          </span>
+                                                      </div>
+                                                      <div className="text-right">
+                                                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">
+                                                              Adv: {CURRENCY_SYMBOL}{Math.max(500, Number(payCfg.minAdvance) || 500)}
+                                                          </span>
+                                                          <span className="text-[10px] text-gray-500 dark:text-gray-400 font-numbers">
+                                                              {bookedCount > 0 ? `${bookedCount} pre-booked` : 'Seats Available'}
+                                                          </span>
+                                                      </div>
+                                                  </div>
+
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => openPreAdmissionFor(courseName)}
+                                                      className="w-full py-2.5 px-4 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors win-button"
+                                                  >
+                                                      <Icon name="check-circle" className="w-4 h-4 shrink-0" />
+                                                      <span>ভর্তি / সিট বুক করুন</span>
+                                                  </button>
+                                              </div>
+                                          </div>
+                                      );
+                                  })}
+                              </div>
+                          </section>
 
                           {/* 📱 OFFICIAL ANDROID APP SHOWCASE & DIRECT APK DOWNLOAD */}
                           <section className="w-full max-w-5xl mx-auto mt-14 md:mt-20 px-1 md:px-4 relative z-10 box-border text-left">
@@ -2384,6 +2664,281 @@
                           </button>
                       )}
                   </div>
+{/* 💳 12-MONTH PRE-ADMISSION & BKASH / NAGAD PAYMENT GATEWAY MODAL */}
+                  {preModal.isOpen && (() => {
+                      const selCourseFee = getCourseFee(preModal.course);
+                      const minAdv = Math.max(500, Number(payCfg.minAdvance) || 500);
+                      const advNum = Math.max(0, Number(preModal.advanceAmount) || 0);
+                      const remDue = Math.max(0, selCourseFee - advNum);
+                      const isBkash = preModal.paymentMethod === 'bKash';
+                      const activePayNumber = isBkash ? (payCfg.bkash || '01642890942') : (payCfg.nagad || '01642890942');
+                      const trxCheck = validateTrxFormat(preModal.paymentMethod, preModal.trxId);
+
+                      return (
+                          <div className="fixed inset-0 z-[99999] flex items-center justify-center p-2.5 sm:p-4 bg-black/65 backdrop-blur-sm" onClick={() => setPreModal(p => ({ ...p, isOpen: false }))}>
+                              <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto hide-scrollbar bg-white dark:bg-[#161616] rounded-2xl shadow-2xl border border-gray-200 dark:border-white/10 modal-enter" onClick={e => e.stopPropagation()}>
+                                  {/* Gateway Style Header */}
+                                  <div className="px-4 py-3.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 sticky top-0 z-20 bg-white/95 dark:bg-[#161616]/95 backdrop-blur">
+                                      <div className="min-w-0">
+                                          <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                              Faridpur IT • Pre-Admission Checkout
+                                          </p>
+                                          <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white truncate">
+                                              {preModal.step === 1 ? 'ধাপ ১: কোর্স ও ভবিষ্যতের মাস নির্বাচন' : preModal.step === 2 ? 'ধাপ ২: বিকাশ / নগদ পেমেন্ট কনফার্ম' : 'আবেদন সম্পন্ন হয়েছে!'}
+                                          </h3>
+                                      </div>
+                                      <button type="button" onClick={() => setPreModal(p => ({ ...p, isOpen: false }))} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-500 hover:text-rose-500 shrink-0">
+                                          <Icon name="x" className="w-4 h-4" />
+                                      </button>
+                                  </div>
+
+                                  <div className="p-4 sm:p-5">
+                                      {/* Step Indicator */}
+                                      {preModal.step < 3 && (
+                                          <div className="grid grid-cols-2 gap-2 mb-4">
+                                              <div className={`p-2 rounded-xl border text-center text-[11px] font-bold ${preModal.step === 1 ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-300/50'}`}>
+                                                  1. Student &amp; Batch Month
+                                              </div>
+                                              <div className={`p-2 rounded-xl border text-center text-[11px] font-bold ${preModal.step === 2 ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-gray-100 dark:bg-dark-800 text-gray-500 border-gray-200 dark:border-white/10'}`}>
+                                                  2. bKash / Nagad Payment
+                                              </div>
+                                          </div>
+                                      )}
+
+                                      {/* STEP 1: STUDENT INFO + 12-MONTH FUTURE BATCH PICKER */}
+                                      {preModal.step === 1 && (
+                                          <form
+                                              onSubmit={(e) => {
+                                                  e.preventDefault();
+                                                  if (preModal.name.trim().length < 2 || preModal.phone.replace(/[^0-9]/g, '').length < 11) {
+                                                      return addToast('সঠিক নাম ও ১১ ডিজিটের মোবাইল নাম্বার দিন।', 'error');
+                                                  }
+                                                  playSound('click');
+                                                  setPreModal(p => ({ ...p, step: 2, senderPhone: p.senderPhone || p.phone }));
+                                              }}
+                                              className="space-y-3"
+                                          >
+                                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                  <div>
+                                                      <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">আপনার পূর্ণ নাম *</label>
+                                                      <input type="text" required value={preModal.name} onChange={e => setPreModal(p => ({ ...p, name: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-semibold" placeholder="যেমন: মো. রাফি ইসলাম" />
+                                                  </div>
+                                                  <div>
+                                                      <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">মোবাইল / হোয়াটসঅ্যাপ *</label>
+                                                      <input type="tel" required minLength={11} maxLength={14} value={preModal.phone} onChange={e => setPreModal(p => ({ ...p, phone: e.target.value.replace(/[^0-9]/g, '') }))} className="w-full input-style px-3 py-2 text-sm font-mono-code font-bold" placeholder="017XXXXXXXX" />
+                                                  </div>
+                                              </div>
+
+                                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                  <div>
+                                                      <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">ইমেইল (কনফার্মেশনের জন্য)</label>
+                                                      <input type="email" value={preModal.email} onChange={e => setPreModal(p => ({ ...p, email: e.target.value }))} className="w-full input-style px-3 py-2 text-sm" placeholder="you@gmail.com" />
+                                                  </div>
+                                                  <div>
+                                                      <label className="block text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase mb-1">কোর্স সিলেক্ট করুন *</label>
+                                                      <select required value={preModal.course} onChange={e => setPreModal(p => ({ ...p, course: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-bold">
+                                                          {globalCourseList.map(c => <option key={c} value={c}>{c} (৳{getCourseFee(c).toLocaleString()})</option>)}
+                                                      </select>
+                                                  </div>
+                                              </div>
+
+                                              {/* Future 12-Month Batch & Date Picker */}
+                                              <div className="p-3 rounded-xl bg-blue-500/[0.06] border border-blue-200/70 dark:border-blue-500/25 space-y-2.5">
+                                                  <p className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] flex items-center gap-1.5">
+                                                      <Icon name="calendar" className="w-3.5 h-3.5" /> কোন মাসে ক্লাস শুরু করতে চান? (আগামী ১ বছরের যেকোনো মাস)
+                                                  </p>
+                                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                      <div>
+                                                          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">ভর্তির মাস *</label>
+                                                          <select
+                                                              required
+                                                              value={preModal.targetMonth}
+                                                              onChange={e => {
+                                                                  const found = next12Months.find(x => x.ym === e.target.value);
+                                                                  setPreModal(p => ({ ...p, targetMonth: e.target.value, targetDate: found ? found.defaultDate : p.targetDate }));
+                                                              }}
+                                                              className="w-full input-style px-3 py-2 text-xs sm:text-sm font-bold"
+                                                          >
+                                                              {next12Months.map(m => (
+                                                                  <option key={m.ym} value={m.ym}>{m.label}</option>
+                                                              ))}
+                                                          </select>
+                                                      </div>
+                                                      <div>
+                                                          <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">ক্লাস শুরুর সম্ভাব্য তারিখ *</label>
+                                                          <input
+                                                              type="date"
+                                                              required
+                                                              min={moment().format('YYYY-MM-DD')}
+                                                              max={moment().add(12, 'months').format('YYYY-MM-DD')}
+                                                              value={preModal.targetDate}
+                                                              onChange={e => setPreModal(p => ({ ...p, targetDate: e.target.value, targetMonth: String(e.target.value || '').slice(0, 7) || p.targetMonth }))}
+                                                              className="w-full input-style px-3 py-2 text-xs sm:text-sm font-bold dark:[color-scheme:dark]"
+                                                          />
+                                                      </div>
+                                                  </div>
+                                                  <div>
+                                                      <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">পছন্দের ব্যাচ টাইম</label>
+                                                      <select value={preModal.preferredSlot} onChange={e => setPreModal(p => ({ ...p, preferredSlot: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-semibold">
+                                                          <option value="Morning (9 AM - 12 PM)">Morning (9 AM - 12 PM)</option>
+                                                          <option value="Afternoon (3 PM - 6 PM)">Afternoon (3 PM - 6 PM)</option>
+                                                          <option value="Evening (6 PM - 9 PM)">Evening (6 PM - 9 PM)</option>
+                                                          <option value="Weekend / Flexible">Weekend / Flexible</option>
+                                                      </select>
+                                                  </div>
+                                              </div>
+
+                                              <div className="p-3 rounded-xl bg-gray-50 dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 flex items-center justify-between text-xs">
+                                                  <span>কোর্স ফি: <strong className="font-numbers text-gray-900 dark:text-white">৳{selCourseFee.toLocaleString()}</strong></span>
+                                                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">সিট বুকিং অ্যাডভান্স: ৳{minAdv}+</span>
+                                              </div>
+
+                                              <button type="submit" className="w-full py-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-sm font-bold flex items-center justify-center gap-2 win-button">
+                                                  <span>পরবর্তী ধাপ: পেমেন্ট করুন</span>
+                                                  <Icon name="arrow-right" className="w-4 h-4" />
+                                              </button>
+                                          </form>
+                                      )}
+
+                                      {/* STEP 2: BKASH & NAGAD PAYMENT GATEWAY UI */}
+                                      {preModal.step === 2 && (
+                                          <form onSubmit={handlePreAdmissionSubmit} className="space-y-3.5">
+                                              {/* Brand Gateway Tabs */}
+                                              <div className="grid grid-cols-2 gap-2.5">
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => { playSound('click'); setPreModal(p => ({ ...p, paymentMethod: 'bKash' })); }}
+                                                      className={`p-3 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-all ${isBkash ? 'border-[#E2136E] bg-[#E2136E] text-white shadow-md' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-dark-800 text-gray-700 dark:text-gray-200'}`}
+                                                  >
+                                                      <span>bKash</span>
+                                                      {isBkash && <Icon name="check-circle" className="w-4 h-4" />}
+                                                  </button>
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => { playSound('click'); setPreModal(p => ({ ...p, paymentMethod: 'Nagad' })); }}
+                                                      className={`p-3 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-all ${!isBkash ? 'border-[#EC1C24] bg-[#EC1C24] text-white shadow-md' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-dark-800 text-gray-700 dark:text-gray-200'}`}
+                                                  >
+                                                      <span>Nagad</span>
+                                                      {!isBkash && <Icon name="check-circle" className="w-4 h-4" />}
+                                                  </button>
+                                              </div>
+
+                                              {/* Official Gateway Instruction Card */}
+                                              <div
+                                                  className="p-3.5 rounded-2xl text-white space-y-2.5"
+                                                  style={{ background: isBkash ? 'linear-gradient(135deg, #E2136E 0%, #b80f58 100%)' : 'linear-gradient(135deg, #F26522 0%, #EC1C24 100%)' }}
+                                              >
+                                                  <div className="flex items-center justify-between gap-2">
+                                                      <div>
+                                                          <p className="text-[10px] uppercase tracking-wider opacity-85 font-bold">
+                                                              {preModal.paymentMethod} {payCfg.accountType || 'Personal'} — Send Money
+                                                          </p>
+                                                          <p className="text-xl font-mono-code font-extrabold tracking-wide mt-0.5">{activePayNumber}</p>
+                                                      </div>
+                                                      <button
+                                                          type="button"
+                                                          onClick={() => {
+                                                              playSound('action');
+                                                              if (navigator.clipboard) navigator.clipboard.writeText(activePayNumber);
+                                                              addToast(`${preModal.paymentMethod} নাম্বার কপি হয়েছে!`, 'success');
+                                                          }}
+                                                          className="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-bold flex items-center gap-1 shrink-0"
+                                                      >
+                                                          <Icon name="copy" className="w-3.5 h-3.5" /> Copy
+                                                      </button>
+                                                  </div>
+                                                  <ol className="text-[11px] space-y-1 opacity-95 list-decimal pl-4 leading-relaxed">
+                                                      <li>আপনার <strong>{preModal.paymentMethod}</strong> অ্যাপ থেকে <strong>Send Money</strong> অপশনে যান।</li>
+                                                      <li>উপরের নাম্বারে সর্বনিম্ন <strong>৳{minAdv}</strong> (অথবা বেশি) পাঠান।</li>
+                                                      <li>পেমেন্ট শেষে প্রাপ্ত <strong>Transaction ID (TrxID)</strong> নিচে বসিয়ে কনফার্ম করুন।</li>
+                                                  </ol>
+                                              </div>
+
+                                              {/* Payment Form Inputs */}
+                                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                  <div>
+                                                      <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">অ্যাডভান্স পরিমাণ (সর্বনিম্ন ৳{minAdv}) *</label>
+                                                      <input type="number" min={minAdv} max={selCourseFee} required value={preModal.advanceAmount} onChange={e => setPreModal(p => ({ ...p, advanceAmount: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-numbers font-bold text-emerald-600" />
+                                                  </div>
+                                                  <div>
+                                                      <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">আপনার {preModal.paymentMethod} নাম্বার *</label>
+                                                      <input type="tel" required minLength={11} maxLength={14} value={preModal.senderPhone} onChange={e => setPreModal(p => ({ ...p, senderPhone: e.target.value.replace(/[^0-9]/g, '') }))} className="w-full input-style px-3 py-2 text-sm font-mono-code font-bold" placeholder="01XXXXXXXXX" />
+                                                  </div>
+                                              </div>
+
+                                              <div>
+                                                  <div className="flex items-center justify-between mb-1">
+                                                      <label className="text-[10px] font-bold text-gray-500 uppercase">Transaction ID (TrxID) *</label>
+                                                      {preModal.trxId && (
+                                                          <span className={`text-[10px] font-bold ${trxCheck.ok ? 'text-emerald-600' : 'text-rose-500'}`}>
+                                                              {trxCheck.msg}
+                                                          </span>
+                                                      )}
+                                                  </div>
+                                                  <input
+                                                      type="text"
+                                                      required
+                                                      value={preModal.trxId}
+                                                      onChange={e => setPreModal(p => ({ ...p, trxId: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') }))}
+                                                      maxLength={12}
+                                                      className={`w-full input-style px-3 py-2.5 text-sm font-mono-code font-bold tracking-widest uppercase ${preModal.trxId ? (trxCheck.ok ? 'border-emerald-500' : 'border-rose-400') : ''}`}
+                                                      placeholder={isBkash ? 'যেমন: BGH7K9M2P4 (১০ অক্ষর)' : 'যেমন: 72K9M4P8X1'}
+                                                  />
+                                              </div>
+
+                                              {/* Mini Fee Summary */}
+                                              <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 flex items-center justify-between text-xs font-numbers">
+                                                  <span>Total: <strong>৳{selCourseFee.toLocaleString()}</strong></span>
+                                                  <span className="text-emerald-600 font-bold">Adv: ৳{advNum.toLocaleString()}</span>
+                                                  <span className="text-rose-500 font-bold">Due: ৳{remDue.toLocaleString()}</span>
+                                              </div>
+
+                                              <div className="flex items-center gap-2 pt-1">
+                                                  <button type="button" onClick={() => setPreModal(p => ({ ...p, step: 1 }))} className="px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-700 dark:text-gray-200 text-xs font-bold">
+                                                      ← পেছনে
+                                                  </button>
+                                                  <button
+                                                      type="submit"
+                                                      disabled={preModal.submitting || !trxCheck.ok || advNum < minAdv}
+                                                      className="flex-1 py-2.5 rounded-xl text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 win-button"
+                                                      style={{ backgroundColor: isBkash ? '#E2136E' : '#EC1C24' }}
+                                                  >
+                                                      {preModal.submitting ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : <Icon name="shield-check" className="w-4 h-4" />}
+                                                      <span>{preModal.submitting ? 'Verifying TrxID...' : 'পেমেন্ট কনফার্ম করুন'}</span>
+                                                  </button>
+                                              </div>
+                                          </form>
+                                      )}
+
+                                      {/* STEP 3: INSTANT BOOKING RECEIPT */}
+                                      {preModal.step === 3 && (
+                                          <div className="text-center space-y-4 py-3">
+                                              <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center mx-auto">
+                                                  <Icon name="check-circle" className="w-8 h-8" />
+                                              </div>
+                                              <div>
+                                                  <h4 className="text-lg font-bold text-gray-900 dark:text-white">প্রি-অ্যাডমিশন রিকোয়েস্ট গৃহীত হয়েছে!</h4>
+                                                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                                      আপনার TrxID যাচাই করে অ্যাডমিন অনুমোদন করলেই সিট স্থায়ীভাবে কনফার্ম হয়ে যাবে।
+                                                  </p>
+                                              </div>
+                                              <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-dark-800 border border-gray-200 dark:border-white/10 text-left text-xs space-y-1.5">
+                                                  <div className="flex justify-between"><span className="text-gray-500">Booking ID:</span><strong className="font-mono-code text-[#005fb8]">{preModal.receiptId}</strong></div>
+                                                  <div className="flex justify-between"><span className="text-gray-500">Course:</span><strong>{preModal.course}</strong></div>
+                                                  <div className="flex justify-between"><span className="text-gray-500">Target Start:</span><strong>{preModal.targetDate} ({preModal.targetMonth})</strong></div>
+                                                  <div className="flex justify-between"><span className="text-gray-500">Payment:</span><strong className="text-emerald-600">{preModal.paymentMethod} • ৳{advNum} ({preModal.trxId})</strong></div>
+                                              </div>
+                                              <button type="button" onClick={() => setPreModal(p => ({ ...p, isOpen: false }))} className="w-full py-2.5 rounded-xl bg-[#005fb8] text-white text-sm font-bold win-button">
+                                                  Done
+                                              </button>
+                                          </div>
+                                      )}
+                                  </div>
+                              </div>
+                          </div>
+                      );
+                  })()}
+
 {/* 🚀 THANK YOU / SUCCESS MODAL (Inspired by Reference Image) */}
                   {showSuccessModal && (
                       <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-all modal-enter" onClick={() => {setShowSuccessModal(false); window.location.hash = '';}}>
@@ -32081,6 +32636,325 @@ setOrderReceipt(r);
         };
 
         // ==========================================
+        // 🎓 ADMIN PRE-ADMISSIONS & 12-MONTH BATCH FORECAST VIEW
+        // ==========================================
+        const PreAdmissionsView = ({ preAdmissions = [], paymentConfig = {}, executeAPI, fetchOrders, addToast, auth }) => {
+            const [courseList] = useGlobalCourses();
+            const [statusFilter, setStatusFilter] = useState('Pending');
+            const [monthFilter, setMonthFilter] = useState('All');
+            const [courseFilter, setCourseFilter] = useState('All');
+            const [searchQ, setSearchQ] = useState('');
+            const [busyId, setBusyId] = useState(null);
+            const [showPayCfg, setShowPayCfg] = useState(false);
+            const [cfgDraft, setCfgDraft] = useState({
+                bkash: paymentConfig.bkash || '01642890942',
+                nagad: paymentConfig.nagad || '01642890942',
+                accountType: paymentConfig.accountType || 'Personal',
+                minAdvance: paymentConfig.minAdvance || 500,
+                defaultFee: paymentConfig.defaultFee || 6000,
+                courseFees: paymentConfig.courseFees || {},
+                saving: false
+            });
+
+            useEffect(() => {
+                setCfgDraft(prev => ({
+                    ...prev,
+                    bkash: paymentConfig.bkash || prev.bkash,
+                    nagad: paymentConfig.nagad || prev.nagad,
+                    accountType: paymentConfig.accountType || prev.accountType,
+                    minAdvance: paymentConfig.minAdvance || prev.minAdvance,
+                    defaultFee: paymentConfig.defaultFee || prev.defaultFee,
+                    courseFees: paymentConfig.courseFees || prev.courseFees
+                }));
+            }, [paymentConfig]);
+
+            // 📊 মাসভিত্তিক ও কোর্সভিত্তিক ফিউচার ব্যাচ ফোরকাস্ট (আগামী ১ বছরের ডেটা বিশ্লেষণ)
+            const monthlyForecast = useMemo(() => {
+                const map = {};
+                preAdmissions.filter(p => p.status !== 'Rejected').forEach(p => {
+                    const ym = p.targetMonth || 'TBA';
+                    if (!map[ym]) map[ym] = { ym, total: 0, pending: 0, approved: 0, advanceSum: 0, byCourse: {} };
+                    map[ym].total++;
+                    if (p.status === 'Approved') map[ym].approved++;
+                    else map[ym].pending++;
+                    map[ym].advanceSum += Number(p.advanceAmount || 0);
+                    const c = p.course || 'Other';
+                    map[ym].byCourse[c] = (map[ym].byCourse[c] || 0) + 1;
+                });
+                return Object.values(map).sort((a, b) => String(a.ym).localeCompare(String(b.ym)));
+            }, [preAdmissions]);
+
+            const filteredList = useMemo(() => {
+                const q = searchQ.trim().toLowerCase();
+                return preAdmissions.filter(p => {
+                    if (statusFilter !== 'All' && p.status !== statusFilter) return false;
+                    if (monthFilter !== 'All' && p.targetMonth !== monthFilter) return false;
+                    if (courseFilter !== 'All' && p.course !== courseFilter) return false;
+                    if (q && !(`${p.name} ${p.phone} ${p.trxId} ${p.senderPhone} ${p.course} ${p.id}`.toLowerCase().includes(q))) return false;
+                    return true;
+                });
+            }, [preAdmissions, statusFilter, monthFilter, courseFilter, searchQ]);
+
+            const pendingCnt = preAdmissions.filter(p => p.status === 'Pending').length;
+            const approvedCnt = preAdmissions.filter(p => p.status === 'Approved').length;
+            const totalAdvCollected = preAdmissions.filter(p => p.status !== 'Rejected').reduce((s, p) => s + Number(p.advanceAmount || 0), 0);
+
+            const handleApprove = async (item) => {
+                if (!window.confirm(`${item.name}-এর ${item.paymentMethod} পেমেন্ট (৳${item.advanceAmount}, TrxID: ${item.trxId}) যাচাই করে Student Leads-এ অ্যাপ্রুভ করবেন?\nকোর্স শুরুর তারিখ: ${item.targetDate}`)) return;
+                playSound('action');
+                setBusyId(item.id);
+                try {
+                    const res = await executeAPI({ action: 'approve_pre_admission', id: item.id });
+                    const data = await res.json();
+                    if (data && data.success) {
+                        playSound('success');
+                        addToast(data.message, 'success');
+                        fetchOrders(true);
+                    } else addToast((data && data.message) || 'Approval failed.', 'error');
+                } catch (e) { addToast('Network error.', 'error'); }
+                setBusyId(null);
+            };
+
+            const handleReject = async (item) => {
+                if (!window.confirm(`${item.name}-এর প্রি-অ্যাডমিশন রিকোয়েস্টটি রিজেক্ট করবেন?`)) return;
+                playSound('cancel');
+                setBusyId(item.id);
+                try {
+                    const res = await executeAPI({ action: 'reject_pre_admission', id: item.id });
+                    const data = await res.json();
+                    if (data && data.success) { addToast(data.message, 'info'); fetchOrders(true); }
+                } catch (e) { addToast('Network error.', 'error'); }
+                setBusyId(null);
+            };
+
+            const handleDelete = async (item) => {
+                if (!window.confirm(`Delete pre-admission ${item.id}?`)) return;
+                playSound('cancel');
+                setBusyId(item.id);
+                try {
+                    const res = await executeAPI({ action: 'delete_pre_admission', id: item.id });
+                    const data = await res.json();
+                    if (data && data.success) { addToast(data.message, 'info'); fetchOrders(true); }
+                } catch (e) {}
+                setBusyId(null);
+            };
+
+            const handleSavePayCfg = async (e) => {
+                e.preventDefault();
+                setCfgDraft(p => ({ ...p, saving: true }));
+                playSound('action');
+                try {
+                    const res = await executeAPI({ action: 'save_payment_config', config: cfgDraft });
+                    const data = await res.json();
+                    if (data && data.success) {
+                        playSound('success');
+                        addToast(data.message, 'success');
+                        setShowPayCfg(false);
+                        fetchOrders(true);
+                    } else addToast((data && data.message) || 'Save failed.', 'error');
+                } catch (e) { addToast('Network error.', 'error'); }
+                setCfgDraft(p => ({ ...p, saving: false }));
+            };
+
+            return (
+                <div className="space-y-5 pb-10">
+                    {/* Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <Icon name="calendar-check" className="w-6 h-6 text-emerald-600 shrink-0" />
+                                <span>Pre-Admissions &amp; Future Batches</span>
+                            </h2>
+                            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">আগামী ১২ মাসের অগ্রিম সিট বুকিং, বিকাশ/নগদ TrxID যাচাই ও ১-ক্লিক ব্যাচ অ্যাপ্রুভাল।</p>
+                        </div>
+                        {auth?.role === 'Admin' && (
+                            <button type="button" onClick={() => { playSound('click'); setShowPayCfg(true); }} className="px-4 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 win-button">
+                                <Icon name="settings" className="w-4 h-4" /> Payment &amp; Fee Settings
+                            </button>
+                        )}
+                    </div>
+
+                    {/* KPI Cards */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div className="glass-panel p-4 rounded-2xl border border-amber-200/70 dark:border-amber-500/25 bg-amber-500/[0.06]">
+                            <p className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">Pending Review</p>
+                            <p className="text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-1">{pendingCnt}</p>
+                        </div>
+                        <div className="glass-panel p-4 rounded-2xl border border-emerald-200/70 dark:border-emerald-500/25 bg-emerald-500/[0.06]">
+                            <p className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Approved Seats</p>
+                            <p className="text-2xl font-numbers font-bold text-emerald-600 dark:text-emerald-400 mt-1">{approvedCnt}</p>
+                        </div>
+                        <div className="glass-panel p-4 rounded-2xl border border-blue-200/70 dark:border-blue-500/25 bg-blue-500/[0.06]">
+                            <p className="text-[10px] font-bold uppercase text-[#005fb8] dark:text-[#60cdff]">Advance Collected</p>
+                            <p className="text-2xl font-numbers font-bold text-[#005fb8] dark:text-[#60cdff] mt-1">৳{totalAdvCollected.toLocaleString()}</p>
+                        </div>
+                        <div className="glass-panel p-4 rounded-2xl border border-purple-200/70 dark:border-purple-500/25 bg-purple-500/[0.06]">
+                            <p className="text-[10px] font-bold uppercase text-purple-700 dark:text-purple-400">Booked Months</p>
+                            <p className="text-2xl font-numbers font-bold text-purple-600 dark:text-purple-400 mt-1">{monthlyForecast.length}</p>
+                        </div>
+                    </div>
+
+                    {/* 📊 12-Month Future Batch Planner Strip */}
+                    {monthlyForecast.length > 0 && (
+                        <div className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                                    <Icon name="bar-chart-2" className="w-4 h-4 text-[#005fb8]" /> Future Batch Demand (Click a month to filter)
+                                </h3>
+                                {monthFilter !== 'All' && (
+                                    <button type="button" onClick={() => setMonthFilter('All')} className="text-[11px] font-bold text-rose-500 hover:underline">Clear Month</button>
+                                )}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                {monthlyForecast.map(mf => (
+                                    <div
+                                        key={mf.ym}
+                                        onClick={() => setMonthFilter(monthFilter === mf.ym ? 'All' : mf.ym)}
+                                        className={`p-3 rounded-xl border cursor-pointer transition-all ${monthFilter === mf.ym ? 'bg-blue-500/15 border-[#005fb8]' : 'bg-gray-50/70 dark:bg-dark-800/60 border-gray-200/70 dark:border-white/10 hover:border-[#005fb8]/60'}`}
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-bold text-gray-900 dark:text-white">{moment(mf.ym, 'YYYY-MM').isValid() ? moment(mf.ym, 'YYYY-MM').format('MMM YYYY') : mf.ym}</span>
+                                            <span className="px-2 py-0.5 rounded bg-[#005fb8] text-white text-[10px] font-numbers font-bold">{mf.total} Seats</span>
+                                        </div>
+                                        <div className="flex flex-wrap gap-1 mt-2">
+                                            {Object.entries(mf.byCourse).map(([cName, cnt]) => (
+                                                <span key={cName} className="text-[9.5px] px-1.5 py-0.5 rounded bg-white dark:bg-dark-900 border border-gray-200 dark:border-white/10 font-semibold text-gray-600 dark:text-gray-300">
+                                                    {cName}: {cnt}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Filters & Search */}
+                    <div className="glass-panel p-3 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-nowrap">
+                            {['Pending', 'Approved', 'Rejected', 'All'].map(st => (
+                                <button key={st} type="button" onClick={() => setStatusFilter(st)} className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${statusFilter === st ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>
+                                    {st}
+                                </button>
+                            ))}
+                            <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)} className="input-style px-2.5 py-1.5 text-xs font-semibold ml-1">
+                                <option value="All">All Courses</option>
+                                {courseList.map(c => <option key={c} value={c}>{c}</option>)}
+                            </select>
+                        </div>
+                        <div className="flex items-center bg-white dark:bg-dark-800 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 w-full md:w-64">
+                            <Icon name="search" className="w-3.5 h-3.5 text-gray-400 mr-2 shrink-0" />
+                            <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="Search name, phone, TrxID..." className="bg-transparent border-none outline-none w-full text-xs font-medium" />
+                        </div>
+                    </div>
+
+                    {/* Requests List */}
+                    <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden divide-y divide-gray-100 dark:divide-white/5">
+                        {filteredList.length === 0 ? (
+                            <div className="py-12 text-center text-xs text-gray-500">কোনো প্রি-অ্যাডমিশন রিকোয়েস্ট পাওয়া যায়নি।</div>
+                        ) : filteredList.map(item => {
+                            const isBk = String(item.paymentMethod).toLowerCase() === 'bkash';
+                            const isBusy = busyId === item.id;
+                            return (
+                                <div key={item.id} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.02]">
+                                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                                        <UserAvatar name={item.name} size="sm" />
+                                        <div className="min-w-0 flex-1 space-y-1">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className="font-bold text-sm text-gray-900 dark:text-white">{item.name}</span>
+                                                <span className="text-[10px] font-mono-code text-gray-400">{item.id}</span>
+                                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${item.status === 'Approved' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : item.status === 'Rejected' ? 'bg-rose-500/15 text-rose-600' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>
+                                                    {item.status}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-gray-600 dark:text-gray-300 font-semibold">
+                                                {item.course} • <span className="text-[#005fb8] dark:text-[#60cdff]">Starts: {item.targetDate}</span> ({item.preferredSlot})
+                                            </p>
+                                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                                                <span className="font-mono-code text-gray-500">📞 {item.phone}</span>
+                                                {item.email && <span className="text-gray-400">• {item.email}</span>}
+                                                <span className="px-2 py-0.5 rounded text-white font-bold text-[10px]" style={{ backgroundColor: isBk ? '#E2136E' : '#EC1C24' }}>
+                                                    {item.paymentMethod} ৳{item.advanceAmount}
+                                                </span>
+                                                <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono-code font-bold text-[10px] border border-emerald-400/30">
+                                                    TrxID: {item.trxId} ✓
+                                                </span>
+                                                <span className="text-[10px] text-gray-400 font-mono-code">From: {item.senderPhone}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-gray-100 dark:border-white/5">
+                                        {item.status === 'Pending' && (
+                                            <>
+                                                <button type="button" disabled={isBusy} onClick={() => handleApprove(item)} className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 win-button">
+                                                    <Icon name={isBusy ? 'loader' : 'check-circle'} className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} /> Approve &amp; Admit
+                                                </button>
+                                                <button type="button" disabled={isBusy} onClick={() => handleReject(item)} className="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white text-xs font-bold win-button">
+                                                    Reject
+                                                </button>
+                                            </>
+                                        )}
+                                        <button type="button" disabled={isBusy} onClick={() => handleDelete(item)} className="p-2 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-500 hover:text-rose-500">
+                                            <Icon name="trash-2" className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Payment & Course Fees Config Modal */}
+                    <Modal isOpen={showPayCfg} onClose={() => setShowPayCfg(false)} title="bKash / Nagad & Course Fee Settings" maxWidth="max-w-lg" compact={true}>
+                        <form onSubmit={handleSavePayCfg} className="space-y-3.5">
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-[#E2136E] uppercase mb-1">bKash Number</label>
+                                    <input type="tel" required value={cfgDraft.bkash} onChange={e => setCfgDraft(p => ({ ...p, bkash: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-mono-code font-bold" />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-[#EC1C24] uppercase mb-1">Nagad Number</label>
+                                    <input type="tel" required value={cfgDraft.nagad} onChange={e => setCfgDraft(p => ({ ...p, nagad: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-mono-code font-bold" />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Min Advance (৳)</label>
+                                    <input type="number" min="500" required value={cfgDraft.minAdvance} onChange={e => setCfgDraft(p => ({ ...p, minAdvance: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-numbers font-bold" />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Default Course Fee (৳)</label>
+                                    <input type="number" min="500" required value={cfgDraft.defaultFee} onChange={e => setCfgDraft(p => ({ ...p, defaultFee: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-numbers font-bold" />
+                                </div>
+                            </div>
+                            <div className="space-y-1.5 pt-2 border-t border-gray-100 dark:border-white/10">
+                                <p className="text-[10px] font-bold uppercase text-gray-500">Course-Specific Fees (Optional)</p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
+                                    {courseList.map(c => (
+                                        <div key={c} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-gray-50 dark:bg-dark-800 border border-gray-200/60 dark:border-white/5">
+                                            <span className="text-xs font-semibold truncate">{c}</span>
+                                            <input
+                                                type="number"
+                                                placeholder={String(cfgDraft.defaultFee)}
+                                                value={cfgDraft.courseFees?.[c] || ''}
+                                                onChange={e => setCfgDraft(p => ({ ...p, courseFees: { ...(p.courseFees || {}), [c]: e.target.value } }))}
+                                                className="w-20 input-style px-2 py-1 text-xs font-numbers font-bold text-right"
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
+                                <button type="button" onClick={() => setShowPayCfg(false)} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-xs font-bold">Cancel</button>
+                                <button type="submit" disabled={cfgDraft.saving} className="px-5 py-2 rounded-xl bg-[#005fb8] text-white text-xs font-bold win-button">
+                                    {cfgDraft.saving ? 'Saving...' : 'Save Settings'}
+                                </button>
+                            </div>
+                        </form>
+                    </Modal>
+                </div>
+            );
+        };
+
+        // ==========================================
         // MAIN APP COMPONENT
         // ==========================================
         const App = () => {
@@ -32734,6 +33608,9 @@ const handleAISubmit = async (e) => {
             const [incomes, setIncomes] = useState([]);
             const [financeConfig, setFinanceConfig] = useState({ savingsGoal: 10000, budgets: {}, balanceAdjustment: 0, reconciledAt: '', reconciledNote: '' });
             const [trashItems, setTrashItems] = useState([]);
+            const [preAdmissions, setPreAdmissions] = useState([]);
+            const [paymentConfig, setPaymentConfig] = useState({ bkash: '01642890942', nagad: '01642890942', accountType: 'Personal', minAdvance: 500, defaultFee: 6000, courseFees: {} });
+            const [preAdmissionCounts, setPreAdmissionCounts] = useState({});
             const [payouts, setPayouts] = useState([]);
             const [paymentMethods, setPaymentMethods] = useState([]);
             const [usersList, setUsersList] = useState([]); // Real users state
@@ -33076,6 +33953,8 @@ const [courseModules, setCourseModules] = useState([]);
                 setIncomes(d.incomes || []);
                 if (d.financeConfig) setFinanceConfig(d.financeConfig);
                 setTrashItems(d.trash || []);
+                setPreAdmissions(d.preAdmissions || []);
+                if (d.paymentConfig) setPaymentConfig(d.paymentConfig);
                 setNotes(d.notes || []);
                 setNetworkList(d.networkList || []);
                 setPaymentMethods(d.paymentMethods || []);
@@ -33174,6 +34053,8 @@ const [courseModules, setCourseModules] = useState([]);
                             if (Array.isArray(d.courses) && d.courses.length > 0) syncCoursesFromDB(d.courses, []);
                             if (Array.isArray(d.services) && d.services.length > 0) syncServicesFromDB(d.services, []);
                             if (Array.isArray(d.publicGigs)) setPublicGigs(d.publicGigs);
+                            if (d.paymentConfig) setPaymentConfig(d.paymentConfig);
+                            if (d.preAdmissionCounts) setPreAdmissionCounts(d.preAdmissionCounts);
                             return;
                         }
 
@@ -33806,8 +34687,8 @@ const [courseModules, setCourseModules] = useState([]);
             const canAccessRoute = useCallback((route) => {
                 const role = auth?.role || 'Student';
                 const permissions = {
-                    Admin: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'courses', 'modules', 'assignments', 'resources', 'progress', 'id-card', 'students', 'seats', 'leaderboard', 'analytics', 'orders', 'abandoned', 'ranking', 'expenses', 'trash', 'affiliates', 'payouts', 'products', 'omni-search', 'notes', 'settings'],
-                    Manager: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'courses', 'modules', 'assignments', 'resources', 'progress', 'id-card', 'students', 'seats', 'leaderboard', 'orders', 'abandoned', 'products', 'omni-search', 'notes', 'settings'],
+                    Admin: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'pre-admissions', 'courses', 'modules', 'assignments', 'resources', 'progress', 'id-card', 'students', 'seats', 'leaderboard', 'analytics', 'orders', 'abandoned', 'ranking', 'expenses', 'trash', 'affiliates', 'payouts', 'products', 'omni-search', 'notes', 'settings'],
+                    Manager: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'pre-admissions', 'courses', 'modules', 'assignments', 'resources', 'progress', 'id-card', 'students', 'seats', 'leaderboard', 'orders', 'abandoned', 'products', 'omni-search', 'notes', 'settings'],
                     Trainer: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'enrollments', 'courses', 'modules', 'assignments', 'resources', 'progress', 'students', 'seats', 'leaderboard', 'notes', 'settings'],
                     Team: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'orders', 'notes', 'settings'],
                     Student: ['community', 'dashboard', 'marketplace', 'projects', 'courses', 'modules', 'assignments', 'resources', 'id-card', 'seats', 'leaderboard', 'orders', 'notes', 'settings', 'clients', 'enrollments', 'products'],
@@ -34282,6 +35163,8 @@ const [courseModules, setCourseModules] = useState([]);
                          isDarkMode={isDarkMode}
                          setIsDarkMode={setIsDarkMode}
                          publicGigs={publicGigs}
+                         paymentConfig={paymentConfig}
+                         preAdmissionCounts={preAdmissionCounts}
                          onOpenPublicMarketplace={openFullPublicMarketplace}
                          onOpenPublicPortfolio={openShortPortfolio}
                          onOpenPublicGig={openPublicGig}
@@ -34376,6 +35259,11 @@ const [courseModules, setCourseModules] = useState([]);
                                     {isSidebarOpen && <p className="px-3 text-[10px] font-bold text-gray-400 dark:text-gray-500 mb-1.5 text-left mt-3">Academy Hub</p>}
                                     {['Admin', 'Manager', 'Team', 'Trainer', 'Student'].includes(auth?.role) && (
                                         <NavItem route="enrollments" current={currentRoute} icon="user-plus">Student Leads</NavItem>
+                                    )}
+                                    {['Admin', 'Manager'].includes(auth?.role) && (
+                                        <NavWithBadge count={preAdmissions.filter(p => p.status === 'Pending').length} isSidebarOpen={isSidebarOpen} title="Pending Pre-Admissions" pulse={true}>
+                                            <NavItem route="pre-admissions" current={currentRoute} icon="calendar-check">Pre-Admissions</NavItem>
+                                        </NavWithBadge>
                                     )}
                                     {['Admin', 'Manager', 'Trainer', 'Student'].includes(auth?.role) && (
                                         <>
@@ -34971,6 +35859,7 @@ const [courseModules, setCourseModules] = useState([]);
                                                 )}
                                                 {currentRoute === 'projects' && <ProjectsView addToast={addToast} executeAPI={executeAPI} projects={myProjects} orders={orders} fetchOrders={fetchOrders} globalContacts={globalContacts} usersList={usersList} studentsPanel={studentsPanel} auth={auth} />}
                                                 {currentRoute === 'enrollments' && <EnrollmentsView addToast={addToast} executeAPI={executeAPI} leads={myStudentLeads} orders={orders} fetchOrders={fetchOrders} globalContacts={globalContacts} auth={auth} studentsPanel={myStudentsPanel} usersList={usersList} />}
+                                                {currentRoute === 'pre-admissions' && <PreAdmissionsView preAdmissions={preAdmissions} paymentConfig={paymentConfig} executeAPI={executeAPI} fetchOrders={fetchOrders} addToast={addToast} auth={auth} />}
                                                 {currentRoute === 'courses' && <CoursesView addToast={addToast} auth={auth} videos={videos} executeAPI={executeAPI} fetchOrders={fetchOrders} studentsPanel={studentsPanel} enrolledCourses={myEnrolledCourses} />}
                                                 {currentRoute === 'modules' && <ModulesView addToast={addToast} auth={auth} modules={courseModules} moduleProgress={moduleProgress} executeAPI={executeAPI} fetchOrders={fetchOrders} enrolledCourses={myEnrolledCourses} />}
                                                 {currentRoute === 'assignments' && <AssignmentsView addToast={addToast} assignments={myFilteredAssignments} auth={auth} courseAssignments={courseAssignments} executeAPI={executeAPI} fetchOrders={fetchOrders} modules={courseModules} enrolledCourses={myEnrolledCourses} />}
