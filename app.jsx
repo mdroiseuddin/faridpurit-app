@@ -37203,7 +37203,7 @@ const [courseModules, setCourseModules] = useState([]);
                     </span>
                 </div>
                 
-                {/* 🟢 Action Bar for AI Messages (Only Copy Button, Voice is removed) */}
+                {/* 🟢 Action Bar for AI Messages (Only Copy Button, Voice is remove) */}
                 {msg.role === 'model' && (
                     <div className="flex items-center gap-2 mt-1.5 ml-1">
                         <button onClick={() => copyToClipboard(msg.content)} className="flex items-center gap-1 text-[10px] font-bold text-gray-500 hover:text-[#005fb8] dark:text-gray-400 dark:hover:text-[#60cdff] transition-colors px-1.5 py-0.5 rounded hover:bg-gray-200 dark:hover:bg-dark-800 win-button">
