@@ -33756,6 +33756,49 @@ const SmartPhoneAction = ({ phone }) => {
         // ==========================================
         // 🏙️ PRO CITY HUB (MINIMAL FILTER POPOVER + MULTI-IMAGE SLIDER + DEDICATED PAGE + LIVE PREVIEW + LOGIN GATE)
         // ==========================================
+       // ==========================================
+        // 🎛️ MODERN SLIDE-OVER FILTER DRAWER (Zero Layout Shift — Right Drawer on PC / Bottom Sheet on Mobile)
+        // ==========================================
+        const FilterDrawer = ({ isOpen, onClose, title = 'ফিল্টার ও সার্চ', onReset, hasActive, children }) => {
+            if (!isOpen) return null;
+            return ReactDOM.createPortal(
+                <div className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-[2px] flex items-end sm:items-stretch sm:justify-end" onClick={onClose}>
+                    <div
+                        className="w-full sm:w-[340px] max-h-[82dvh] sm:max-h-[100dvh] sm:h-full bg-white dark:bg-[#141417] border-t sm:border-t-0 sm:border-l border-gray-200/80 dark:border-white/10 rounded-t-2xl sm:rounded-none shadow-2xl flex flex-col overflow-hidden"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <div className="px-4 py-3.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
+                            <span className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <Icon name="sliders" className="w-4 h-4 text-[#005fb8]" /> {title}
+                            </span>
+                            <button type="button" onClick={onClose} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-500 hover:text-rose-500">
+                                <Icon name="x" className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                            {children}
+                        </div>
+
+                        <div className="p-3.5 border-t border-gray-200/70 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.02] flex items-center gap-2 shrink-0">
+                            {hasActive && (
+                                <button type="button" onClick={onReset} className="px-4 py-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold whitespace-nowrap">
+                                    রিসেট
+                                </button>
+                            )}
+                            <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold win-button">
+                                ফিল্টার দেখুন
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            );
+        };
+
+        // ==========================================
+        // 🏙️ PRO CITY HUB (SLIDE FILTER DRAWER + CLEAN CARD UI + MULTI-IMAGE SLIDER + EDIT RE-REVIEW + LOGIN GATE)
+        // ==========================================
         const CITY_HUB_CATEGORIES = [
             { id: 'All', label: 'সবগুলো', icon: 'grid' },
             { id: 'House Rent', label: 'বাসা', icon: 'home' },
@@ -33779,9 +33822,10 @@ const SmartPhoneAction = ({ phone }) => {
             const [related, setRelated] = useState([]);
             const [loading, setLoading] = useState(!initialItem);
             const [showAuthGate, setShowAuthGate] = useState(false);
+            const [pendingAutoAction, setPendingAutoAction] = useState(null); // 'call' | 'inquiry'
             const [inqModal, setInqModal] = useState({ isOpen: false, clientName: auth?.name || '', clientPhone: auth?.phone || '', note: '', saving: false });
 
-            const loadDetail = useCallback((tokenOverride = '') => {
+            const loadDetail = useCallback((tokenOverride = '', autoAfter = null, authedUser = null) => {
                 if (!itemId) return;
                 const tok = tokenOverride || auth?.token || '';
                 fetch(API_URL, {
@@ -33791,22 +33835,37 @@ const SmartPhoneAction = ({ phone }) => {
                 })
                     .then(r => r.json())
                     .then(d => {
-                        if (d?.success && d.item) { setItem(d.item); if (Array.isArray(d.related)) setRelated(d.related); }
+                        if (d?.success && d.item) {
+                            setItem(d.item);
+                            if (Array.isArray(d.related)) setRelated(d.related);
+                            if (autoAfter === 'call' && d.item.publicContact) {
+                                window.location.href = `tel:${d.item.publicContact}`;
+                            } else if (autoAfter === 'inquiry') {
+                                setInqModal({ isOpen: true, clientName: authedUser?.name || auth?.name || '', clientPhone: authedUser?.phone || auth?.phone || '', note: '', saving: false });
+                            }
+                        }
                         setLoading(false);
                     })
                     .catch(() => setLoading(false));
-            }, [itemId, auth?.token]);
+            }, [itemId, auth?.token, auth?.name, auth?.phone]);
 
             useEffect(() => { loadDetail(); }, [loadDetail]);
 
             const shareUrl = `${window.location.origin}/?item=${encodeURIComponent(item?.id || itemId)}`;
             const imgs = item ? (Array.isArray(item.images) && item.images.length > 0 ? item.images : (item.imageUrl ? [item.imageUrl] : [])) : [];
             const isDirectCall = item && HUB_DIRECT_CALL_CATS.includes(item.category);
+            const catLabel = CITY_HUB_CATEGORIES.find(c => c.id === item?.category)?.label || item?.category;
 
             const handleActionClick = () => {
-                if (!auth) { setShowAuthGate(true); return; }
-                if (isDirectCall && item.publicContact) {
-                    window.location.href = `tel:${item.publicContact}`;
+                if (typeof playSound === 'function') playSound('click');
+                if (!auth) {
+                    setPendingAutoAction(isDirectCall ? 'call' : 'inquiry');
+                    setShowAuthGate(true);
+                    return;
+                }
+                if (isDirectCall) {
+                    if (item.publicContact) window.location.href = `tel:${item.publicContact}`;
+                    else loadDetail(auth.token, 'call', auth);
                 } else {
                     setInqModal({ isOpen: true, clientName: auth.name || '', clientPhone: auth.phone || '', note: '', saving: false });
                 }
@@ -33848,7 +33907,7 @@ const SmartPhoneAction = ({ phone }) => {
                     <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#141416]/95 backdrop-blur-xl border-b border-gray-200/80 dark:border-white/10 px-3 sm:px-6 lg:px-8 py-3">
                         <div className="w-full flex items-center justify-between gap-2 flex-nowrap">
                             <button type="button" onClick={onOpenHub || onClose} className="h-8 px-2.5 rounded-lg bg-gray-100 dark:bg-white/10 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
-                                <Icon name="arrow-left" className="w-4 h-4 shrink-0" /> City Hub
+                                <Icon name="arrow-left" className="w-4 h-4 shrink-0" /> ফিরে যান
                             </button>
                             <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
                                 <button type="button" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(shareUrl); addToast('লিংক কপি হয়েছে!', 'success'); }} className="h-8 px-2.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-bold flex items-center gap-1 whitespace-nowrap">
@@ -33867,44 +33926,84 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="py-16 text-center text-xs text-gray-500">তথ্যটি খুঁজে পাওয়া যায়নি।</div>
                         ) : (
                             <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                                {/* Left (7/12): Auto-Slide Gallery + Details */}
                                 <div className="lg:col-span-7 space-y-4 min-w-0">
                                     <div className="rounded-2xl overflow-hidden border border-gray-200/80 dark:border-white/10">
-                                        <AutoSlideGallery images={imgs} alt={item.title} showArrows={true} fallbackIcon="map-pin" fallbackLabel={item.category} />
+                                        <AutoSlideGallery images={imgs} alt={item.title} showArrows={true} fallbackIcon="map-pin" fallbackLabel={catLabel} />
                                     </div>
                                     <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141417] border border-gray-200/80 dark:border-white/10 space-y-3">
-                                        <h2 className="text-sm sm:text-base font-bold">বিস্তারিত তথ্য</h2>
-                                        <div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{item.details || 'কোনো অতিরিক্ত বিবরণ নেই।'}</div>
+                                        <h2 className="text-sm sm:text-base font-bold">বিস্তারিত বিবরণ</h2>
+                                        {typeof CourseDescriptionRenderer === 'function'
+                                            ? <CourseDescriptionRenderer text={item.details || 'কোনো অতিরিক্ত বিবরণ নেই।'} />
+                                            : <div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{item.details || 'কোনো অতিরিক্ত বিবরণ নেই।'}</div>}
                                     </div>
                                 </div>
 
+                                {/* Right (5/12): Rich, Balanced & Responsive Action Panel */}
                                 <div className="lg:col-span-5 lg:sticky lg:top-20 p-5 rounded-2xl bg-white dark:bg-[#141417] border border-gray-200/80 dark:border-white/10 space-y-4 min-w-0">
-                                    <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto hide-scrollbar">
-                                        <span className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold whitespace-nowrap">{item.category}</span>
-                                        {item.bloodGroup && <span className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-numbers font-bold whitespace-nowrap">{item.bloodGroup}</span>}
-                                    </div>
-                                    <h1 className="text-xl sm:text-2xl font-bold leading-snug whitespace-normal break-words">{item.title}</h1>
-                                    {item.price && <p className="text-2xl font-numbers font-extrabold text-emerald-600 dark:text-emerald-400">{item.price}</p>}
-
-                                    <div className="p-3 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2">
-                                        <span className="text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1.5 min-w-0">
-                                            <Icon name="map-pin" className="w-4 h-4 text-rose-500 shrink-0" />
+                                    {/* Top No-Wrap Label + Location Line */}
+                                    <div className="flex items-center justify-between gap-2 flex-nowrap">
+                                        <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
+                                            <span className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold whitespace-nowrap">{catLabel}</span>
+                                            {item.bloodGroup && <span className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-numbers font-bold whitespace-nowrap">{item.bloodGroup}</span>}
+                                        </div>
+                                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1 min-w-0">
+                                            <Icon name="map-pin" className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                                             <span className="truncate">{item.location}</span>
                                         </span>
-                                        {item.locationUrl && (
-                                            <a href={item.locationUrl} target="_blank" rel="noreferrer" className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold whitespace-nowrap shrink-0">
-                                                Google Map ↗
-                                            </a>
-                                        )}
                                     </div>
 
+                                    <h1 className="text-xl sm:text-2xl font-bold leading-snug whitespace-normal break-words">{item.title}</h1>
+
+                                    {item.price && (
+                                        <div className="pb-3 border-b border-gray-100 dark:border-white/10 flex items-baseline justify-between gap-2">
+                                            <span className="text-[11px] font-bold uppercase text-gray-400">মূল্য / ভাড়া</span>
+                                            <span className="text-2xl font-numbers font-extrabold text-emerald-600 dark:text-emerald-400">{item.price}</span>
+                                        </div>
+                                    )}
+
+                                    {/* Extra Structured Info Grid for Rich Look */}
+                                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                                        <div className="p-3 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/10 min-w-0">
+                                            <span className="block text-[10px] font-bold uppercase text-gray-400">পোস্ট করেছেন</span>
+                                            <span className="font-bold text-gray-800 dark:text-gray-200 truncate block mt-0.5">{item.postedByName || 'Verified Member'}</span>
+                                        </div>
+                                        <div className="p-3 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/10 min-w-0">
+                                            <span className="block text-[10px] font-bold uppercase text-gray-400">পোস্টের তারিখ</span>
+                                            <span className="font-numbers font-bold text-gray-800 dark:text-gray-200 truncate block mt-0.5">{item.timestamp ? moment(item.timestamp).format('DD MMM YYYY') : 'Recent'}</span>
+                                        </div>
+                                        <div className="p-3 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/10 min-w-0">
+                                            <span className="block text-[10px] font-bold uppercase text-gray-400">রেফারেন্স আইডি</span>
+                                            <span className="font-mono-code font-bold text-[#005fb8] dark:text-[#60cdff] truncate block mt-0.5">{item.id}</span>
+                                        </div>
+                                        <div className="p-3 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/10 min-w-0">
+                                            <span className="block text-[10px] font-bold uppercase text-gray-400">স্ট্যাটাস</span>
+                                            <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
+                                                <Icon name="check-circle" className="w-3.5 h-3.5 shrink-0" /> Verified
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {item.locationUrl && (
+                                        <a href={item.locationUrl} target="_blank" rel="noreferrer" className="w-full py-2.5 px-3 rounded-xl bg-gray-100 dark:bg-white/[0.06] hover:bg-gray-200 dark:hover:bg-white/10 text-gray-800 dark:text-gray-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+                                            <Icon name="map-pin" className="w-4 h-4 text-rose-500 shrink-0" /> Google Map-এ লোকেশন দেখুন ↗
+                                        </a>
+                                    )}
+
+                                    {/* Action Button: Never exposes phone number in button text! */}
                                     <button type="button" onClick={handleActionClick} className={`w-full py-3 rounded-xl text-white text-sm font-bold flex items-center justify-center gap-2 win-button ${isDirectCall ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#005fb8] hover:bg-[#004a94]'}`}>
                                         <Icon name={auth ? (isDirectCall ? 'phone' : 'message-circle') : 'lock'} className="w-4 h-4 shrink-0" />
                                         <span>
                                             {!auth
-                                                ? (isDirectCall ? 'কল করতে লগইন করুন' : 'কিনতে / যোগাযোগ করতে লগইন করুন')
-                                                : (isDirectCall && item.publicContact ? `কল করুন (${item.publicContact})` : 'যোগাযোগ / অর্ডার রিকোয়েস্ট পাঠান')}
+                                                ? (isDirectCall ? 'কল করুন' : 'কিনুন / যোগাযোগ করুন')
+                                                : (isDirectCall ? 'কল করুন' : 'কিনুন / যোগাযোগ করুন')}
                                         </span>
                                     </button>
+
+                                    <div className="p-3 rounded-xl bg-blue-500/[0.06] border border-blue-200/60 dark:border-blue-500/20 text-[11px] text-gray-600 dark:text-gray-300 flex items-start gap-2 leading-relaxed">
+                                        <Icon name="shield-check" className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                                        <span>{isDirectCall ? 'ভেরিফায়েড জরুরি ও লোকাল তথ্য। কল করতে লগইন বাধ্যতামূলক।' : 'নিরাপদ লেনদেনের জন্য Faridpur IT অ্যাডমিন টিম ভায়া হিসেবে আপনার সাথে যোগাযোগ করে দেবে।'}</span>
+                                    </div>
                                 </div>
                             </div>
                         )}
@@ -33927,7 +34026,17 @@ const SmartPhoneAction = ({ phone }) => {
                         )}
                     </main>
 
-                    <PublicAuthGateModal isOpen={showAuthGate} onClose={() => setShowAuthGate(false)} setAuth={setAuth} addToast={addToast} onSuccess={(u) => loadDetail(u.token)} />
+                    <PublicAuthGateModal
+                        isOpen={showAuthGate}
+                        onClose={() => { setShowAuthGate(false); setPendingAutoAction(null); }}
+                        setAuth={setAuth}
+                        addToast={addToast}
+                        onSuccess={(u) => {
+                            const act = pendingAutoAction;
+                            setPendingAutoAction(null);
+                            loadDetail(u.token, act, u);
+                        }}
+                    />
 
                     <Modal isOpen={inqModal.isOpen} onClose={() => setInqModal(p => ({ ...p, isOpen: false }))} title="যোগাযোগ / অর্ডার রিকোয়েস্ট" maxWidth="max-w-sm" compact={true}>
                         <form onSubmit={submitInquiry} className="space-y-3">
@@ -34011,7 +34120,6 @@ const SmartPhoneAction = ({ phone }) => {
 
             const hasActiveFilter = cat !== 'All' || bloodFilter !== 'All' || searchQ.trim() !== '';
 
-            // মাল্টিপল ইমেজ পিকার (অ্যাড করার সাথে সাথে স্লাইডিং প্রিভিউ, Save না করা পর্যন্ত ড্রাইভে আপলোড হবে না)
             const handlePickMultipleImages = (e) => {
                 const files = Array.from(e.target.files || []).slice(0, 6);
                 if (files.length === 0) return;
@@ -34034,6 +34142,27 @@ const SmartPhoneAction = ({ phone }) => {
                     img.src = objUrl;
                 });
                 e.target.value = '';
+            };
+
+            const openEditPost = (e, item) => {
+                e.stopPropagation();
+                playAudio('click');
+                const imgs = Array.isArray(item.images) && item.images.length > 0 ? item.images : (item.imageUrl ? [item.imageUrl] : []);
+                setPostModal({
+                    isOpen: true,
+                    id: item.id,
+                    category: item.category || 'House Rent',
+                    title: item.title || '',
+                    location: item.location || 'ফরিদপুর সদর',
+                    locationUrl: item.locationUrl || '',
+                    price: item.price || '',
+                    details: item.details || '',
+                    ownerContact: item.ownerContact || item.publicContact || '',
+                    bloodGroup: item.bloodGroup || 'O+',
+                    existingImages: imgs,
+                    pendingFiles: [],
+                    saving: false
+                });
             };
 
             const handleSavePost = async (e) => {
@@ -34082,6 +34211,20 @@ const SmartPhoneAction = ({ phone }) => {
                 else setInlineDetail(item);
             };
 
+            const handleCardAction = (e, item, isDirectCall) => {
+                e.stopPropagation();
+                playAudio('click');
+                if (!auth) {
+                    setShowAuthGate(true);
+                    return;
+                }
+                if (isDirectCall && item.publicContact) {
+                    window.location.href = `tel:${item.publicContact}`;
+                } else {
+                    openCardDetails(item);
+                }
+            };
+
             if (inlineDetail) {
                 return (
                     <CityHubDetailView
@@ -34101,10 +34244,11 @@ const SmartPhoneAction = ({ phone }) => {
             }
 
             const previewImgs = [...(postModal.existingImages || []), ...(postModal.pendingFiles || []).map(f => f.previewUrl)];
+            const previewCatLabel = CITY_HUB_CATEGORIES.find(c => c.id === postModal.category)?.label || postModal.category;
 
             const content = (
                 <div className="space-y-4 pb-12 w-full max-w-full overflow-x-hidden">
-                    {/* Slim Minimal Action Controls (No Bulky Top Bar — Focus on Cards!) */}
+                    {/* Slim Icon-First Controls (No Bulky Bar!) */}
                     <div className="flex items-center justify-between gap-2 flex-nowrap">
                         <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-nowrap">
                             {isAdminMgr && !isPublicMode ? (
@@ -34131,13 +34275,13 @@ const SmartPhoneAction = ({ phone }) => {
                             {activeTab !== 'inquiries' && (
                                 <button
                                     type="button"
-                                    onClick={() => { playAudio('click'); setShowFilters(p => !p); }}
-                                    className={`relative h-8 px-2.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap ${showFilters || hasActiveFilter ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-white dark:bg-dark-800 border-gray-200/80 dark:border-white/10 text-gray-700 dark:text-gray-200'}`}
+                                    onClick={() => { playAudio('click'); setShowFilters(true); }}
+                                    className={`relative h-8 w-8 sm:w-auto sm:px-3 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap ${hasActiveFilter ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-white dark:bg-dark-800 border-gray-200/80 dark:border-white/10 text-gray-700 dark:text-gray-200'}`}
                                     title="Filter & Search"
                                 >
                                     <Icon name="sliders" className="w-3.5 h-3.5 shrink-0" />
                                     <span className="hidden sm:inline">Filter</span>
-                                    {hasActiveFilter && <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />}
+                                    {hasActiveFilter && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-400" />}
                                 </button>
                             )}
                             <button
@@ -34159,31 +34303,46 @@ const SmartPhoneAction = ({ phone }) => {
                         </div>
                     </div>
 
-                    {/* Collapsible Filter Drawer (Hidden by Default — Clean Card-First UI) */}
-                    {showFilters && activeTab !== 'inquiries' && (
-                        <div className="glass-panel p-3.5 rounded-2xl border border-gray-200/80 dark:border-white/10 space-y-3 panel-enter">
-                            <div className="flex items-center bg-white dark:bg-dark-800 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10">
-                                <Icon name="search" className="w-3.5 h-3.5 text-gray-400 mr-2 shrink-0" />
-                                <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="এলাকা, প্রোডাক্ট বা তথ্য খুঁজুন..." className="bg-transparent border-none outline-none w-full text-xs sm:text-sm" />
+                    {/* Slide-Over Filter Drawer */}
+                    <FilterDrawer
+                        isOpen={showFilters}
+                        onClose={() => setShowFilters(false)}
+                        title="City Hub ফিল্টার"
+                        hasActive={hasActiveFilter}
+                        onReset={() => { setCat('All'); setBloodFilter('All'); setSearchQ(''); }}
+                    >
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-bold uppercase text-gray-400">সার্চ করুন</label>
+                            <div className="flex items-center bg-gray-50 dark:bg-dark-800 px-3 py-2 rounded-xl border border-gray-200 dark:border-white/10">
+                                <Icon name="search" className="w-4 h-4 text-gray-400 mr-2 shrink-0" />
+                                <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="এলাকা, প্রোডাক্ট বা তথ্য..." className="bg-transparent border-none outline-none w-full text-xs sm:text-sm" />
                             </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-[10px] font-bold uppercase text-gray-400">ক্যাটাগরি</label>
                             <div className="flex flex-wrap gap-1.5">
                                 {CITY_HUB_CATEGORIES.map(c => (
-                                    <button key={c.id} type="button" onClick={() => { playAudio('click'); setCat(c.id); }} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 whitespace-nowrap ${cat === c.id ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>
-                                        <Icon name={c.icon} className="w-3 h-3 shrink-0" /> {c.label}
+                                    <button key={c.id} type="button" onClick={() => { playAudio('click'); setCat(c.id); }} className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap ${cat === c.id ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-700 dark:text-gray-300'}`}>
+                                        <Icon name={c.icon} className="w-3.5 h-3.5 shrink-0" /> {c.label}
                                     </button>
                                 ))}
                             </div>
-                            {cat === 'Blood Donor' && (
-                                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-gray-100 dark:border-white/5">
+                        </div>
+
+                        {cat === 'Blood Donor' && (
+                            <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-white/10">
+                                <label className="text-[10px] font-bold uppercase text-rose-500">ব্লাড গ্রুপ</label>
+                                <div className="grid grid-cols-3 gap-1.5">
                                     {BLOOD_GROUPS_LIST.map(bg => (
-                                        <button key={bg} type="button" onClick={() => setBloodFilter(bg)} className={`px-2.5 py-1 rounded-lg text-xs font-numbers font-bold ${bloodFilter === bg ? 'bg-rose-600 text-white' : 'bg-rose-500/10 text-rose-600'}`}>
+                                        <button key={bg} type="button" onClick={() => setBloodFilter(bg)} className={`py-1.5 rounded-lg text-xs font-numbers font-bold ${bloodFilter === bg ? 'bg-rose-600 text-white' : 'bg-rose-500/10 text-rose-600'}`}>
                                             {bg}
                                         </button>
                                     ))}
                                 </div>
-                            )}
-                        </div>
-                    )}
+                            </div>
+                        )}
+                    </FilterDrawer>
 
                     {/* Main Cards Grid / Inquiries */}
                     {activeTab === 'inquiries' && isAdminMgr ? (
@@ -34221,37 +34380,63 @@ const SmartPhoneAction = ({ phone }) => {
                             {filteredItems.map(item => {
                                 const imgs = Array.isArray(item.images) && item.images.length > 0 ? item.images : (item.imageUrl ? [item.imageUrl] : []);
                                 const canManage = isAdminMgr || (myIdLow && String(item.postedById || '').toLowerCase() === myIdLow);
+                                const isDirectCall = HUB_DIRECT_CALL_CATS.includes(item.category);
+                                const catLabel = CITY_HUB_CATEGORIES.find(c => c.id === item.category)?.label || item.category;
+
                                 return (
                                     <div key={item.id} onClick={() => openCardDetails(item)} className="cursor-pointer glass-panel rounded-2xl border border-gray-200/80 dark:border-white/10 hover:border-[#005fb8] transition-all overflow-hidden flex flex-col">
-                                        <AutoSlideGallery images={imgs} alt={item.title} fallbackIcon="map-pin" fallbackLabel={item.category} />
+                                        <AutoSlideGallery images={imgs} alt={item.title} fallbackIcon="map-pin" fallbackLabel={catLabel} />
+
                                         <div className="p-3.5 flex-1 flex flex-col gap-2">
-                                            <div className="flex items-center justify-between gap-1.5 flex-nowrap">
-                                                <div className="flex items-center gap-1.5 flex-nowrap overflow-hidden">
-                                                    <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-bold whitespace-nowrap shrink-0">{item.category}</span>
-                                                    {item.bloodGroup && <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-numbers font-bold whitespace-nowrap shrink-0">{item.bloodGroup}</span>}
+                                            {/* Row 1: Strictly No-Wrap Category Label (Left) + Location with ... (Right) */}
+                                            <div className="flex items-center justify-between gap-2 flex-nowrap min-w-0">
+                                                <div className="flex items-center gap-1 flex-nowrap shrink-0">
+                                                    <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-bold whitespace-nowrap">{catLabel}</span>
+                                                    {item.bloodGroup && <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-numbers font-bold whitespace-nowrap">{item.bloodGroup}</span>}
+                                                    {item.status !== 'Approved' && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 text-[9px] font-bold uppercase whitespace-nowrap">{item.status}</span>}
                                                 </div>
-                                                {item.status !== 'Approved' && <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 text-[9px] font-bold uppercase whitespace-nowrap">{item.status}</span>}
+                                                <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1 min-w-0">
+                                                    <Icon name="map-pin" className="w-3 h-3 shrink-0 text-rose-500" />
+                                                    <span className="truncate">{item.location}</span>
+                                                </span>
                                             </div>
 
-                                            <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 dark:text-white leading-snug line-clamp-2 whitespace-normal break-words">{item.title}</h3>
-                                            <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1 truncate">
-                                                <Icon name="map-pin" className="w-3 h-3 shrink-0 text-rose-500" />
-                                                <span className="truncate">{item.location}</span>
+                                            {/* Row 2: Title (Up to 2 Lines) */}
+                                            <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 dark:text-white leading-snug line-clamp-2 whitespace-normal break-words">
+                                                {item.title}
+                                            </h3>
+
+                                            {/* Row 3: Description (1-2 Lines with ...) */}
+                                            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2 flex-1">
+                                                {item.details || 'বিস্তারিত জানতে ক্লিক করুন।'}
                                             </p>
 
+                                            {/* Row 4: Left = Price / Details | Right = Call / Action Button (+ Edit/Delete for Owner/Admin) */}
                                             <div className="pt-2.5 mt-auto border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-2 flex-nowrap" onClick={e => e.stopPropagation()}>
-                                                <span className="text-sm font-numbers font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap truncate">{item.price || (item.bloodGroup ? 'Donor' : 'Details')}</span>
+                                                <span className="text-sm font-numbers font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap truncate min-w-0">
+                                                    {item.price || 'বিস্তারিত'}
+                                                </span>
                                                 <div className="flex items-center gap-1 shrink-0 flex-nowrap">
                                                     {activeTab === 'pending' && isAdminMgr ? (
                                                         <>
-                                                            <button type="button" disabled={busyId === item.id} onClick={async () => { setBusyId(item.id); await executeAPI({ action: 'moderate_city_listing', id: item.id, status: 'Approved' }); fetchOrders(true); setBusyId(null); }} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Approve</button>
-                                                            <button type="button" disabled={busyId === item.id} onClick={async () => { setBusyId(item.id); await executeAPI({ action: 'moderate_city_listing', id: item.id, status: 'Rejected' }); fetchOrders(true); setBusyId(null); }} className="px-2 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-[11px] font-bold">Reject</button>
+                                                            <button type="button" disabled={busyId === item.id} onClick={async () => { setBusyId(item.id); await executeAPI({ action: 'moderate_city_listing', id: item.id, status: 'Approved' }); fetchOrders(true); setBusyId(null); }} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold whitespace-nowrap">Approve</button>
+                                                            <button type="button" disabled={busyId === item.id} onClick={async () => { setBusyId(item.id); await executeAPI({ action: 'moderate_city_listing', id: item.id, status: 'Rejected' }); fetchOrders(true); setBusyId(null); }} className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-[11px] font-bold whitespace-nowrap">Reject</button>
                                                         </>
                                                     ) : (
-                                                        <button type="button" onClick={() => openCardDetails(item)} className="px-3 py-1.5 rounded-lg bg-[#005fb8] text-white text-[11px] font-bold whitespace-nowrap">Details →</button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => handleCardAction(e, item, isDirectCall)}
+                                                            className={`px-3 py-1.5 rounded-lg text-white text-[11px] font-bold flex items-center gap-1 whitespace-nowrap win-button ${isDirectCall ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#005fb8] hover:bg-[#004a94]'}`}
+                                                        >
+                                                            {isDirectCall && <Icon name="phone" className="w-3 h-3 shrink-0" />}
+                                                            <span>{isDirectCall ? 'কল করুন' : 'যোগাযোগ'}</span>
+                                                        </button>
                                                     )}
                                                     {canManage && !isPublicMode && (
-                                                        <button type="button" onClick={async () => { if (!window.confirm('ডিলিট করবেন?')) return; await executeAPI({ action: 'delete_city_listing', id: item.id }); fetchOrders(true); }} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 shrink-0"><Icon name="trash-2" className="w-3.5 h-3.5" /></button>
+                                                        <>
+                                                            <button type="button" onClick={(e) => openEditPost(e, item)} className="p-1.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] shrink-0" title="Edit"><Icon name="edit-2" className="w-3.5 h-3.5" /></button>
+                                                            <button type="button" onClick={async () => { if (!window.confirm('ডিলিট করবেন?')) return; await executeAPI({ action: 'delete_city_listing', id: item.id }); fetchOrders(true); }} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 shrink-0" title="Delete"><Icon name="trash-2" className="w-3.5 h-3.5" /></button>
+                                                        </>
                                                     )}
                                                 </div>
                                             </div>
@@ -34262,9 +34447,14 @@ const SmartPhoneAction = ({ phone }) => {
                         </div>
                     )}
 
-                    {/* Post Modal with Live Auto-Sliding Split-Screen Preview */}
-                    <Modal isOpen={postModal.isOpen} onClose={() => setPostModal(p => ({ ...p, isOpen: false }))} title="নতুন পোস্ট দিন" maxWidth="max-w-5xl" compact={true}>
+                    {/* Create / Edit Post Modal with Live Auto-Sliding Preview */}
+                    <Modal isOpen={postModal.isOpen} onClose={() => setPostModal(p => ({ ...p, isOpen: false }))} title={postModal.id ? 'পোস্ট এডিট করুন' : 'নতুন পোস্ট দিন'} maxWidth="max-w-5xl" compact={true}>
                         <form onSubmit={handleSavePost} className="space-y-4">
+                            {postModal.id && !isAdminMgr && (
+                                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-300/60 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                                    এডিট করে সেভ করলে পোস্টটি আবার অ্যাডমিন রিভিউতে (Pending) চলে যাবে।
+                                </div>
+                            )}
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                                 <div className="lg:col-span-7 space-y-3 min-w-0">
                                     <div className="grid grid-cols-2 gap-2.5">
@@ -34310,11 +34500,17 @@ const SmartPhoneAction = ({ phone }) => {
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">একাধিক ছবি (সর্বোচ্চ ৬টি — অটো স্লাইড হবে)</label>
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <label className="px-3 py-2 rounded-lg bg-[#005fb8] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
-                                                <Icon name="image" className="w-3.5 h-3.5" /> ছবি যোগ করুন ({previewImgs.length}/6)
+                                                <Icon name="image" className="w-3.5 h-3.5" /> ছবি যোগ ({previewImgs.length}/6)
                                                 <input type="file" accept="image/*" multiple onChange={handlePickMultipleImages} className="hidden" />
                                             </label>
+                                            {postModal.existingImages.map((u, ui) => (
+                                                <div key={`ex-${ui}`} className="relative w-14 h-10 rounded overflow-hidden border">
+                                                    <img src={u} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                                                    <button type="button" onClick={() => setPostModal(p => ({ ...p, existingImages: p.existingImages.filter((_, x) => x !== ui) }))} className="absolute top-0 right-0 bg-rose-600 text-white w-4 h-4 flex items-center justify-center text-[10px]">×</button>
+                                                </div>
+                                            ))}
                                             {postModal.pendingFiles.map((pf, pi) => (
-                                                <div key={pi} className="relative w-14 h-10 rounded overflow-hidden border">
+                                                <div key={`pf-${pi}`} className="relative w-14 h-10 rounded overflow-hidden border">
                                                     <img src={pf.previewUrl} alt="" className="w-full h-full object-cover" />
                                                     <button type="button" onClick={() => setPostModal(p => ({ ...p, pendingFiles: p.pendingFiles.filter((_, x) => x !== pi) }))} className="absolute top-0 right-0 bg-rose-600 text-white w-4 h-4 flex items-center justify-center text-[10px]">×</button>
                                                 </div>
@@ -34327,24 +34523,31 @@ const SmartPhoneAction = ({ phone }) => {
                                     </div>
                                 </div>
 
-                                {/* Live Auto-Sliding Preview (Right on Desktop, Bottom on Mobile) */}
+                                {/* Live Auto-Sliding Preview (Exact Match with New Card UI) */}
                                 <div className="lg:col-span-5 lg:sticky lg:top-0 space-y-2 min-w-0">
                                     <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                                         <Icon name="eye" className="w-3.5 h-3.5" /> Live Auto-Slide Preview
                                     </div>
                                     <div className="rounded-2xl border border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#141417] overflow-hidden shadow-sm">
                                         <AutoSlideGallery images={previewImgs} alt={postModal.title} intervalMs={2200} showArrows={true} fallbackIcon="image" fallbackLabel="ছবি যোগ করলে এখানে অটো স্লাইড হবে" />
-                                        <div className="p-4 space-y-2">
-                                            <div className="flex items-center gap-1.5">
-                                                <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] text-[10px] font-bold">{postModal.category}</span>
-                                                {postModal.category === 'Blood Donor' && <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">{postModal.bloodGroup}</span>}
+                                        <div className="p-3.5 space-y-2">
+                                            <div className="flex items-center justify-between gap-2 flex-nowrap">
+                                                <div className="flex items-center gap-1 flex-nowrap shrink-0">
+                                                    <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] text-[10px] font-bold whitespace-nowrap">{previewCatLabel}</span>
+                                                    {postModal.category === 'Blood Donor' && <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold whitespace-nowrap">{postModal.bloodGroup}</span>}
+                                                </div>
+                                                <span className="text-[11px] text-gray-500 flex items-center gap-1 min-w-0">
+                                                    <Icon name="map-pin" className="w-3 h-3 text-rose-500 shrink-0" />
+                                                    <span className="truncate">{postModal.location || 'লোকেশন'}</span>
+                                                </span>
                                             </div>
-                                            <h4 className="text-base font-bold leading-snug whitespace-normal break-words">{postModal.title.trim() || 'পোস্টের টাইটেল এখানে দেখাবে'}</h4>
-                                            <p className="text-xs text-gray-500 flex items-center gap-1"><Icon name="map-pin" className="w-3.5 h-3.5 text-rose-500 shrink-0" /> {postModal.location || 'লোকেশন'}</p>
-                                            <p className="text-xs text-gray-600 dark:text-gray-300 line-clamp-3">{postModal.details.trim() || 'বিস্তারিত বিবরণ এখানে প্রিভিউ হবে...'}</p>
+                                            <h4 className="text-sm font-bold leading-snug line-clamp-2 whitespace-normal break-words">{postModal.title.trim() || 'পোস্টের টাইটেল এখানে দেখাবে'}</h4>
+                                            <p className="text-xs text-gray-500 line-clamp-2">{postModal.details.trim() || 'এক বা দুই লাইনের ডেসক্রিপশন এখানে দেখাবে...'}</p>
                                             <div className="pt-2.5 border-t border-gray-100 dark:border-white/10 flex items-center justify-between">
-                                                <span className="text-sm font-numbers font-bold text-emerald-600">{postModal.price || 'Price / Info'}</span>
-                                                <span className="px-3 py-1 rounded-lg bg-[#005fb8] text-white text-[11px] font-bold">Details →</span>
+                                                <span className="text-sm font-numbers font-bold text-emerald-600">{postModal.price || 'বিস্তারিত'}</span>
+                                                <span className={`px-3 py-1 rounded-lg text-white text-[11px] font-bold ${HUB_DIRECT_CALL_CATS.includes(postModal.category) ? 'bg-emerald-600' : 'bg-[#005fb8]'}`}>
+                                                    {HUB_DIRECT_CALL_CATS.includes(postModal.category) ? 'কল করুন' : 'যোগাযোগ'}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
@@ -34354,7 +34557,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 <button type="button" onClick={() => setPostModal(p => ({ ...p, isOpen: false }))} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-xs font-bold">Cancel</button>
                                 <button type="submit" disabled={postModal.saving} className="px-6 py-2 rounded-xl bg-[#005fb8] text-white text-xs font-bold flex items-center gap-1.5 win-button">
                                     {postModal.saving && <Icon name="loader" className="w-3.5 h-3.5 animate-spin" />}
-                                    <span>{postModal.saving ? 'পাবলিশ হচ্ছে...' : 'পোস্ট সাবমিট করুন'}</span>
+                                    <span>{postModal.saving ? 'সেভ হচ্ছে...' : (postModal.id ? 'আপডেট করুন' : 'পোস্ট সাবমিট করুন')}</span>
                                 </button>
                             </div>
                         </form>
@@ -34386,7 +34589,7 @@ const SmartPhoneAction = ({ phone }) => {
         };
 
         // ==========================================
-        // 💼 PRO JOB BOARD (UPWORK / BDJOBS EDITORIAL UI + COMPANY LOGO + ANONYMOUS APPLICANT STACK + DEDICATED PAGE + LIVE PREVIEW)
+        // 💼 PRO JOB BOARD (SLIDE FILTER DRAWER + PENDING REVIEW + EDIT RE-REVIEW + UPWORK/BDJOBS UI)
         // ==========================================
         const ApplicantCountStack = ({ count = 0 }) => {
             const n = Math.max(0, Number(count) || 0);
@@ -34540,12 +34743,6 @@ const SmartPhoneAction = ({ phone }) => {
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100 dark:border-white/10">
-                                            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-bold">{job.jobType}</span>
-                                            <span className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-numbers font-bold">{job.salary || 'Negotiable'}</span>
-                                            {job.deadline && <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-numbers font-bold">Deadline: {job.deadline}</span>}
-                                        </div>
-
                                         <div className="pt-3 border-t border-gray-100 dark:border-white/10 space-y-2.5">
                                             <h2 className="text-sm sm:text-base font-bold">Job Description &amp; Requirements</h2>
                                             {typeof CourseDescriptionRenderer === 'function'
@@ -34556,9 +34753,24 @@ const SmartPhoneAction = ({ phone }) => {
                                 </div>
 
                                 <div className="lg:col-span-4 lg:sticky lg:top-20 p-5 rounded-2xl bg-white dark:bg-[#141417] border border-gray-200/80 dark:border-white/10 space-y-4">
-                                    <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-white/10">
                                         <span className="text-xs font-bold uppercase text-gray-400">Salary / Budget</span>
                                         <span className="text-lg font-numbers font-extrabold text-emerald-600 dark:text-emerald-400">{job.salary || 'Negotiable'}</span>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                                        <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/10">
+                                            <span className="block text-[10px] font-bold uppercase text-gray-400">Job Type</span>
+                                            <span className="font-bold text-emerald-600 dark:text-emerald-400 block mt-0.5">{job.jobType}</span>
+                                        </div>
+                                        <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/10">
+                                            <span className="block text-[10px] font-bold uppercase text-gray-400">Deadline</span>
+                                            <span className="font-numbers font-bold block mt-0.5">{job.deadline || 'Open'}</span>
+                                        </div>
+                                        <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/60 dark:border-white/10 col-span-2">
+                                            <span className="block text-[10px] font-bold uppercase text-gray-400">Location</span>
+                                            <span className="font-bold block mt-0.5">{job.location}</span>
+                                        </div>
                                     </div>
 
                                     <div className="py-2.5 border-y border-gray-100 dark:border-white/10">
@@ -34567,7 +34779,7 @@ const SmartPhoneAction = ({ phone }) => {
 
                                     <button type="button" onClick={() => openApplyForm()} className="w-full py-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-sm font-bold flex items-center justify-center gap-2 win-button">
                                         <Icon name={auth ? 'send' : 'lock'} className="w-4 h-4 shrink-0" />
-                                        <span>{auth ? 'Apply Now' : 'অ্যাপ্লাই করতে লগইন করুন'}</span>
+                                        <span>Apply Now</span>
                                     </button>
                                 </div>
                             </div>
@@ -34614,15 +34826,18 @@ const SmartPhoneAction = ({ phone }) => {
         }) => {
             const playAudio = (t) => { if (typeof window.playSound === 'function') window.playSound(t); };
             const isAdminMgr = Boolean(auth && ['Admin', 'Manager'].includes(auth.role));
+            const myIdLow = String(auth?.userId || '').trim().toLowerCase();
             const JOB_TYPES = ['All', 'Remote', 'Local', 'Freelance', 'Internship', 'Full-Time', 'Part-Time'];
 
             const [pubJobs, setPubJobs] = useState(jobs);
             const [loadingPub, setLoadingPub] = useState(isPublicMode && jobs.length === 0);
-            const [activeTab, setActiveTab] = useState('jobs');
+            const [activeTab, setActiveTab] = useState('jobs'); // 'jobs' | 'pending' | 'applications'
             const [showFilters, setShowFilters] = useState(false);
             const [typeFilter, setTypeFilter] = useState('All');
             const [searchQ, setSearchQ] = useState('');
             const [inlineJob, setInlineJob] = useState(null);
+            const [busyId, setBusyId] = useState(null);
+            const [showAuthGate, setShowAuthGate] = useState(false);
 
             const [jobModal, setJobModal] = useState({
                 isOpen: false, id: null, title: '', company: 'Faridpur IT Partner', jobType: 'Remote',
@@ -34646,15 +34861,18 @@ const SmartPhoneAction = ({ phone }) => {
             }, [isPublicMode]);
 
             const sourceJobs = isPublicMode ? pubJobs : jobs;
+            const pendingJobs = useMemo(() => sourceJobs.filter(j => j.status === 'Pending'), [sourceJobs]);
+            const publicJobsList = useMemo(() => sourceJobs.filter(j => j.status === 'Approved' || (!isAdminMgr && myIdLow && String(j.postedById || '').toLowerCase() === myIdLow)), [sourceJobs, isAdminMgr, myIdLow]);
+
             const filteredJobs = useMemo(() => {
+                const base = activeTab === 'pending' ? pendingJobs : publicJobsList;
                 const q = searchQ.trim().toLowerCase();
-                return sourceJobs.filter(j => {
-                    if (!isAdminMgr && j.status !== 'Approved') return false;
+                return base.filter(j => {
                     if (typeFilter !== 'All' && j.jobType !== typeFilter) return false;
                     if (q && !`${j.title} ${j.company} ${j.location} ${j.description}`.toLowerCase().includes(q)) return false;
                     return true;
                 });
-            }, [sourceJobs, isAdminMgr, typeFilter, searchQ]);
+            }, [activeTab, pendingJobs, publicJobsList, typeFilter, searchQ]);
 
             const hasActiveFilter = typeFilter !== 'All' || searchQ.trim() !== '';
 
@@ -34675,6 +34893,17 @@ const SmartPhoneAction = ({ phone }) => {
                 };
                 img.src = objUrl;
                 e.target.value = '';
+            };
+
+            const openEditJob = (e, job) => {
+                e.stopPropagation();
+                playAudio('click');
+                setJobModal({
+                    isOpen: true, id: job.id, title: job.title || '', company: job.company || '',
+                    jobType: job.jobType || 'Remote', location: job.location || '', salary: job.salary || '',
+                    description: job.description || '', deadline: job.deadline || '',
+                    companyLogo: job.companyLogo || '', localLogoPreview: '', pendingLogoBase64: '', saving: false
+                });
             };
 
             const handleSaveJob = async (e) => {
@@ -34731,18 +34960,19 @@ const SmartPhoneAction = ({ phone }) => {
 
             const content = (
                 <div className="space-y-4 pb-12 w-full max-w-full overflow-x-hidden">
-                    {/* Slim Minimal Controls (Matching City Hub — Filter Behind Icon!) */}
+                    {/* Slim Icon-First Controls */}
                     <div className="flex items-center justify-between gap-2 flex-nowrap">
                         <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto hide-scrollbar">
                             {isAdminMgr && !isPublicMode ? (
-                                <>
-                                    <button type="button" onClick={() => setActiveTab('jobs')} className={`h-8 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeTab === 'jobs' ? 'bg-[#005fb8] text-white' : 'bg-white dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 text-gray-600 dark:text-gray-300'}`}>
-                                        Jobs ({sourceJobs.length})
+                                [
+                                    { id: 'jobs', label: `Jobs (${publicJobsList.length})` },
+                                    { id: 'pending', label: `পেন্ডিং (${pendingJobs.length})` },
+                                    { id: 'applications', label: `আবেদন (${applications.length})` }
+                                ].map(t => (
+                                    <button key={t.id} type="button" onClick={() => setActiveTab(t.id)} className={`h-8 px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${activeTab === t.id ? 'bg-[#005fb8] text-white' : 'bg-white dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 text-gray-600 dark:text-gray-300'}`}>
+                                        {t.label}
                                     </button>
-                                    <button type="button" onClick={() => setActiveTab('applications')} className={`h-8 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeTab === 'applications' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 text-gray-600 dark:text-gray-300'}`}>
-                                        Applications ({applications.length})
-                                    </button>
-                                </>
+                                ))
                             ) : (
                                 hasActiveFilter && (
                                     <button type="button" onClick={() => { setTypeFilter('All'); setSearchQ(''); }} className="h-8 px-2.5 rounded-lg bg-emerald-500/10 text-emerald-700 text-xs font-bold flex items-center gap-1 whitespace-nowrap">
@@ -34754,33 +34984,51 @@ const SmartPhoneAction = ({ phone }) => {
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
-                            {activeTab === 'jobs' && (
-                                <button type="button" onClick={() => { playAudio('click'); setShowFilters(p => !p); }} className={`relative h-8 px-2.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap ${showFilters || hasActiveFilter ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-white dark:bg-dark-800 border-gray-200/80 dark:border-white/10 text-gray-700 dark:text-gray-200'}`}>
+                            {activeTab !== 'applications' && (
+                                <button type="button" onClick={() => { playAudio('click'); setShowFilters(true); }} className={`relative h-8 w-8 sm:w-auto sm:px-3 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap ${hasActiveFilter ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-white dark:bg-dark-800 border-gray-200/80 dark:border-white/10 text-gray-700 dark:text-gray-200'}`}>
                                     <Icon name="sliders" className="w-3.5 h-3.5 shrink-0" />
                                     <span className="hidden sm:inline">Filter</span>
+                                    {hasActiveFilter && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-400" />}
                                 </button>
                             )}
-                            {isAdminMgr && !isPublicMode && (
-                                <button type="button" onClick={() => { playAudio('click'); setJobModal({ isOpen: true, id: null, title: '', company: 'Faridpur IT Partner', jobType: 'Remote', location: 'Faridpur / Remote', salary: '', description: '', deadline: '', companyLogo: '', localLogoPreview: '', pendingLogoBase64: '', saving: false }); }} className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap win-button">
-                                    <Icon name="plus" className="w-3.5 h-3.5 shrink-0" /> Post Job
-                                </button>
-                            )}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    playAudio('click');
+                                    if (!auth) { setShowAuthGate(true); return; }
+                                    setJobModal({ isOpen: true, id: null, title: '', company: 'Faridpur IT Partner', jobType: 'Remote', location: 'Faridpur / Remote', salary: '', description: '', deadline: '', companyLogo: '', localLogoPreview: '', pendingLogoBase64: '', saving: false });
+                                }}
+                                className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 whitespace-nowrap win-button"
+                            >
+                                <Icon name="plus" className="w-3.5 h-3.5 shrink-0" /> Post Job
+                            </button>
                         </div>
                     </div>
 
-                    {showFilters && activeTab === 'jobs' && (
-                        <div className="glass-panel p-3.5 rounded-2xl border border-gray-200/80 dark:border-white/10 space-y-2.5 panel-enter">
-                            <div className="flex items-center bg-white dark:bg-dark-800 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10">
-                                <Icon name="search" className="w-3.5 h-3.5 text-gray-400 mr-2 shrink-0" />
-                                <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="জব টাইটেল, কোম্পানি বা স্কিল খুঁজুন..." className="bg-transparent border-none outline-none w-full text-xs sm:text-sm" />
+                    {/* Slide-Over Filter Drawer */}
+                    <FilterDrawer
+                        isOpen={showFilters}
+                        onClose={() => setShowFilters(false)}
+                        title="Job Board ফিল্টার"
+                        hasActive={hasActiveFilter}
+                        onReset={() => { setTypeFilter('All'); setSearchQ(''); }}
+                    >
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-bold uppercase text-gray-400">জব খুঁজুন</label>
+                            <div className="flex items-center bg-gray-50 dark:bg-dark-800 px-3 py-2 rounded-xl border border-gray-200 dark:border-white/10">
+                                <Icon name="search" className="w-4 h-4 text-gray-400 mr-2 shrink-0" />
+                                <input type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="টাইটেল, কোম্পানি বা স্কিল..." className="bg-transparent border-none outline-none w-full text-xs sm:text-sm" />
                             </div>
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-[10px] font-bold uppercase text-gray-400">জব টাইপ</label>
                             <div className="flex flex-wrap gap-1.5">
                                 {JOB_TYPES.map(t => (
-                                    <button key={t} type="button" onClick={() => setTypeFilter(t)} className={`px-2.5 py-1 rounded-lg text-xs font-bold ${typeFilter === t ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>{t}</button>
+                                    <button key={t} type="button" onClick={() => setTypeFilter(t)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${typeFilter === t ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-700 dark:text-gray-300'}`}>{t}</button>
                                 ))}
                             </div>
                         </div>
-                    )}
+                    </FilterDrawer>
 
                     {/* ADMIN APPLICATIONS VIEW */}
                     {activeTab === 'applications' && isAdminMgr ? (
@@ -34814,50 +35062,70 @@ const SmartPhoneAction = ({ phone }) => {
                     ) : loadingPub ? (
                         <div className="space-y-3">{[1, 2, 3].map(n => <div key={n} className="h-32 rounded-2xl glass-panel animate-pulse" />)}</div>
                     ) : filteredJobs.length === 0 ? (
-                        <div className="glass-panel py-12 text-center rounded-2xl border border-dashed text-xs text-gray-500">বর্তমানে কোনো জব পোস্ট নেই।</div>
+                        <div className="glass-panel py-12 text-center rounded-2xl border border-dashed text-xs text-gray-500">কোনো জব পোস্ট পাওয়া যায়নি।</div>
                     ) : (
-                        /* Upwork / BDJobs Editorial Full-Width List UI (Clean, Non-Boxy) */
                         <div className="glass-panel rounded-2xl border border-gray-200/80 dark:border-white/10 divide-y divide-gray-200/70 dark:divide-white/10 overflow-hidden">
-                            {filteredJobs.map(job => (
-                                <div key={job.id} onClick={() => openJobDetails(job)} className="p-4 sm:p-5 hover:bg-blue-500/[0.03] dark:hover:bg-white/[0.02] transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                                        <CompanyLogoBox logo={job.companyLogo} company={job.company} />
-                                        <div className="min-w-0 flex-1 space-y-1.5">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white hover:text-[#005fb8] leading-snug whitespace-normal break-words">{job.title}</h3>
-                                                <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap">{job.jobType}</span>
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400 font-medium">
-                                                <span className="font-semibold text-gray-700 dark:text-gray-200">{job.company}</span>
-                                                <span>• {job.location}</span>
-                                                {job.deadline && <span className="font-numbers">• শেষ তারিখ: {job.deadline}</span>}
-                                            </div>
-                                            <p className="text-xs text-gray-600 dark:text-gray-300 line-clamp-2 leading-relaxed">{job.description}</p>
-                                            <div className="pt-1">
-                                                <ApplicantCountStack count={job.applicantsCount} />
+                            {filteredJobs.map(job => {
+                                const canManage = isAdminMgr || (myIdLow && String(job.postedById || '').toLowerCase() === myIdLow);
+                                return (
+                                    <div key={job.id} onClick={() => openJobDetails(job)} className="p-4 sm:p-5 hover:bg-blue-500/[0.03] dark:hover:bg-white/[0.02] transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                                            <CompanyLogoBox logo={job.companyLogo} company={job.company} />
+                                            <div className="min-w-0 flex-1 space-y-1.5">
+                                                <div className="flex items-center justify-between gap-2 flex-nowrap">
+                                                    <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
+                                                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap">{job.jobType}</span>
+                                                        {job.status !== 'Approved' && <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 text-[9px] font-bold uppercase whitespace-nowrap">{job.status}</span>}
+                                                    </div>
+                                                    <span className="text-[11px] font-medium text-gray-500 flex items-center gap-1 min-w-0">
+                                                        <Icon name="map-pin" className="w-3 h-3 text-rose-500 shrink-0" />
+                                                        <span className="truncate">{job.location}</span>
+                                                    </span>
+                                                </div>
+                                                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white hover:text-[#005fb8] leading-snug line-clamp-2 whitespace-normal break-words">{job.title}</h3>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">{job.company} — {job.description}</p>
+                                                <div className="pt-1 flex items-center gap-3 flex-wrap">
+                                                    <ApplicantCountStack count={job.applicantsCount} />
+                                                    {job.deadline && <span className="text-[11px] font-numbers text-gray-400">• শেষ তারিখ: {job.deadline}</span>}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
 
-                                    <div className="flex items-center justify-between md:flex-col md:items-end gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-white/5" onClick={e => e.stopPropagation()}>
-                                        <span className="text-base sm:text-lg font-numbers font-extrabold text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap">{job.salary || 'Negotiable'}</span>
-                                        <div className="flex items-center gap-1.5 flex-nowrap">
-                                            <button type="button" onClick={() => openJobDetails(job)} className="px-4 py-2 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold whitespace-nowrap win-button">
-                                                View &amp; Apply →
-                                            </button>
-                                            {isAdminMgr && !isPublicMode && (
-                                                <button type="button" onClick={async () => { if (!window.confirm('ডিলিট করবেন?')) return; await executeAPI({ action: 'delete_job', id: job.id }); fetchOrders(true); }} className="p-2 rounded-xl bg-rose-500/10 text-rose-600 shrink-0"><Icon name="trash-2" className="w-3.5 h-3.5" /></button>
-                                            )}
+                                        <div className="flex items-center justify-between md:flex-col md:items-end gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-white/5" onClick={e => e.stopPropagation()}>
+                                            <span className="text-base sm:text-lg font-numbers font-extrabold text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap">{job.salary || 'Negotiable'}</span>
+                                            <div className="flex items-center gap-1.5 flex-nowrap">
+                                                {activeTab === 'pending' && isAdminMgr ? (
+                                                    <>
+                                                        <button type="button" disabled={busyId === job.id} onClick={async () => { setBusyId(job.id); await executeAPI({ action: 'moderate_job', id: job.id, status: 'Approved' }); fetchOrders(true); setBusyId(null); }} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold whitespace-nowrap">Approve</button>
+                                                        <button type="button" disabled={busyId === job.id} onClick={async () => { setBusyId(job.id); await executeAPI({ action: 'moderate_job', id: job.id, status: 'Rejected' }); fetchOrders(true); setBusyId(null); }} className="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-bold whitespace-nowrap">Reject</button>
+                                                    </>
+                                                ) : (
+                                                    <button type="button" onClick={() => openJobDetails(job)} className="px-4 py-2 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold whitespace-nowrap win-button">
+                                                        Apply Now →
+                                                    </button>
+                                                )}
+                                                {canManage && !isPublicMode && (
+                                                    <button type="button" onClick={(e) => openEditJob(e, job)} className="p-2 rounded-xl bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] shrink-0" title="Edit Job"><Icon name="edit-2" className="w-3.5 h-3.5" /></button>
+                                                )}
+                                                {isAdminMgr && !isPublicMode && (
+                                                    <button type="button" onClick={async () => { if (!window.confirm('ডিলিট করবেন?')) return; await executeAPI({ action: 'delete_job', id: job.id }); fetchOrders(true); }} className="p-2 rounded-xl bg-rose-500/10 text-rose-600 shrink-0" title="Delete Job"><Icon name="trash-2" className="w-3.5 h-3.5" /></button>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
 
-                    {/* Post Job Modal with Split-Screen Live Upwork/BDJobs Preview */}
-                    <Modal isOpen={jobModal.isOpen} onClose={() => setJobModal(p => ({ ...p, isOpen: false }))} title="Post New Job" maxWidth="max-w-5xl" compact={true}>
+                    {/* Create / Edit Job Modal with Live Preview */}
+                    <Modal isOpen={jobModal.isOpen} onClose={() => setJobModal(p => ({ ...p, isOpen: false }))} title={jobModal.id ? 'Edit Job Post' : 'Post New Job'} maxWidth="max-w-5xl" compact={true}>
                         <form onSubmit={handleSaveJob} className="space-y-4">
+                            {jobModal.id && !isAdminMgr && (
+                                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-300/60 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                                    এডিট করে সেভ করলে জব পোস্টটি আবার অ্যাডমিন রিভিউতে (Pending) চলে যাবে।
+                                </div>
+                            )}
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                                 <div className="lg:col-span-7 space-y-3 min-w-0">
                                     <div>
@@ -34901,35 +35169,35 @@ const SmartPhoneAction = ({ phone }) => {
                                     </div>
                                 </div>
 
-                                {/* Live Preview */}
                                 <div className="lg:col-span-5 lg:sticky lg:top-0 space-y-2 min-w-0">
                                     <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 flex items-center gap-1"><Icon name="eye" className="w-3.5 h-3.5" /> Live Job Preview</div>
                                     <div className="p-4 rounded-2xl border border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#141417] space-y-3">
                                         <div className="flex items-start gap-3">
                                             <CompanyLogoBox logo={jobModal.localLogoPreview || jobModal.companyLogo} company={jobModal.company} />
-                                            <div className="min-w-0 flex-1">
-                                                <h4 className="text-base font-bold leading-snug whitespace-normal break-words">{jobModal.title.trim() || 'Job Title Preview'}</h4>
-                                                <p className="text-xs text-gray-500">{jobModal.company} • {jobModal.location}</p>
+                                            <div className="min-w-0 flex-1 space-y-1">
+                                                <div className="flex items-center justify-between gap-2 flex-nowrap">
+                                                    <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 text-[10px] font-bold whitespace-nowrap">{jobModal.jobType}</span>
+                                                    <span className="text-[11px] text-gray-500 truncate">{jobModal.location || 'Location'}</span>
+                                                </div>
+                                                <h4 className="text-base font-bold leading-snug line-clamp-2 whitespace-normal break-words">{jobModal.title.trim() || 'Job Title Preview'}</h4>
                                             </div>
                                         </div>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 text-[10px] font-bold">{jobModal.jobType}</span>
-                                            <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] text-[10px] font-numbers font-bold">{jobModal.salary || 'Negotiable'}</span>
-                                        </div>
-                                        <p className="text-xs text-gray-600 dark:text-gray-300 line-clamp-3">{jobModal.description.trim() || 'জবের বিস্তারিত এখানে প্রিভিউ হবে...'}</p>
+                                        <p className="text-xs text-gray-500 line-clamp-2">{jobModal.description.trim() || 'জবের বিস্তারিত এখানে প্রিভিউ হবে...'}</p>
                                         <div className="pt-2 border-t border-gray-100 dark:border-white/10 flex items-center justify-between">
-                                            <ApplicantCountStack count={0} />
-                                            <span className="px-3 py-1 rounded-lg bg-[#005fb8] text-white text-[11px] font-bold">View &amp; Apply →</span>
+                                            <span className="text-sm font-numbers font-bold text-[#005fb8]">{jobModal.salary || 'Negotiable'}</span>
+                                            <span className="px-3 py-1 rounded-lg bg-[#005fb8] text-white text-[11px] font-bold">Apply Now →</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div className="flex justify-end gap-2 pt-3 border-t border-gray-200/60 dark:border-white/10">
                                 <button type="button" onClick={() => setJobModal(p => ({ ...p, isOpen: false }))} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-xs font-bold">Cancel</button>
-                                <button type="submit" disabled={jobModal.saving} className="px-6 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold win-button">{jobModal.saving ? 'Publishing...' : 'Publish Job'}</button>
+                                <button type="submit" disabled={jobModal.saving} className="px-6 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold win-button">{jobModal.saving ? 'Saving...' : (jobModal.id ? 'Update Job' : 'Publish Job')}</button>
                             </div>
                         </form>
                     </Modal>
+
+                    <PublicAuthGateModal isOpen={showAuthGate} onClose={() => setShowAuthGate(false)} setAuth={setAuth} addToast={addToast} />
                 </div>
             );
 
@@ -37472,7 +37740,7 @@ const [courseModules, setCourseModules] = useState([]);
                                     <NavWithBadge count={['Admin', 'Manager'].includes(auth?.role) ? (cityListings.filter(c => c.status === 'Pending').length + hubInquiries.filter(q => q.status === 'New').length) : 0} isSidebarOpen={isSidebarOpen} title="Pending Posts / Requests">
                                         <NavItem route="city-hub" current={currentRoute} icon="map-pin">City Hub</NavItem>
                                     </NavWithBadge>
-                                    <NavWithBadge count={['Admin', 'Manager'].includes(auth?.role) ? jobApplications.filter(a => a.status === 'New').length : 0} isSidebarOpen={isSidebarOpen} title="New Job Applications">
+                                    <NavWithBadge count={['Admin', 'Manager'].includes(auth?.role) ? (jobsList.filter(j => j.status === 'Pending').length + jobApplications.filter(a => a.status === 'New').length) : 0} isSidebarOpen={isSidebarOpen} title="Pending Jobs / Applications">
                                         <NavItem route="jobs" current={currentRoute} icon="briefcase">Job Board</NavItem>
                                     </NavWithBadge>
                                     {auth?.role === 'Public' && (
@@ -38100,6 +38368,7 @@ const [courseModules, setCourseModules] = useState([]);
                                                 {currentRoute === 'city-hub' && (
                                                     <CityHubView
                                                         auth={auth}
+                                                        setAuth={setAuth}
                                                         listings={cityListings}
                                                         inquiries={hubInquiries}
                                                         executeAPI={executeAPI}
@@ -38624,7 +38893,7 @@ const [courseModules, setCourseModules] = useState([]);
                     </button>
                 </div>
                 
-                {/* Submit Button - WhatsApp Green Stylee */}
+                {/* Submit Button - WhatsApp Green Style */}
                 <button id="ai-submit-btn" type="submit" disabled={aiLoading || !aiInput.trim()} className="w-11 h-11 bg-[#00a884] text-white rounded-full flex items-center justify-center shrink-0 shadow-sm hover:bg-[#008f6f] transition-all disabled:opacity-50 z-20">
                     <Icon name={aiLoading ? "loader" : "send"} className={`w-5 h-5 ${aiLoading ? 'animate-spin' : 'ml-0.5'}`} />
                 </button>
