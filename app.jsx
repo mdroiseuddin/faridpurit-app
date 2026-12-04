@@ -33877,7 +33877,7 @@ setOrderReceipt(r);
 
             useEffect(() => {
                 const syncPublicFromUrl = () => {
-                    const { pSlug, gId, csId, isMkt } = extractPublicParams();
+                    const { pSlug, gId, cId, csId, isMkt } = extractPublicParams();
                     if (gId) {
                         setPublicGigState({ id: gId, initialGig: null });
                         setPublicCaseStudyState({ slug: '', itemId: '', initialProfile: null, initialItem: null });
