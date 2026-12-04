@@ -10636,6 +10636,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                                             <option value="Trainer">Trainer</option>
                                             <option value="Team">Team</option>
                                             <option value="Student">Student</option>
+                                            <option value="Public">Public</option>
                                             <option value="Affiliator">Affiliator</option>
                                         </select>
                                         
@@ -30035,6 +30036,7 @@ const SmartPhoneAction = ({ phone }) => {
                 Manager: 'bg-blue-500/15 text-[#005fb8] dark:text-[#60cdff] border-blue-400/40',
                 Team: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-400/40',
                 Affiliator: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400/40',
+                Public: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-400/40',
                 Admin: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-400/40'
             }[auth?.role || 'Student'] || 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/40';
 
@@ -34061,6 +34063,7 @@ const SmartPhoneAction = ({ phone }) => {
             fetchOrders,
             addToast,
             isPublicMode = false,
+            isLoadingData = false,
             isDarkMode = false,
             setIsDarkMode,
             onOpenItem,
@@ -34369,9 +34372,26 @@ const SmartPhoneAction = ({ phone }) => {
                                 </div>
                             ))}
                         </div>
-                    ) : loadingPub ? (
+                    ) : (isPublicMode ? loadingPub : isLoadingData) ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                            {[1, 2, 3, 4].map(n => <div key={n} className="h-64 rounded-2xl glass-panel animate-pulse" />)}
+                            {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
+                                <div key={n} className="glass-panel rounded-2xl border border-gray-200/80 dark:border-white/10 overflow-hidden flex flex-col">
+                                    <div className="aspect-video w-full fit-skel rounded-none" />
+                                    <div className="p-3.5 space-y-2.5 flex-1 flex flex-col">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="h-4 w-16 fit-skel" />
+                                            <div className="h-3.5 w-24 fit-skel" />
+                                        </div>
+                                        <div className="h-4 w-11/12 fit-skel" />
+                                        <div className="h-3 w-full fit-skel" />
+                                        <div className="h-3 w-3/4 fit-skel" />
+                                        <div className="pt-2.5 mt-auto border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-2">
+                                            <div className="h-5 w-20 fit-skel" />
+                                            <div className="h-7 w-20 fit-skel" />
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     ) : filteredItems.length === 0 ? (
                         <div className="glass-panel py-12 text-center rounded-2xl border border-dashed text-xs text-gray-500">কোনো আইটেম পাওয়া যায়নি।</div>
@@ -34614,12 +34634,19 @@ const SmartPhoneAction = ({ phone }) => {
         };
 
         const CompanyLogoBox = ({ logo, company, size = 'md' }) => {
-            const dim = size === 'lg' ? 'w-14 h-14 text-lg' : 'w-11 h-11 text-sm';
+            const dim = size === 'lg'
+                ? 'w-16 h-16 sm:w-20 sm:h-20 text-xl sm:text-2xl'
+                : 'w-14 h-14 sm:w-16 sm:h-16 text-lg sm:text-xl';
             const initials = String(company || 'CO').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
             return logo ? (
-                <img src={logo} alt={company} referrerPolicy="no-referrer" className={`${dim} rounded-xl object-cover border border-gray-200/80 dark:border-white/10 bg-white shrink-0`} />
+                <img
+                    src={logo}
+                    alt={company}
+                    referrerPolicy="no-referrer"
+                    className={`${dim} rounded-2xl object-cover border border-gray-200 dark:border-white/15 bg-white shadow-sm shrink-0`}
+                />
             ) : (
-                <div className={`${dim} rounded-xl bg-gradient-to-br from-[#005fb8] to-[#0f172a] text-white font-bold flex items-center justify-center shrink-0`}>
+                <div className={`${dim} rounded-2xl bg-gradient-to-br from-[#005fb8] via-[#004a94] to-[#09203f] text-white font-extrabold tracking-tight flex items-center justify-center border border-blue-400/30 shadow-sm shrink-0`}>
                     {initials}
                 </div>
             );
@@ -34818,6 +34845,7 @@ const SmartPhoneAction = ({ phone }) => {
             fetchOrders,
             addToast,
             isPublicMode = false,
+            isLoadingData = false,
             isDarkMode = false,
             setIsDarkMode,
             onOpenJob,
@@ -35059,8 +35087,30 @@ const SmartPhoneAction = ({ phone }) => {
                                 </div>
                             ))}
                         </div>
-                    ) : loadingPub ? (
-                        <div className="space-y-3">{[1, 2, 3].map(n => <div key={n} className="h-32 rounded-2xl glass-panel animate-pulse" />)}</div>
+                    ) : (isPublicMode ? loadingPub : isLoadingData) ? (
+                        <div className="glass-panel rounded-2xl border border-gray-200/80 dark:border-white/10 divide-y divide-gray-200/70 dark:divide-white/10 overflow-hidden">
+                            {[1, 2, 3, 4].map(n => (
+                                <div key={n} className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div className="flex items-start gap-4 min-w-0 flex-1">
+                                        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl fit-skel shrink-0" />
+                                        <div className="min-w-0 flex-1 space-y-2.5">
+                                            <div className="h-5 w-3/4 sm:w-1/2 fit-skel" />
+                                            <div className="flex items-center gap-2">
+                                                <div className="h-3.5 w-28 fit-skel" />
+                                                <div className="h-4 w-16 fit-skel" />
+                                                <div className="h-3.5 w-20 fit-skel" />
+                                            </div>
+                                            <div className="h-3.5 w-full fit-skel" />
+                                            <div className="h-3.5 w-40 fit-skel" />
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center justify-between md:flex-col md:items-end gap-2.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-white/5">
+                                        <div className="h-6 w-24 fit-skel" />
+                                        <div className="h-9 w-28 fit-skel" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     ) : filteredJobs.length === 0 ? (
                         <div className="glass-panel py-12 text-center rounded-2xl border border-dashed text-xs text-gray-500">কোনো জব পোস্ট পাওয়া যায়নি।</div>
                     ) : (
@@ -35069,30 +35119,50 @@ const SmartPhoneAction = ({ phone }) => {
                                 const canManage = isAdminMgr || (myIdLow && String(job.postedById || '').toLowerCase() === myIdLow);
                                 return (
                                     <div key={job.id} onClick={() => openJobDetails(job)} className="p-4 sm:p-5 hover:bg-blue-500/[0.03] dark:hover:bg-white/[0.02] transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                                        <div className="flex items-start gap-3.5 sm:gap-4 min-w-0 flex-1">
                                             <CompanyLogoBox logo={job.companyLogo} company={job.company} />
                                             <div className="min-w-0 flex-1 space-y-1.5">
-                                                <div className="flex items-center justify-between gap-2 flex-nowrap">
-                                                    <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
-                                                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap">{job.jobType}</span>
-                                                        {job.status !== 'Approved' && <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 text-[9px] font-bold uppercase whitespace-nowrap">{job.status}</span>}
-                                                    </div>
-                                                    <span className="text-[11px] font-medium text-gray-500 flex items-center gap-1 min-w-0">
+                                                {/* Title First (Upwork / BDJobs Pro Hierarchy) */}
+                                                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white hover:text-[#005fb8] leading-snug line-clamp-2 whitespace-normal break-words">
+                                                    {job.title}
+                                                </h3>
+
+                                                {/* Inline Responsive Metadata Row: Company + Badge + Location Together */}
+                                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                                                    <span className="font-bold text-gray-700 dark:text-gray-200">{job.company}</span>
+                                                    <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap">{job.jobType}</span>
+                                                    {job.status !== 'Approved' && <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 text-[9px] font-bold uppercase whitespace-nowrap">{job.status}</span>}
+                                                    <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 inline-flex items-center gap-1 whitespace-nowrap">
                                                         <Icon name="map-pin" className="w-3 h-3 text-rose-500 shrink-0" />
-                                                        <span className="truncate">{job.location}</span>
+                                                        <span className="truncate max-w-[180px] sm:max-w-[240px]">{job.location}</span>
                                                     </span>
                                                 </div>
-                                                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white hover:text-[#005fb8] leading-snug line-clamp-2 whitespace-normal break-words">{job.title}</h3>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">{job.company} — {job.description}</p>
+
+                                                {/* 2-Line Description */}
+                                                <p className="text-xs sm:text-[13px] text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
+                                                    {job.description}
+                                                </p>
+
+                                                {/* Footer Meta: Applicants Count + Deadline */}
                                                 <div className="pt-1 flex items-center gap-3 flex-wrap">
                                                     <ApplicantCountStack count={job.applicantsCount} />
-                                                    {job.deadline && <span className="text-[11px] font-numbers text-gray-400">• শেষ তারিখ: {job.deadline}</span>}
+                                                    {job.deadline && (
+                                                        <span className="text-[11px] font-numbers font-medium text-gray-400 inline-flex items-center gap-1 whitespace-nowrap">
+                                                            <Icon name="calendar" className="w-3 h-3 shrink-0" /> শেষ তারিখ: {job.deadline}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center justify-between md:flex-col md:items-end gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-white/5" onClick={e => e.stopPropagation()}>
-                                            <span className="text-base sm:text-lg font-numbers font-extrabold text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap">{job.salary || 'Negotiable'}</span>
+                                        {/* Right Column: Salary + CTA */}
+                                        <div className="flex items-center justify-between md:flex-col md:items-end md:justify-center gap-2.5 shrink-0 md:min-w-[160px] pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-white/5" onClick={e => e.stopPropagation()}>
+                                            <div className="md:text-right">
+                                                <span className="hidden md:block text-[9.5px] font-bold uppercase tracking-wider text-gray-400">Salary / Budget</span>
+                                                <span className="text-base sm:text-lg font-numbers font-extrabold text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap">
+                                                    {job.salary || 'Negotiable'}
+                                                </span>
+                                            </div>
                                             <div className="flex items-center gap-1.5 flex-nowrap">
                                                 {activeTab === 'pending' && isAdminMgr ? (
                                                     <>
@@ -38371,6 +38441,7 @@ const [courseModules, setCourseModules] = useState([]);
                                                         setAuth={setAuth}
                                                         listings={cityListings}
                                                         inquiries={hubInquiries}
+                                                        isLoadingData={(!preCoursesLoaded || syncing) && cityListings.length === 0}
                                                         executeAPI={executeAPI}
                                                         fetchOrders={fetchOrders}
                                                         addToast={addToast}
@@ -38384,6 +38455,7 @@ const [courseModules, setCourseModules] = useState([]);
                                                         applications={jobApplications}
                                                         studentsPanel={studentsPanel}
                                                         studentLeads={studentLeads}
+                                                        isLoadingData={(!preCoursesLoaded || syncing) && jobsList.length === 0}
                                                         executeAPI={executeAPI}
                                                         fetchOrders={fetchOrders}
                                                         addToast={addToast}
