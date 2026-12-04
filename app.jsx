@@ -1046,11 +1046,56 @@
               } catch (e) {}
           };
 
-          // 🧾 OFFICIAL MINIMAL PRE-ADMISSION SLIP DOWNLOADER (Sharp-Edged Corporate Style)
-          const downloadPreAdmissionSlipPNG = (rec, addToast) => {
+          // 📝 AUTO BULLET-LIST COURSE DESCRIPTION RENDERER
+          const CourseDescriptionRenderer = ({ text }) => {
+              const raw = String(text || '').replace(/\r\n/g, '\n').trim();
+              if (!raw) return null;
+              const blocks = raw.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+              return (
+                  <div className="space-y-3 text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+                      {blocks.map((block, bIdx) => {
+                          const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+                          const isExplicit = lines.length === 1 && /^[-•*✅✔️▸▹►\d.)]/.test(lines[0]);
+                          if (lines.length > 1 || isExplicit) {
+                              return (
+                                  <ul key={bIdx} className="space-y-2 pl-0.5">
+                                      {lines.map((line, lIdx) => (
+                                          <li key={lIdx} className="flex items-start gap-2.5">
+                                              <span className="w-4 h-4 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                                                  <Icon name="check" className="w-3 h-3" />
+                                              </span>
+                                              <span className="break-words min-w-0 flex-1">{line.replace(/^[-•*✅✔️▸▹►]\s*/, '')}</span>
+                                          </li>
+                                      ))}
+                                  </ul>
+                              );
+                          }
+                          return <p key={bIdx} className="break-words">{lines[0]}</p>;
+                      })}
+                  </div>
+              );
+          };
+
+          // 🧾 OFFICIAL PREMIUM CLASSIC PRE-ADMISSION SLIP DOWNLOADER (Official Logo + Watermark Icon)
+          const downloadPreAdmissionSlipPNG = async (rec, addToast) => {
               try {
-                  const W = 740, pad = 42, innerW = W - pad * 2, labelW = 195, valW = innerW - labelW;
-                  const fontMain = "'Inter', 'Hind Siliguri', 'Segoe UI', Arial, sans-serif";
+                  const LOGO_FULL = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
+                  const LOGO_ICON = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp';
+
+                  const loadImgSafe = (url) => new Promise((resolve) => {
+                      const img = new Image();
+                      img.crossOrigin = 'anonymous';
+                      img.referrerPolicy = 'no-referrer';
+                      const timer = setTimeout(() => resolve(null), 4000);
+                      img.onload = () => { clearTimeout(timer); resolve(img); };
+                      img.onerror = () => { clearTimeout(timer); resolve(null); };
+                      img.src = url;
+                  });
+
+                  const [logoFullImg, logoIconImg] = await Promise.all([loadImgSafe(LOGO_FULL), loadImgSafe(LOGO_ICON)]);
+
+                  const W = 740, pad = 42, innerW = W - pad * 2, labelW = 185, valW = innerW - labelW;
+                  const fontMain = "'Poppins', 'Inter', 'Hind Siliguri', 'Segoe UI', Arial, sans-serif";
                   const mCtx = document.createElement('canvas').getContext('2d');
                   const wrap = (ctx, txt, maxW) => {
                       const words = String(txt || '—').trim().split(/\s+/);
@@ -1064,86 +1109,146 @@
                   };
 
                   const rows = [
-                      { label: 'Booking / Slip ID', value: rec.receiptId, bold: true },
-                      { label: 'Booking Date', value: rec.receiptDate },
-                      { label: 'Verification Status', value: 'PRE-BOOKING SUBMITTED (Pending TrxID Verification)', bold: true, color: '#005fb8' },
-                      { label: 'Student Name', value: rec.name, bold: true },
-                      { label: 'WhatsApp / Phone', value: rec.phone, bold: true },
-                      { label: 'Email Address', value: rec.email || 'Not Provided' },
-                      { label: 'Selected Course', value: `${rec.course} (${rec.duration || '4 Months'} • ${rec.mode || 'Online & Offline'})`, bold: true },
-                      { label: 'Batch Month & Start', value: `${rec.targetMonth}  |  Starts: ${rec.targetDate}`, bold: true },
-                      { label: 'Preferred Class Time', value: `${rec.preferredSlot} (1 Hour/Class)` },
-                      { label: 'Payment Method & TrxID', value: `${rec.paymentMethod}  |  TrxID: ${rec.trxId}`, bold: true, color: '#047857' },
-                      { label: 'Total Course Fee', value: `BDT ${Number(rec.courseFee || 0).toLocaleString()}` },
-                      { label: 'Advance Paid', value: `BDT ${Number(rec.advanceAmount || 0).toLocaleString()}`, bold: true, color: '#047857' },
-                      { label: 'Remaining Due', value: `BDT ${Math.max(0, Number(rec.courseFee || 0) - Number(rec.advanceAmount || 0)).toLocaleString()}`, bold: true, color: '#b91c1c' }
+                      { label: 'STUDENT NAME', value: rec.name, bold: true, color: '#09203f' },
+                      { label: 'WHATSAPP / PHONE', value: rec.phone, bold: true, color: '#0f172a' },
+                      { label: 'EMAIL ADDRESS', value: rec.email || 'Not Provided', bold: false, color: '#334155' },
+                      { label: 'SELECTED COURSE', value: `${rec.course} (${rec.duration || '4 Months'} • ${rec.mode || 'Online & Offline'})`, bold: true, color: '#005fb8' },
+                      { label: 'BATCH & START DATE', value: `${rec.targetMonth}  |  Starts: ${rec.targetDate}`, bold: true, color: '#0f172a' },
+                      { label: 'PREFERRED SLOT', value: `${rec.preferredSlot} (1 Hour/Class)`, bold: false, color: '#334155' },
+                      { label: 'PAYMENT & TRXID', value: `${rec.paymentMethod}  |  TrxID: ${rec.trxId}`, bold: true, color: '#059669' }
                   ];
 
                   const measured = rows.map(row => {
-                      mCtx.font = `${row.bold ? '700' : '500'} 13px ${fontMain}`;
-                      const lines = wrap(mCtx, row.value, valW - 22);
-                      return { ...row, lines, h: Math.max(34, lines.length * 18 + 14) };
+                      mCtx.font = `${row.bold ? '700' : '500'} 13.5px ${fontMain}`;
+                      const lines = wrap(mCtx, row.value, valW - 14);
+                      return { ...row, lines, h: Math.max(36, lines.length * 19 + 15) };
                   });
-                  const tableH = measured.reduce((s, x) => s + x.h, 0);
-                  const noteText = 'Verification Note: Please keep this official slip safe. Present your Booking ID & TrxID to Faridpur IT Institute office or WhatsApp (+880 1642890942) anytime for instant seat verification.';
+                  const infoH = measured.reduce((s, x) => s + x.h, 0);
+                  const noteText = 'Verification Note: Please preserve this official slip. Present your Booking ID & TrxID at Faridpur IT Institute office or WhatsApp (+880 1642890942) anytime for instant seat verification.';
                   mCtx.font = `500 11.5px ${fontMain}`;
-                  const noteLines = wrap(mCtx, noteText, innerW - 4);
-                  const noteH = noteLines.length * 17 + 16;
+                  const noteLines = wrap(mCtx, noteText, innerW - 16);
+                  const noteH = noteLines.length * 17 + 18;
 
-                  const totalH = pad + 56 + 18 + tableH + 20 + noteH + 20 + 30 + pad;
-                  const dpr = 2;
+                  const headerH = 74, stripH = 82, footerH = 36;
+                  const totalH = pad + headerH + 16 + infoH + 20 + stripH + 18 + noteH + 20 + footerH + pad - 10;
+                  const dpr = 3;
                   const canvas = document.createElement('canvas');
                   canvas.width = W * dpr; canvas.height = totalH * dpr;
                   const ctx = canvas.getContext('2d');
                   ctx.scale(dpr, dpr);
 
+                  // Clean Classic White Sheet + Hairline Frame
                   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, totalH);
-                  ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.25; ctx.strokeRect(20, 20, W - 40, totalH - 40);
+                  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.25; ctx.strokeRect(1, 1, W - 2, totalH - 2);
 
-                  let y = pad;
+                  // Official 4px Brand Accent Bar
+                  const topGrad = ctx.createLinearGradient(0, 0, W, 0);
+                  topGrad.addColorStop(0, '#dc2626'); topGrad.addColorStop(0.55, '#005fb8'); topGrad.addColorStop(1, '#09203f');
+                  ctx.fillStyle = topGrad; ctx.fillRect(0, 0, W, 4);
+
+                  // Subtle Watermark Icon Logo
+                  if (logoIconImg && logoIconImg.naturalWidth > 0) {
+                      ctx.save();
+                      ctx.globalAlpha = 0.055;
+                      const wmSize = 240;
+                      ctx.drawImage(logoIconImg, W - pad - wmSize + 24, totalH - pad - wmSize + 6, wmSize, wmSize);
+                      ctx.restore();
+                  }
+
+                  let y = pad - 4;
                   ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-                  ctx.fillStyle = '#0f172a'; ctx.font = `800 20px ${fontMain}`;
-                  ctx.fillText('FARIDPUR IT INSTITUTE', pad, y);
-                  ctx.fillStyle = '#475569'; ctx.font = `600 11px ${fontMain}`;
-                  ctx.fillText('OFFICIAL PRE-ADMISSION & SEAT RESERVATION SLIP', pad, y + 26);
+                  if (logoFullImg && logoFullImg.naturalWidth > 0) {
+                      const targetH = 46;
+                      const aspect = logoFullImg.naturalWidth / logoFullImg.naturalHeight;
+                      const drawW = Math.min(265, targetH * aspect);
+                      const drawH = drawW / aspect;
+                      ctx.drawImage(logoFullImg, pad - 8, y - 4, drawW, drawH);
+                      ctx.fillStyle = '#005fb8'; ctx.font = `700 10.5px ${fontMain}`;
+                      ctx.fillText('OFFICIAL PRE-ADMISSION & SEAT RESERVATION SLIP', pad, y + drawH + 3);
+                  } else {
+                      ctx.fillStyle = '#09203f'; ctx.font = `800 21px ${fontMain}`;
+                      ctx.fillText('FARIDPUR IT INSTITUTE', pad, y);
+                      ctx.fillStyle = '#005fb8'; ctx.font = `700 10.5px ${fontMain}`;
+                      ctx.fillText('OFFICIAL PRE-ADMISSION & SEAT RESERVATION SLIP', pad, y + 28);
+                  }
 
-                  ctx.textAlign = 'right'; ctx.fillStyle = '#0f172a'; ctx.font = `700 12px monospace`;
-                  ctx.fillText(`REF: ${rec.receiptId}`, W - pad, y + 4);
+                  ctx.textAlign = 'right';
+                  ctx.fillStyle = '#64748b'; ctx.font = `700 9.5px ${fontMain}`;
+                  ctx.fillText('BOOKING SLIP ID', W - pad, y + 4);
+                  ctx.fillStyle = '#005fb8'; ctx.font = `700 13px monospace`;
+                  ctx.fillText(rec.receiptId || 'PRE-OK', W - pad, y + 19);
                   ctx.fillStyle = '#64748b'; ctx.font = `500 11px ${fontMain}`;
-                  ctx.fillText('faridpurit.com', W - pad, y + 24);
+                  ctx.fillText(rec.receiptDate || moment().format('DD MMM YYYY'), W - pad, y + 40);
 
-                  y += 56;
-                  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+                  y += headerH;
+                  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
                   ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
 
-                  y += 18; ctx.lineWidth = 1;
-                  measured.forEach(row => {
-                      ctx.fillStyle = '#f8fafc'; ctx.fillRect(pad, y, labelW, row.h);
-                      ctx.fillStyle = '#ffffff'; ctx.fillRect(pad + labelW, y, valW, row.h);
-                      ctx.strokeStyle = '#cbd5e1';
-                      ctx.strokeRect(pad, y, labelW, row.h); ctx.strokeRect(pad + labelW, y, valW, row.h);
-
+                  // Minimal Hairline Rows
+                  y += 14;
+                  measured.forEach((row, idx) => {
                       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-                      ctx.fillStyle = '#334155'; ctx.font = `700 12px ${fontMain}`;
-                      ctx.fillText(row.label, pad + 11, y + row.h / 2);
+                      ctx.fillStyle = '#64748b'; ctx.font = `700 10px ${fontMain}`;
+                      ctx.fillText(row.label, pad + 2, y + row.h / 2);
 
                       ctx.fillStyle = row.color || '#0f172a';
-                      ctx.font = `${row.bold ? '700' : '500'} 13px ${fontMain}`;
-                      const blkH = row.lines.length * 18;
-                      const startY = y + (row.h - blkH) / 2 + 9;
-                      row.lines.forEach((ln, idx) => ctx.fillText(ln, pad + labelW + 11, startY + idx * 18));
+                      ctx.font = `${row.bold ? '700' : '500'} 13.5px ${fontMain}`;
+                      const blkH = row.lines.length * 19;
+                      const startY = y + (row.h - blkH) / 2 + 9.5;
+                      row.lines.forEach((ln, li) => ctx.fillText(ln, pad + labelW, startY + li * 19));
                       y += row.h;
+                      if (idx < measured.length - 1) {
+                          ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 1;
+                          ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+                      }
                   });
 
-                  y += 20; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-                  ctx.fillStyle = '#334155'; ctx.font = `500 11.5px ${fontMain}`;
-                  noteLines.forEach((ln, idx) => ctx.fillText(ln, pad, y + idx * 17));
+                  // Flat 3-Column Fee Summary Strip
+                  y += 20;
+                  const totalFeeNum = Number(rec.courseFee || 0);
+                  const advNum = Number(rec.advanceAmount || 0);
+                  const dueNum = Math.max(0, totalFeeNum - advNum);
+                  const feeCols = [
+                      { title: 'TOTAL COURSE FEE', val: `৳${totalFeeNum.toLocaleString()}`, bg: '#f8fafc', lbl: '#475569', color: '#0f172a' },
+                      { title: 'ADVANCE PAID', val: `৳${advNum.toLocaleString()}`, bg: 'rgba(236, 253, 245, 0.92)', lbl: '#047857', color: '#059669' },
+                      { title: 'REMAINING DUE', val: `৳${dueNum.toLocaleString()}`, bg: 'rgba(255, 251, 235, 0.92)', lbl: '#b45309', color: '#d97706' }
+                  ];
+                  const colW = innerW / 3;
+                  feeCols.forEach((c, idx) => {
+                      const x = pad + idx * colW;
+                      ctx.fillStyle = c.bg; ctx.fillRect(x, y, colW, stripH);
+                      if (idx > 0) {
+                          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+                          ctx.beginPath(); ctx.moveTo(x, y + 10); ctx.lineTo(x, y + stripH - 10); ctx.stroke();
+                      }
+                      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                      ctx.fillStyle = c.lbl; ctx.font = `700 9.5px ${fontMain}`;
+                      ctx.fillText(c.title, x + colW / 2, y + 24);
+                      ctx.fillStyle = c.color; ctx.font = `800 20px ${fontMain}`;
+                      ctx.fillText(c.val, x + colW / 2, y + 54);
+                  });
+                  ctx.strokeStyle = '#dbeafe'; ctx.lineWidth = 1;
+                  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.moveTo(pad, y + stripH); ctx.lineTo(W - pad, y + stripH); ctx.stroke();
 
-                  y += noteH + 10;
-                  ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
-                  ctx.textBaseline = 'middle'; ctx.fillStyle = '#475569'; ctx.font = `600 11px ${fontMain}`;
-                  ctx.textAlign = 'left'; ctx.fillText('Faridpur IT Institute | +880 1642890942 | info@faridpurit.com', pad, y + 18);
-                  ctx.textAlign = 'right'; ctx.fillText('19/A, Rajendra College Rd, Faridpur', W - pad, y + 18);
+                  // Note Box
+                  y += stripH + 18;
+                  ctx.fillStyle = '#f8fafc'; ctx.fillRect(pad, y, innerW, noteH);
+                  ctx.fillStyle = '#005fb8'; ctx.fillRect(pad, y, 3, noteH);
+                  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+                  ctx.fillStyle = '#334155'; ctx.font = `500 11.5px ${fontMain}`;
+                  noteLines.forEach((ln, idx) => ctx.fillText(ln, pad + 12, y + 9 + idx * 17));
+
+                  // Footer
+                  y += noteH + 20;
+                  ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+                  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+                  ctx.fillStyle = '#09203f'; ctx.font = `700 11.5px ${fontMain}`;
+                  ctx.fillText('Faridpur IT Institute', pad, y + 20);
+                  const instW = ctx.measureText('Faridpur IT Institute').width;
+                  ctx.fillStyle = '#64748b'; ctx.font = `600 11px ${fontMain}`;
+                  ctx.fillText('  •  faridpurit.com  •  +880 1642890942', pad + instW, y + 20);
+                  ctx.textAlign = 'right'; ctx.fillStyle = '#059669'; ctx.font = `700 11px ${fontMain}`;
+                  ctx.fillText('19/A, Rajendra College Rd, Faridpur', W - pad, y + 20);
 
                   const dataUrl = canvas.toDataURL('image/png', 1.0);
                   const fileName = `FaridpurIT_PreAdmission_${rec.receiptId || 'Slip'}.png`;
@@ -1153,56 +1258,74 @@
                       const a = document.createElement('a'); a.download = fileName; a.href = dataUrl;
                       document.body.appendChild(a); a.click(); document.body.removeChild(a);
                   }
-                  if (typeof addToast === 'function') addToast('অফিশিয়াল প্রি-অ্যাডমিশন স্লিপ ডাউনলোড হয়েছে!', 'success');
+                  if (typeof addToast === 'function') addToast('অফিশিয়াল প্রি-অ্যাডমিশন স্লিপ ডাউনলোড হয়েছে!', 'success');
               } catch (e) { window.print(); }
           };
 
           // 💳 3-STEP PRE-ADMISSION CHECKOUT FLOW (Exact 3-Step UI + Exit Popup + 10m Timer + bKash/Nagad/Binance Pay + Meta Pixel)
-          const PreBookingCheckoutFlow = ({ courseObj, paymentConfig = {}, addToast, onClose, inlineMode = false }) => {
+         // 💳 GLOBAL 3-STEP PAYMENT CHECKOUT ENGINE (Reusable for Courses, Gigs, Products & Any Future Payment)
+          const GlobalPaymentCheckout = ({
+              item = {},
+              paymentConfig = {},
+              allowPartial = false,
+              partialPercent = 50,
+              step1Title = 'অর্ডার কনফার্মেশন',
+              summaryHeading = 'অর্ডার সামারি',
+              slipBadge = 'Official Payment Slip',
+              exitTitle = 'যেতে চাইছেন? 🥺',
+              exitDesc = 'আপনি মাত্র এক ধাপ দূরে আছেন! এখনই পেমেন্ট কনফার্ম করে আপনার বুকিং নিশ্চিত করুন। ফিরে গেলে অফারটি মিস হতে পারে!',
+              stayBtnText = 'না, কনফার্ম করব',
+              renderExtraStep1Fields = null,
+              initialExtraFields = {},
+              onVerifySubmit,
+              addToast,
+              onClose,
+              inlineMode = false
+          }) => {
               const payCfg = {
                   bkash: '01642890942', nagad: '01642890942', binancePayId: '836898954',
                   usdRate: 122, accountType: 'Personal', minAdvance: 500, defaultFee: 6000, pixelId: '',
                   ...(paymentConfig || {})
               };
-              const next12Months = useMemo(() => Array.from({ length: 12 }).map((_, i) => {
-                  const m = moment().add(i, 'months');
-                  return {
-                      ym: m.format('YYYY-MM'),
-                      label: m.format('MMMM YYYY'),
-                      defaultDate: i === 0 ? moment().add(2, 'days').format('YYYY-MM-DD') : m.startOf('month').format('YYYY-MM-DD')
-                  };
-              }), []);
 
-              const courseTitle = courseObj?.title || 'IT Course';
-              const courseId = courseObj?.id || courseTitle;
-              const courseFee = Math.max(500, Number(courseObj?.fee) || Number(payCfg.defaultFee) || 6000);
-              const advRequired = Math.max(500, Number(courseObj?.advanceAmount) || Number(payCfg.minAdvance) || 500);
-              const courseDuration = courseObj?.duration || '4 Months';
-              const courseMode = courseObj?.mode || 'Online & Offline';
-              const courseThumb = courseObj?.thumbnailUrl || '';
+              const itemTitle = item.title || 'Service / Course';
+              const itemId = item.id || itemTitle;
+              const totalFee = Math.max(0, Number(item.totalAmount ?? item.fee) || 0);
+              const minAdvAllowed = Math.max(500, Number(item.minAdvance ?? payCfg.minAdvance) || 500);
+              const defaultAdvance = Math.min(
+                  totalFee || minAdvAllowed,
+                  Math.max(minAdvAllowed, Math.round((totalFee * (Number(partialPercent) || 50)) / 100))
+              );
+              const fixedPayable = Math.max(1, Number(item.payableAmount) || totalFee || minAdvAllowed);
+              const canOfferPartial = Boolean(allowPartial && totalFee > minAdvAllowed);
 
-              const [step, setStep] = useState(1); // 1 = Info | 2 = Method | 3 = Verify | 4 = Official Slip
+              const [payOption, setPayOption] = useState(canOfferPartial && item.defaultPartial ? 'partial' : 'full');
+              const payableNow = canOfferPartial
+                  ? (payOption === 'partial' ? defaultAdvance : totalFee)
+                  : fixedPayable;
+
+              const [step, setStep] = useState(1); // 1=Info | 2=Method | 3=Verify | 4=Official Slip
               const [showExitPopup, setShowExitPopup] = useState(false);
               const [showWhereTip, setShowWhereTip] = useState(false);
-              const [timerSec, setTimerSec] = useState(600); // 10:00 countdown
+              const [timerSec, setTimerSec] = useState(600);
               const [receipt, setReceipt] = useState(null);
 
               const [form, setForm] = useState({
                   name: '',
                   phone: '',
                   email: '',
-                  targetMonth: next12Months[0]?.ym || moment().format('YYYY-MM'),
-                  targetDate: next12Months[0]?.defaultDate || moment().format('YYYY-MM-DD'),
-                  preferredSlot: 'Morning (9 AM - 12 PM)',
                   paymentMethod: 'bKash',
                   senderPhone: '',
                   trxId: '',
-                  submitting: false
+                  submitting: false,
+                  ...initialExtraFields
               });
 
               useEffect(() => {
-                  trackMetaPixel('InitiateCheckout', { content_name: courseTitle, content_ids: [courseId], value: advRequired, currency: 'BDT' }, payCfg.pixelId);
-              }, [courseId]);
+                  if (typeof trackMetaPixel === 'function') {
+                      trackMetaPixel('InitiateCheckout', { content_name: itemTitle, content_ids: [itemId], value: payableNow, currency: 'BDT' }, payCfg.pixelId);
+                  }
+              }, [itemId]);
 
               useEffect(() => {
                   if (step !== 3) return;
@@ -1213,7 +1336,7 @@
 
               const attemptBackOrClose = () => {
                   if (step === 4) { if (onClose) onClose(); return; }
-                  playSound('notify');
+                  if (typeof playSound === 'function') playSound('notify');
                   setShowExitPopup(true);
               };
 
@@ -1233,10 +1356,9 @@
 
               const trxStatus = validateTrx(form.paymentMethod, form.trxId);
               const isBkash = form.paymentMethod === 'bKash';
-              const isNagad = form.paymentMethod === 'Nagad';
               const isBinance = form.paymentMethod === 'Binance Pay';
               const usdRate = Math.max(80, Number(payCfg.usdRate) || 122);
-              const usdAmount = (advRequired / usdRate).toFixed(2);
+              const usdAmount = (payableNow / usdRate).toFixed(2);
               const targetPayVal = isBinance ? (payCfg.binancePayId || '836898954') : (isBkash ? (payCfg.bkash || '01642890942') : (payCfg.nagad || '01642890942'));
               const mm = String(Math.floor(timerSec / 60)).padStart(2, '0');
               const ss = String(timerSec % 60).padStart(2, '0');
@@ -1246,103 +1368,92 @@
                   if (form.name.trim().length < 2 || form.phone.replace(/[^0-9]/g, '').length < 11) {
                       return addToast('সঠিক নাম ও ১১ ডিজিটের WhatsApp নাম্বার দিন।', 'error');
                   }
-                  playSound('click');
+                  if (typeof playSound === 'function') playSound('click');
                   setForm(p => ({ ...p, senderPhone: p.senderPhone || p.phone }));
                   setStep(2);
               };
 
               const handleStep2Next = () => {
-                  playSound('action');
-                  trackMetaPixel('AddPaymentInfo', { content_name: courseTitle, value: advRequired, currency: 'BDT', payment_method: form.paymentMethod }, payCfg.pixelId);
+                  if (typeof playSound === 'function') playSound('action');
+                  if (typeof trackMetaPixel === 'function') {
+                      trackMetaPixel('AddPaymentInfo', { content_name: itemTitle, value: payableNow, currency: 'BDT', payment_method: form.paymentMethod }, payCfg.pixelId);
+                  }
                   setStep(3);
               };
 
               const handleFinalVerify = async (e) => {
                   e.preventDefault();
                   if (!trxStatus.ok) return addToast(trxStatus.msg || 'সঠিক TrxID দিন।', 'error');
-                  setForm(p => ({ ...p, submitting: true }));
-                  playSound('action');
-                  try {
-                      const res = await fetch(API_URL, {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                          body: JSON.stringify({
-                              action: 'submit_pre_admission',
-                              admission: {
-                                  name: form.name.trim(),
-                                  phone: form.phone.trim(),
-                                  email: form.email.trim(),
-                                  course: courseTitle,
-                                  mode: courseMode,
-                                  duration: courseDuration,
-                                  targetMonth: form.targetMonth,
-                                  targetDate: form.targetDate,
-                                  preferredSlot: form.preferredSlot,
-                                  paymentMethod: form.paymentMethod,
-                                  senderPhone: form.senderPhone || form.phone,
-                                  trxId: form.trxId.trim().toUpperCase(),
-                                  advanceAmount: advRequired,
-                                  courseFee: courseFee
-                              }
-                          })
-                      });
-                      const data = await res.json();
-                      if (data && data.success) {
-                          playSound('success');
-                          // 🔥 Meta Pixel Purchase / Sales Event Trigger
-                          trackMetaPixel('Purchase', {
-                              value: advRequired,
-                              currency: 'BDT',
-                              content_name: courseTitle,
-                              content_ids: [courseId],
-                              content_type: 'product'
-                          }, payCfg.pixelId);
+                  if (typeof onVerifySubmit !== 'function') return;
 
-                          const recObj = {
-                              receiptId: data.id || `PRE-${Date.now().toString().slice(-5)}`,
-                              receiptDate: data.receiptDate || moment().format('DD MMM YYYY, hh:mm A'),
+                  setForm(p => ({ ...p, submitting: true }));
+                  if (typeof playSound === 'function') playSound('action');
+                  try {
+                      const result = await onVerifySubmit({
+                          ...form,
+                          trxId: form.trxId.trim().toUpperCase(),
+                          paidAmount: payableNow,
+                          totalAmount: totalFee || payableNow,
+                          dueAmount: Math.max(0, (totalFee || payableNow) - payableNow),
+                          paymentType: canOfferPartial ? payOption : 'fixed'
+                      });
+                      if (result && result.success) {
+                          if (typeof playSound === 'function') playSound('success');
+                          if (typeof trackMetaPixel === 'function') {
+                              trackMetaPixel('Purchase', {
+                                  value: payableNow,
+                                  currency: 'BDT',
+                                  content_name: itemTitle,
+                                  content_ids: [itemId],
+                                  content_type: 'product'
+                              }, payCfg.pixelId);
+                          }
+                          setReceipt({
+                              receiptId: result.id || `PAY-${Date.now().toString().slice(-5)}`,
+                              receiptDate: result.receiptDate || moment().format('DD MMM YYYY, hh:mm A'),
                               name: form.name.trim(),
                               phone: form.phone.trim(),
                               email: form.email.trim(),
-                              course: courseTitle,
-                              duration: courseDuration,
-                              mode: courseMode,
-                              targetMonth: form.targetMonth,
-                              targetDate: form.targetDate,
-                              preferredSlot: form.preferredSlot,
+                              course: itemTitle,
+                              duration: item.duration || '',
+                              mode: item.mode || '',
+                              targetMonth: form.targetMonth || '',
+                              targetDate: form.targetDate || result.deadlineDate || '',
+                              preferredSlot: form.preferredSlot || item.subtitle || '',
                               paymentMethod: form.paymentMethod,
                               trxId: form.trxId.trim().toUpperCase(),
-                              advanceAmount: advRequired,
-                              courseFee: courseFee
-                          };
-                          setReceipt(recObj);
+                              advanceAmount: payableNow,
+                              courseFee: totalFee || payableNow,
+                              extraRows: result.extraRows || null,
+                              whatsappText: result.whatsappText || ''
+                          });
                           setStep(4);
                       } else {
-                          playSound('cancel');
-                          addToast((data && data.message) || 'ভেরিফিকেশন সম্পন্ন করা যায়নি।', 'error');
+                          if (typeof playSound === 'function') playSound('cancel');
+                          addToast((result && result.message) || 'ভেরিফিকেশন সম্পন্ন করা যায়নি।', 'error');
                       }
                   } catch (err) {
-                      addToast('নেটওয়ার্ক এরর! আবার চেষ্টা করুন।', 'error');
+                      addToast('নেটওয়ার্ক এরর! আবার চেষ্টা করুন।', 'error');
                   }
                   setForm(p => ({ ...p, submitting: false }));
               };
 
               const copyText = (val, label) => {
-                  playSound('action');
+                  if (typeof playSound === 'function') playSound('action');
                   if (navigator.clipboard) navigator.clipboard.writeText(String(val));
-                  addToast(`${label} কপি হয়েছে!`, 'success');
+                  addToast(`${label} কপি হয়েছে!`, 'success');
               };
 
               return (
                   <div className={`w-full bg-white dark:bg-[#141417] text-gray-900 dark:text-gray-100 rounded-2xl border border-gray-200/90 dark:border-white/10 overflow-hidden shadow-lg relative ${inlineMode ? '' : 'max-w-3xl mx-auto'}`}>
-                      {/* Top Step Header (Strictly No-Wrap) */}
+                      {/* Top Step Header (No-Wrap) */}
                       <div className="px-4 sm:px-6 py-3.5 border-b border-gray-200/80 dark:border-white/10 flex items-center justify-between gap-2 flex-nowrap bg-white dark:bg-[#16161a]">
                           <div className="flex items-center gap-2.5 min-w-0 flex-nowrap">
                               <span className="w-6 h-6 rounded-full bg-[#0f172a] dark:bg-white text-white dark:text-[#0f172a] text-xs font-numbers font-bold flex items-center justify-center shrink-0">
                                   {step === 4 ? '✓' : step}
                               </span>
                               <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white whitespace-nowrap truncate">
-                                  {step === 1 ? 'ভর্তি কনফার্মেশন' : step === 2 ? 'পেমেন্ট মেথড নির্বাচন' : step === 3 ? 'পেমেন্ট ভেরিফিকেশন' : 'প্রি-অ্যাডমিশন স্লিপ'}
+                                  {step === 1 ? step1Title : step === 2 ? 'পেমেন্ট মেথড নির্বাচন' : step === 3 ? 'পেমেন্ট ভেরিফিকেশন' : 'পেমেন্ট স্লিপ'}
                               </h3>
                           </div>
                           {onClose && (
@@ -1354,47 +1465,77 @@
                       </div>
 
                       <div className="p-4 sm:p-6">
-                          {/* STEP 1: CLEAN 2-COLUMN COURSE SUMMARY + USER INFO */}
+                          {/* STEP 1: SUMMARY + USER INFO */}
                           {step === 1 && (
                               <form onSubmit={handleStep1Next} className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-start">
                                   {/* Left Summary Card */}
                                   <div className="md:col-span-5 p-4 rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/50 dark:bg-white/[0.02] space-y-3.5">
-                                      <p className="text-xs font-bold text-gray-800 dark:text-gray-200">কোর্স সামারি</p>
+                                      <p className="text-xs font-bold text-gray-800 dark:text-gray-200">{summaryHeading}</p>
                                       <div className="flex items-start gap-3">
                                           <div className="w-16 h-14 rounded-lg bg-gradient-to-br from-[#0f172a] to-[#005fb8] overflow-hidden shrink-0 flex items-center justify-center">
-                                              {courseThumb ? (
-                                                  <img src={courseThumb} alt={courseTitle} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                                              {item.thumbnailUrl ? (
+                                                  <img src={item.thumbnailUrl} alt={itemTitle} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                                               ) : (
-                                                  <Icon name="graduation-cap" className="w-6 h-6 text-[#facc15]" />
+                                                  <Icon name="briefcase" className="w-6 h-6 text-[#facc15]" />
                                               )}
                                           </div>
                                           <div className="min-w-0 flex-1">
-                                              <p className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white leading-snug line-clamp-2">{courseTitle}</p>
-                                              <div className="flex flex-wrap gap-1 mt-1">
-                                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap">{courseDuration}</span>
-                                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 whitespace-nowrap">{courseMode}</span>
-                                              </div>
+                                              <p className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white leading-snug line-clamp-2">{itemTitle}</p>
+                                              {Array.isArray(item.badges) && item.badges.length > 0 && (
+                                                  <div className="flex flex-wrap gap-1 mt-1">
+                                                      {item.badges.map((b, bi) => (
+                                                          <span key={bi} className={`text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${bi === 0 ? 'bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff]' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'}`}>
+                                                              {b}
+                                                          </span>
+                                                      ))}
+                                                  </div>
+                                              )}
                                           </div>
                                       </div>
+
+                                      {/* Optional Full vs Advance Payment Switcher (e.g., for Gig Orders) */}
+                                      {canOfferPartial && (
+                                          <div className="pt-2.5 border-t border-gray-200/80 dark:border-white/10 space-y-1.5">
+                                              <span className="block text-[10px] font-bold uppercase text-gray-400">পেমেন্ট অপশন</span>
+                                              <div className="grid grid-cols-2 gap-1.5">
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => setPayOption('full')}
+                                                      className={`py-2 px-2 rounded-lg text-[11px] font-bold border transition-colors ${payOption === 'full' ? 'bg-[#005fb8] text-white border-[#005fb8]' : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'}`}
+                                                  >
+                                                      ফুল পেমেন্ট (৳{totalFee.toLocaleString()})
+                                                  </button>
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => setPayOption('partial')}
+                                                      className={`py-2 px-2 rounded-lg text-[11px] font-bold border transition-colors ${payOption === 'partial' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'}`}
+                                                  >
+                                                      অ্যাডভান্স (৳{defaultAdvance.toLocaleString()})
+                                                  </button>
+                                              </div>
+                                          </div>
+                                      )}
 
                                       <div className="pt-3 border-t border-gray-200/80 dark:border-white/10 space-y-1.5 text-xs">
                                           <div className="flex justify-between text-gray-600 dark:text-gray-300">
-                                              <span>সম্পূর্ণ কোর্স ফি:</span>
-                                              <span className="font-numbers font-semibold">৳{courseFee.toLocaleString()}</span>
+                                              <span>মোট মূল্য:</span>
+                                              <span className="font-numbers font-semibold">৳{(totalFee || payableNow).toLocaleString()}</span>
                                           </div>
-                                          <div className="flex justify-between text-gray-600 dark:text-gray-300">
-                                              <span>বাকি (ক্লাস শুরুর পর):</span>
-                                              <span className="font-numbers font-semibold">৳{Math.max(0, courseFee - advRequired).toLocaleString()}</span>
-                                          </div>
+                                          {Math.max(0, (totalFee || payableNow) - payableNow) > 0 && (
+                                              <div className="flex justify-between text-gray-600 dark:text-gray-300">
+                                                  <span>বাকি থাকবে:</span>
+                                                  <span className="font-numbers font-semibold">৳{Math.max(0, (totalFee || payableNow) - payableNow).toLocaleString()}</span>
+                                              </div>
+                                          )}
                                       </div>
 
                                       <div className="pt-3 border-t border-gray-200/80 dark:border-white/10 flex items-center justify-between">
-                                          <span className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">এখন পেমেন্ট (অ্যাডভান্স):</span>
-                                          <span className="text-xl font-numbers font-extrabold text-gray-900 dark:text-white">৳{advRequired.toLocaleString()}</span>
+                                          <span className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">এখন পেমেন্ট:</span>
+                                          <span className="text-xl font-numbers font-extrabold text-gray-900 dark:text-white">৳{payableNow.toLocaleString()}</span>
                                       </div>
                                   </div>
 
-                                  {/* Right Minimal Input Form */}
+                                  {/* Right Input Form */}
                                   <div className="md:col-span-7 p-4 rounded-xl border border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#18181c] space-y-3">
                                       <p className="text-xs font-bold text-gray-800 dark:text-gray-200 pb-2 border-b border-gray-100 dark:border-white/10">আপনার তথ্য দিন</p>
 
@@ -1414,47 +1555,8 @@
                                           </div>
                                       </div>
 
-                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                          <div>
-                                              <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">ভর্তির মাস (আগামী ১ বছর) *</label>
-                                              <select
-                                                  required
-                                                  value={form.targetMonth}
-                                                  onChange={e => {
-                                                      const hit = next12Months.find(x => x.ym === e.target.value);
-                                                      setForm(p => ({ ...p, targetMonth: e.target.value, targetDate: hit ? hit.defaultDate : p.targetDate }));
-                                                  }}
-                                                  className="w-full input-style px-3 py-2 text-xs sm:text-sm font-semibold"
-                                              >
-                                                  {next12Months.map(m => <option key={m.ym} value={m.ym}>{m.label}</option>)}
-                                              </select>
-                                          </div>
-                                          <div>
-                                              <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">ক্লাস শুরুর তারিখ *</label>
-                                              <input
-                                                  type="date"
-                                                  required
-                                                  min={moment().format('YYYY-MM-DD')}
-                                                  max={moment().add(12, 'months').format('YYYY-MM-DD')}
-                                                  value={form.targetDate}
-                                                  onChange={e => setForm(p => ({ ...p, targetDate: e.target.value, targetMonth: String(e.target.value || '').slice(0, 7) || p.targetMonth }))}
-                                                  className="w-full input-style px-3 py-2 text-xs sm:text-sm font-semibold dark:[color-scheme:dark]"
-                                              />
-                                          </div>
-                                      </div>
-
-                                      <div>
-                                          <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">পছন্দের ক্লাস টাইম *</label>
-                                          <select value={form.preferredSlot} onChange={e => setForm(p => ({ ...p, preferredSlot: e.target.value }))} className="w-full input-style px-3 py-2 text-xs sm:text-sm font-semibold">
-                                              <option value="Morning (9 AM - 12 PM)">Morning (9 AM - 12 PM)</option>
-                                              <option value="Afternoon (3 PM - 6 PM)">Afternoon (3 PM - 6 PM)</option>
-                                              <option value="Evening (6 PM - 9 PM)">Evening (6 PM - 9 PM)</option>
-                                              <option value="Night (9 PM - 11 PM)">Night (9 PM - 11 PM)</option>
-                                          </select>
-                                          <p className="text-[11px] text-[#005fb8] dark:text-[#60cdff] mt-1 font-medium">
-                                              ১ ঘণ্টা করে ক্লাস — আপনি যেকোনো একটি সময় বেছে নিন, আমরা ওই সময়ের মধ্যে বেস্ট টাইমটি আপনাকে দিব।
-                                          </p>
-                                      </div>
+                                      {/* Custom Extra Fields per Payment Type (Course Batch / Gig Brief / etc.) */}
+                                      {typeof renderExtraStep1Fields === 'function' && renderExtraStep1Fields(form, setForm)}
 
                                       <button type="submit" className="w-full py-3 rounded-xl bg-[#0f172a] hover:bg-black dark:bg-[#005fb8] dark:hover:bg-[#004a94] text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors win-button mt-1">
                                           <span>পরবর্তী ধাপে যান</span>
@@ -1478,19 +1580,15 @@
                                               <button
                                                   key={m.id}
                                                   type="button"
-                                                  onClick={() => { playSound('click'); setForm(p => ({ ...p, paymentMethod: m.id, trxId: '' })); }}
+                                                  onClick={() => { if (typeof playSound === 'function') playSound('click'); setForm(p => ({ ...p, paymentMethod: m.id, trxId: '' })); }}
                                                   className={`p-3.5 sm:p-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all ${
                                                       active
                                                           ? 'border-gray-900 dark:border-white bg-gray-50 dark:bg-white/10 shadow-sm'
                                                           : 'border-gray-200 dark:border-white/15 hover:border-gray-400'
                                                   }`}
                                               >
-                                                  <span className="text-sm sm:text-base font-extrabold tracking-tight whitespace-nowrap" style={{ color: m.accent }}>
-                                                      {m.short}
-                                                  </span>
-                                                  <span className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                                                      {m.label}
-                                                  </span>
+                                                  <span className="text-sm sm:text-base font-extrabold tracking-tight whitespace-nowrap" style={{ color: m.accent }}>{m.short}</span>
+                                                  <span className="text-[11px] sm:text-xs font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">{m.label}</span>
                                               </button>
                                           );
                                       })}
@@ -1510,7 +1608,6 @@
                           {/* STEP 3: 10-MINUTE TIMER + COPY BOXES + TRXID VERIFICATION */}
                           {step === 3 && (
                               <form onSubmit={handleFinalVerify} className="max-w-md mx-auto space-y-4">
-                                  {/* 10-Min Red Countdown Card */}
                                   <div className="p-3.5 rounded-xl border border-rose-200 dark:border-rose-500/35 bg-rose-50/40 dark:bg-rose-500/10 text-center space-y-2">
                                       <p className="text-xs font-bold text-rose-600 dark:text-rose-400">১০ মিনিটের মধ্যে পেমেন্ট করুন</p>
                                       <div className="flex items-center justify-center gap-2 font-mono-code text-lg font-extrabold text-rose-600 dark:text-rose-300">
@@ -1520,7 +1617,6 @@
                                       </div>
                                   </div>
 
-                                  {/* Soft Blue Payment Instruction & Copy Card */}
                                   <div className="p-4 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/60 dark:bg-sky-950/20 space-y-3">
                                       <div className="text-center">
                                           <p className="text-xs font-bold text-sky-900 dark:text-sky-200">
@@ -1530,41 +1626,34 @@
                                                   <>আপনার {form.paymentMethod} অ্যাপ থেকে নিচের নাম্বারে <span style={{ color: isBkash ? '#E2136E' : '#EC1C24' }}>Send Money</span> করুন।</>
                                               )}
                                           </p>
-                                          {isBinance && (
-                                              <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-0.5">(Rate: ৳{usdRate}/$)</p>
-                                          )}
+                                          {isBinance && <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-0.5">(Rate: ৳{usdRate}/$)</p>}
                                       </div>
 
-                                      {/* Copy Row 1: Number / Binance Pay ID */}
                                       <div className="p-2.5 rounded-lg border border-dashed border-sky-300 dark:border-sky-500/40 bg-white/80 dark:bg-black/25 flex items-center justify-between gap-2">
                                           <div className="min-w-0">
                                               <span className="block text-[9.5px] font-bold uppercase tracking-wider text-gray-500">
                                                   {isBinance ? 'BINANCE PAY ID' : 'SEND MONEY TO THIS NUMBER'}
                                               </span>
-                                              <span className="text-base font-mono-code font-extrabold text-gray-900 dark:text-white tracking-wide">
-                                                  {targetPayVal}
-                                              </span>
+                                              <span className="text-base font-mono-code font-extrabold text-gray-900 dark:text-white tracking-wide">{targetPayVal}</span>
                                           </div>
                                           <button type="button" onClick={() => copyText(targetPayVal, isBinance ? 'Binance Pay ID' : form.paymentMethod + ' নাম্বার')} className="px-3 py-1.5 rounded-md border border-dashed border-sky-400 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold hover:bg-sky-500/10 shrink-0">
                                               COPY
                                           </button>
                                       </div>
 
-                                      {/* Copy Row 2: Exact Amount */}
                                       <div className="p-2.5 rounded-lg border border-dashed border-sky-300 dark:border-sky-500/40 bg-white/80 dark:bg-black/25 flex items-center justify-between gap-2">
                                           <div className="min-w-0">
                                               <span className="block text-[9.5px] font-bold uppercase tracking-wider text-gray-500">SEND EXACTLY</span>
                                               <span className="text-base font-mono-code font-extrabold text-gray-900 dark:text-white">
-                                                  {isBinance ? `$${usdAmount}` : `৳${advRequired}`}
+                                                  {isBinance ? `$${usdAmount}` : `৳${payableNow}`}
                                               </span>
                                           </div>
-                                          <button type="button" onClick={() => copyText(isBinance ? usdAmount : advRequired, 'Amount')} className="px-3 py-1.5 rounded-md border border-dashed border-sky-400 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold hover:bg-sky-500/10 shrink-0">
+                                          <button type="button" onClick={() => copyText(isBinance ? usdAmount : payableNow, 'Amount')} className="px-3 py-1.5 rounded-md border border-dashed border-sky-400 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold hover:bg-sky-500/10 shrink-0">
                                               COPY
                                           </button>
                                       </div>
                                   </div>
 
-                                  {/* TrxID Input */}
                                   <div>
                                       <div className="flex items-center justify-between gap-2 mb-1">
                                           <label className="text-xs font-bold text-gray-700 dark:text-gray-200">Enter TrxID *</label>
@@ -1616,43 +1705,75 @@
                               </form>
                           )}
 
-                          {/* STEP 4: OFFICIAL MINIMAL VERIFICATION SLIP + DOWNLOAD */}
+                          {/* STEP 4: OFFICIAL PREMIUM CLASSIC SLIP + DOWNLOAD */}
                           {step === 4 && receipt && (
                               <div className="max-w-xl mx-auto space-y-4">
-                                  <div className="p-4 sm:p-5 bg-white text-gray-900 border border-gray-900 space-y-3">
-                                      <div className="flex items-end justify-between gap-2 pb-2.5 border-b-2 border-gray-900">
-                                          <div>
-                                              <p className="text-sm font-extrabold uppercase tracking-wider">Faridpur IT Institute</p>
-                                              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Official Pre-Admission Slip</p>
+                                  <div className="relative bg-white text-slate-900 border border-slate-200 overflow-hidden shadow-sm">
+                                      <div className="w-full h-[3.5px]" style={{ background: 'linear-gradient(90deg, #dc2626 0%, #005fb8 55%, #09203f 100%)' }} />
+                                      <img
+                                          src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s1600/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
+                                          alt=""
+                                          aria-hidden="true"
+                                          crossOrigin="anonymous"
+                                          referrerPolicy="no-referrer"
+                                          className="pointer-events-none select-none z-0"
+                                          style={{ position: 'absolute', right: '-8px', bottom: '12px', width: '175px', height: '175px', opacity: 0.055, objectFit: 'contain' }}
+                                      />
+                                      <div className="relative z-10 p-4 sm:p-6 space-y-4">
+                                          <div className="pb-3 border-b border-slate-200 flex items-end justify-between gap-2 flex-nowrap">
+                                              <div className="min-w-0">
+                                                  <img
+                                                      src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png"
+                                                      alt="Faridpur IT Institute"
+                                                      crossOrigin="anonymous"
+                                                      referrerPolicy="no-referrer"
+                                                      className="h-9 sm:h-11 w-auto max-w-[215px] object-contain object-left -ml-1.5 block"
+                                                  />
+                                                  <p className="text-[9px] sm:text-[10px] font-bold text-[#005fb8] uppercase tracking-[0.12em] mt-1">{slipBadge}</p>
+                                              </div>
+                                              <div className="text-right shrink-0 leading-tight">
+                                                  <span className="block text-[8.5px] font-bold uppercase text-slate-400">Ref ID</span>
+                                                  <span className="block font-mono-code text-xs font-bold text-[#005fb8] whitespace-nowrap">{receipt.receiptId}</span>
+                                                  <span className="block text-[10px] text-slate-500 mt-0.5 whitespace-nowrap">{receipt.receiptDate}</span>
+                                              </div>
                                           </div>
-                                          <div className="text-right font-mono-code text-[10px] text-gray-700">
-                                              <p className="font-bold text-gray-900">{receipt.receiptId}</p>
-                                              <p>{receipt.receiptDate}</p>
+
+                                          <div className="divide-y divide-slate-100 text-xs">
+                                              {(receipt.extraRows || [
+                                                  { k: 'Name', v: receipt.name, cls: 'font-bold text-[#09203f] text-sm' },
+                                                  { k: 'WhatsApp / Phone', v: receipt.phone, cls: 'font-mono-code font-bold text-slate-800' },
+                                                  { k: 'Item', v: receipt.course, cls: 'font-bold text-[#005fb8]' },
+                                                  ...(receipt.targetDate ? [{ k: 'Schedule / Delivery', v: receipt.targetMonth ? `${receipt.targetMonth} • ${receipt.targetDate}` : receipt.targetDate, cls: 'font-semibold text-slate-800' }] : []),
+                                                  ...(receipt.preferredSlot ? [{ k: 'Details', v: receipt.preferredSlot, cls: 'text-slate-700' }] : []),
+                                                  { k: 'Payment & TrxID', v: `${receipt.paymentMethod} • ${receipt.trxId}`, cls: 'font-mono-code font-bold text-emerald-700' }
+                                              ]).map(r => (
+                                                  <div key={r.k} className="grid grid-cols-[105px_1fr] sm:grid-cols-[135px_1fr] py-2 gap-2 items-center">
+                                                      <span className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400">{r.k}</span>
+                                                      <span className={`break-words ${r.cls || ''}`}>{r.v}</span>
+                                                  </div>
+                                              ))}
+                                          </div>
+
+                                          <div className="grid grid-cols-3 border-y border-blue-100 divide-x divide-slate-200/80 text-center">
+                                              <div className="py-2.5 bg-[#f8fafc]">
+                                                  <span className="block text-[8.5px] font-bold uppercase text-slate-500">Total</span>
+                                                  <span className="text-sm sm:text-base font-numbers font-extrabold text-slate-900">৳{Number(receipt.courseFee).toLocaleString()}</span>
+                                              </div>
+                                              <div className="py-2.5 bg-emerald-50/90">
+                                                  <span className="block text-[8.5px] font-bold uppercase text-emerald-700">Paid Now</span>
+                                                  <span className="text-sm sm:text-base font-numbers font-extrabold text-emerald-600">৳{Number(receipt.advanceAmount).toLocaleString()}</span>
+                                              </div>
+                                              <div className="py-2.5 bg-amber-50/90">
+                                                  <span className="block text-[8.5px] font-bold uppercase text-amber-700">Due</span>
+                                                  <span className="text-sm sm:text-base font-numbers font-extrabold text-amber-700">৳{Math.max(0, Number(receipt.courseFee) - Number(receipt.advanceAmount)).toLocaleString()}</span>
+                                              </div>
+                                          </div>
+
+                                          <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[9px] sm:text-[10px] text-slate-500 font-semibold">
+                                              <span><strong className="text-[#09203f]">Faridpur IT Institute</strong> • faridpurit.com</span>
+                                              <span className="text-emerald-600 font-bold whitespace-nowrap">Payment Submitted ✓</span>
                                           </div>
                                       </div>
-
-                                      <table className="w-full border-collapse text-xs">
-                                          <tbody>
-                                              {[
-                                                  { k: 'Student Name', v: receipt.name, cls: 'font-bold' },
-                                                  { k: 'WhatsApp / Phone', v: receipt.phone, cls: 'font-mono-code font-bold' },
-                                                  { k: 'Course', v: `${receipt.course} (${receipt.duration} • ${receipt.mode})`, cls: 'font-bold' },
-                                                  { k: 'Batch & Start Date', v: `${receipt.targetMonth} | Starts: ${receipt.targetDate}`, cls: 'font-semibold text-[#005fb8]' },
-                                                  { k: 'Preferred Slot', v: `${receipt.preferredSlot} (1 Hr/Class)` },
-                                                  { k: 'Payment & TrxID', v: `${receipt.paymentMethod} • ${receipt.trxId}`, cls: 'font-mono-code font-bold text-emerald-700' },
-                                                  { k: 'Advance Paid', v: `৳${Number(receipt.advanceAmount).toLocaleString()} (Course Fee: ৳${Number(receipt.courseFee).toLocaleString()})`, cls: 'font-numbers font-bold text-emerald-700' },
-                                                  { k: 'Remaining Due', v: `৳${Math.max(0, Number(receipt.courseFee) - Number(receipt.advanceAmount)).toLocaleString()}`, cls: 'font-numbers font-bold text-rose-700' }
-                                              ].map(r => (
-                                                  <tr key={r.k}>
-                                                      <th className="w-[36%] bg-gray-50 border border-gray-300 px-2.5 py-1.5 text-left font-bold text-gray-700">{r.k}</th>
-                                                      <td className={`border border-gray-300 px-2.5 py-1.5 break-words ${r.cls || ''}`}>{r.v}</td>
-                                                  </tr>
-                                              ))}
-                                          </tbody>
-                                      </table>
-                                      <p className="text-[11px] text-gray-600 leading-relaxed">
-                                          এই স্লিপটি ডাউনলোড করে সংরক্ষণ করুন। পরবর্তীতে অফিসে বা হোয়াটসঅ্যাপে স্লিপটি দেখালে আমরা সহজেই আপনার সিট ও পেমেন্ট ভেরিফাই করতে পারব।
-                                      </p>
                                   </div>
 
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1660,7 +1781,7 @@
                                           <Icon name="download" className="w-4 h-4" /> স্লিপ ডাউনলোড করুন (PNG)
                                       </button>
                                       <a
-                                          href={`https://wa.me/8801642890942?text=${encodeURIComponent(`আসসালামু আলাইকুম, আমি প্রি-অ্যাডমিশন কনফার্ম করেছি।\nSlip ID: ${receipt.receiptId}\nName: ${receipt.name}\nCourse: ${receipt.course}\nMonth: ${receipt.targetMonth} (${receipt.targetDate})\nPayment: ${receipt.paymentMethod} ৳${receipt.advanceAmount}\nTrxID: ${receipt.trxId}`)}`}
+                                          href={`https://wa.me/8801642890942?text=${encodeURIComponent(receipt.whatsappText || `আসসালামু আলাইকুম, আমি পেমেন্ট কনফার্ম করেছি।\nRef ID: ${receipt.receiptId}\nName: ${receipt.name}\nItem: ${receipt.course}\nPayment: ${receipt.paymentMethod} ৳${receipt.advanceAmount}\nTrxID: ${receipt.trxId}`)}`}
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           className="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 win-button"
@@ -1672,23 +1793,21 @@
                           )}
                       </div>
 
-                      {/* 🚨 EXIT / BACK CONFIRMATION POPUP (Exact Match to Screenshot 2) */}
+                      {/* 🚨 EXIT / BACK CONFIRMATION POPUP */}
                       {showExitPopup && (
                           <div className="fixed inset-0 z-[999999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowExitPopup(false)}>
                               <div className="w-full max-w-sm bg-white dark:bg-[#1a1a1f] rounded-2xl border-2 border-rose-500 p-6 text-center space-y-4 shadow-2xl modal-enter" onClick={e => e.stopPropagation()}>
                                   <div className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto">
                                       <Icon name="alert-triangle" className="w-6 h-6" />
                                   </div>
-                                  <h4 className="text-xl font-extrabold text-gray-900 dark:text-white">যেতে চাইছেন? 🥺</h4>
-                                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                                      আপনি মাত্র এক ধাপ দূরে আছেন! এখনই প্রি-অ্যাডমিশন কনফার্ম করে আপনার পছন্দের ব্যাচের সিট রিজার্ভ করুন। ফিরে গেলে পছন্দের স্লট ও অফারটি মিস হতে পারে!
-                                  </p>
+                                  <h4 className="text-xl font-extrabold text-gray-900 dark:text-white">{exitTitle}</h4>
+                                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{exitDesc}</p>
                                   <div className="space-y-2 pt-1">
-                                      <button type="button" onClick={() => { playSound('click'); setShowExitPopup(false); }} className="w-full py-3 rounded-xl bg-[#009b65] hover:bg-[#008254] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 win-button">
-                                          <Icon name="check-circle" className="w-4 h-4" /> না, সিট কনফার্ম করব
+                                      <button type="button" onClick={() => { if (typeof playSound === 'function') playSound('click'); setShowExitPopup(false); }} className="w-full py-3 rounded-xl bg-[#009b65] hover:bg-[#008254] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 win-button">
+                                          <Icon name="check-circle" className="w-4 h-4" /> {stayBtnText}
                                       </button>
-                                      <button type="button" onClick={() => { playSound('cancel'); setShowExitPopup(false); if (onClose) onClose(); }} className="w-full py-2.5 rounded-xl bg-white dark:bg-dark-800 border border-gray-300 dark:border-white/15 text-gray-600 dark:text-gray-300 text-xs font-semibold hover:bg-gray-50">
-                                          হ্যাঁ, আমি অফারটি মিস করতে চাই
+                                      <button type="button" onClick={() => { if (typeof playSound === 'function') playSound('cancel'); setShowExitPopup(false); if (onClose) onClose(); }} className="w-full py-2.5 rounded-xl bg-white dark:bg-dark-800 border border-gray-300 dark:border-white/15 text-gray-600 dark:text-gray-300 text-xs font-semibold hover:bg-gray-50">
+                                          হ্যাঁ, ফিরে যেতে চাই
                                       </button>
                                   </div>
                               </div>
@@ -1698,7 +1817,121 @@
               );
           };
 
-          // 🌐 DEDICATED PUBLIC COURSE DETAIL & AD LANDING PAGE (?c=CRS-XXXX)
+          // 🎓 PRE-ADMISSION WRAPPER (Uses GlobalPaymentCheckout)
+          const PreBookingCheckoutFlow = ({ courseObj, paymentConfig = {}, addToast, onClose, inlineMode = false }) => {
+              const next12Months = useMemo(() => Array.from({ length: 12 }).map((_, i) => {
+                  const m = moment().add(i, 'months');
+                  return {
+                      ym: m.format('YYYY-MM'),
+                      label: m.format('MMMM YYYY'),
+                      defaultDate: i === 0 ? moment().add(2, 'days').format('YYYY-MM-DD') : m.startOf('month').format('YYYY-MM-DD')
+                  };
+              }), []);
+
+              const courseFee = Math.max(500, Number(courseObj?.fee) || Number(paymentConfig?.defaultFee) || 6000);
+              const advRequired = Math.max(500, Number(courseObj?.advanceAmount) || Number(paymentConfig?.minAdvance) || 500);
+
+              return (
+                  <GlobalPaymentCheckout
+                      item={{
+                          id: courseObj?.id || courseObj?.title || 'COURSE',
+                          title: courseObj?.title || 'IT Course',
+                          thumbnailUrl: courseObj?.thumbnailUrl || '',
+                          duration: courseObj?.duration || '4 Months',
+                          mode: courseObj?.mode || 'Online & Offline',
+                          badges: [courseObj?.duration || '4 Months', courseObj?.mode || 'Online & Offline'],
+                          totalAmount: courseFee,
+                          payableAmount: advRequired
+                      }}
+                      paymentConfig={paymentConfig}
+                      allowPartial={false}
+                      step1Title="ভর্তি কনফার্মেশন"
+                      summaryHeading="কোর্স সামারি"
+                      slipBadge="Official Pre-Admission Slip"
+                      stayBtnText="না, সিট কনফার্ম করব"
+                      initialExtraFields={{
+                          targetMonth: next12Months[0]?.ym || moment().format('YYYY-MM'),
+                          targetDate: next12Months[0]?.defaultDate || moment().format('YYYY-MM-DD'),
+                          preferredSlot: 'Morning (9 AM - 12 PM)'
+                      }}
+                      renderExtraStep1Fields={(form, setForm) => (
+                          <>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                  <div>
+                                      <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">ভর্তির মাস (আগামী ১ বছর) *</label>
+                                      <select
+                                          required
+                                          value={form.targetMonth}
+                                          onChange={e => {
+                                              const hit = next12Months.find(x => x.ym === e.target.value);
+                                              setForm(p => ({ ...p, targetMonth: e.target.value, targetDate: hit ? hit.defaultDate : p.targetDate }));
+                                          }}
+                                          className="w-full input-style px-3 py-2 text-xs sm:text-sm font-semibold"
+                                      >
+                                          {next12Months.map(m => <option key={m.ym} value={m.ym}>{m.label}</option>)}
+                                      </select>
+                                  </div>
+                                  <div>
+                                      <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">ক্লাস শুরুর তারিখ *</label>
+                                      <input
+                                          type="date"
+                                          required
+                                          min={moment().format('YYYY-MM-DD')}
+                                          max={moment().add(12, 'months').format('YYYY-MM-DD')}
+                                          value={form.targetDate}
+                                          onChange={e => setForm(p => ({ ...p, targetDate: e.target.value, targetMonth: String(e.target.value || '').slice(0, 7) || p.targetMonth }))}
+                                          className="w-full input-style px-3 py-2 text-xs sm:text-sm font-semibold dark:[color-scheme:dark]"
+                                      />
+                                  </div>
+                              </div>
+                              <div>
+                                  <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">পছন্দের ক্লাস টাইম *</label>
+                                  <select value={form.preferredSlot} onChange={e => setForm(p => ({ ...p, preferredSlot: e.target.value }))} className="w-full input-style px-3 py-2 text-xs sm:text-sm font-semibold">
+                                      <option value="Morning (9 AM - 12 PM)">Morning (9 AM - 12 PM)</option>
+                                      <option value="Afternoon (3 PM - 6 PM)">Afternoon (3 PM - 6 PM)</option>
+                                      <option value="Evening (6 PM - 9 PM)">Evening (6 PM - 9 PM)</option>
+                                      <option value="Night (9 PM - 11 PM)">Night (9 PM - 11 PM)</option>
+                                  </select>
+                                  <p className="text-[11px] text-[#005fb8] dark:text-[#60cdff] mt-1 font-medium">
+                                      ১ ঘণ্টা করে ক্লাস — আপনি যেকোনো একটি সময় বেছে নিন, আমরা ওই সময়ের মধ্যে বেস্ট টাইমটি আপনাকে দিব।
+                                  </p>
+                              </div>
+                          </>
+                      )}
+                      onVerifySubmit={async (payload) => {
+                          const res = await fetch(API_URL, {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                              body: JSON.stringify({
+                                  action: 'submit_pre_admission',
+                                  admission: {
+                                      name: payload.name,
+                                      phone: payload.phone,
+                                      email: payload.email,
+                                      course: courseObj?.title || 'IT Course',
+                                      mode: courseObj?.mode || 'Online & Offline',
+                                      duration: courseObj?.duration || '4 Months',
+                                      targetMonth: payload.targetMonth,
+                                      targetDate: payload.targetDate,
+                                      preferredSlot: payload.preferredSlot,
+                                      paymentMethod: payload.paymentMethod,
+                                      senderPhone: payload.senderPhone || payload.phone,
+                                      trxId: payload.trxId,
+                                      advanceAmount: payload.paidAmount,
+                                      courseFee: payload.totalAmount
+                                  }
+                              })
+                          });
+                          return await res.json();
+                      }}
+                      addToast={addToast}
+                      onClose={onClose}
+                      inlineMode={inlineMode}
+                  />
+              );
+          };
+
+         // 🌐 DEDICATED FULL-WIDTH PUBLIC COURSE DETAIL & AD LANDING PAGE (?c=CRS-XXXX)
           const PublicCourseDetailView = ({ courseId, initialCourse = null, paymentConfig = null, isDarkMode, setIsDarkMode, addToast, onOpenCourse, onClose }) => {
               const [course, setCourse] = useState(initialCourse);
               const [payCfg, setPayCfg] = useState(paymentConfig || {});
@@ -1747,8 +1980,8 @@
 
               return (
                   <div className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-hidden bg-gray-50/50 dark:bg-[#0b0b0d] text-gray-900 dark:text-gray-100 flex flex-col">
-                      <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#141416]/95 backdrop-blur-xl border-b border-gray-200/80 dark:border-white/10 px-3 sm:px-6 py-3">
-                          <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 flex-nowrap">
+                      <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#141416]/95 backdrop-blur-xl border-b border-gray-200/80 dark:border-white/10 px-3 sm:px-6 lg:px-8 py-3">
+                          <div className="w-full flex items-center justify-between gap-2 flex-nowrap">
                               <div className="flex items-center gap-2 min-w-0">
                                   <button type="button" onClick={onClose} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center shrink-0">
                                       <Icon name="arrow-left" className="w-4 h-4" />
@@ -1756,8 +1989,8 @@
                                   <span className="text-xs sm:text-sm font-bold whitespace-nowrap truncate">Faridpur IT Institute</span>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
-                                  <button type="button" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(shareUrl); addToast('কোর্স লিংক কপি হয়েছে!', 'success'); }} className="h-8 px-2.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-bold flex items-center gap-1 whitespace-nowrap">
-                                      <Icon name="share-2" className="w-3.5 h-3.5" /> Share
+                                  <button type="button" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(shareUrl); addToast('কোর্স লিংক কপি হয়েছে!', 'success'); }} className="h-8 px-2.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-bold flex items-center gap-1 whitespace-nowrap">
+                                      <Icon name="share-2" className="w-3.5 h-3.5 shrink-0" /> Share
                                   </button>
                                   <button type="button" onClick={() => setIsDarkMode(p => !p)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center shrink-0">
                                       <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
@@ -1769,22 +2002,34 @@
                           </div>
                       </header>
 
-                      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-6">
+                      <main className="flex-1 w-full max-w-full overflow-x-hidden px-3 sm:px-6 lg:px-8 py-5 sm:py-8 pb-24 lg:pb-10 space-y-6">
                           {loading ? (
                               <div className="py-24 text-center"><Icon name="loader" className="w-8 h-8 text-[#005fb8] animate-spin mx-auto" /></div>
                           ) : !course ? (
                               <div className="py-16 text-center bg-white dark:bg-[#141417] rounded-2xl border border-gray-200 dark:border-white/10 p-6 max-w-md mx-auto space-y-3">
-                                  <p className="font-bold">কোর্সটি খুঁজে পাওয়া যায়নি।</p>
+                                  <p className="font-bold">কোর্সটি খুঁজে পাওয়া যায়নি।</p>
                                   <button type="button" onClick={onClose} className="px-5 py-2 rounded-xl bg-[#005fb8] text-white text-xs font-bold">হোমপেজে ফিরে যান</button>
                               </div>
                           ) : showCheckout ? (
                               <PreBookingCheckoutFlow courseObj={course} paymentConfig={payCfg} addToast={addToast} onClose={() => setShowCheckout(false)} inlineMode={true} />
                           ) : (
-                              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                                  <div className="lg:col-span-7 space-y-4">
+                              <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                                  <div className="lg:col-span-7 space-y-4 min-w-0">
+                                      {/* No-Wrap Top Badges (Never Breaks on Mobile) */}
+                                      <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto hide-scrollbar">
+                                          <span className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold whitespace-nowrap shrink-0">{course.duration || '4 Months'}</span>
+                                          <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold whitespace-nowrap shrink-0">{course.mode || 'Online & Offline'}</span>
+                                          <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold whitespace-nowrap shrink-0">12-Month Pre-Booking</span>
+                                      </div>
+
+                                      {/* Clean 2-Line Wrapping Title (Zero Horizontal Scroll) */}
+                                      <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold leading-snug tracking-tight whitespace-normal break-words">
+                                          {course.title}
+                                      </h1>
+
                                       <div className="w-full aspect-video rounded-2xl overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#005fb8] border border-gray-200/80 dark:border-white/10">
                                           {course.thumbnailUrl ? (
-                                              <img src={course.thumbnailUrl} alt={course.title} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                                              <img src={course.thumbnailUrl} alt={course.title} referrerPolicy="no-referrer" className="w-full h-full object-cover block" />
                                           ) : (
                                               <div className="w-full h-full flex flex-col items-center justify-center text-white p-6 text-center">
                                                   <Icon name="graduation-cap" className="w-14 h-14 text-[#facc15] mb-2" />
@@ -1793,24 +2038,20 @@
                                           )}
                                       </div>
 
-                                      <div className="flex flex-wrap gap-2">
-                                          <span className="px-3 py-1 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-bold whitespace-nowrap">{course.duration || '4 Months'}</span>
-                                          <span className="px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-bold whitespace-nowrap">{course.mode || 'Online & Offline'}</span>
-                                          <span className="px-3 py-1 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold whitespace-nowrap">12-Month Pre-Booking</span>
+                                      {/* Auto Bullet-List Description */}
+                                      <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141417] border border-gray-200/80 dark:border-white/10 space-y-3">
+                                          <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">কোর্সের বিস্তারিত</h2>
+                                          <CourseDescriptionRenderer text={course.description || 'প্র্যাকটিক্যাল AI ওয়ার্কফ্লো, লাইভ প্রজেক্ট, ডেডিকেটেড সফটওয়্যার ও অ্যাপ অ্যাক্সেস এবং লাইফটাইম মেন্টর সাপোর্ট।'} />
                                       </div>
-
-                                      <h1 className="text-2xl sm:text-3xl font-bold leading-snug">{course.title}</h1>
-                                      <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
-                                          {course.description || 'প্র্যাকটিক্যাল AI ওয়ার্কফ্লো, লাইভ প্রজেক্ট, ডেডিকেটেড সফটওয়্যার ও অ্যাপ অ্যাক্সেস এবং লাইফটাইম মেন্টর সাপোর্ট।'}
-                                      </p>
 
                                       <div className="p-4 rounded-2xl bg-emerald-500/[0.07] border border-emerald-300/50 dark:border-emerald-500/25 space-y-1.5 text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
                                           <p className="font-bold text-emerald-800 dark:text-emerald-300">কেন আগে থেকে প্রি-বুকিং করবেন?</p>
-                                          <p>আগে থেকে সিট বুক করলে আমরা নির্ধারিত ব্যাচে সর্বোচ্চ মানের সার্ভিস নিশ্চিত করতে পারি। আপনি পৃথিবীর যেকোনো প্রান্ত থেকে আমাদের নিজস্ব সফটওয়্যার ও অ্যাপ্লিকেশন ব্যবহার করে ঘরে বসেই শিখতে পারবেন এবং আমাদের এজেন্সি ও মার্কেটপ্লেসের সাথে যুক্ত হয়ে ইনকাম শুরু করতে পারবেন।</p>
+                                          <p>আগে থেকে সিট বুক করলে আমরা নির্ধারিত ব্যাচে সর্বোচ্চ মানের সার্ভিস নিশ্চিত করতে পারি। আপনি পৃথিবীর যেকোনো প্রান্ত থেকে আমাদের নিজস্ব সফটওয়্যার ও অ্যাপ্লিকেশন ব্যবহার করে ঘরে বসেই শিখতে পারবেন এবং আমাদের এজেন্সি ও মার্কেটপ্লেসের সাথে যুক্ত হয়ে ইনকাম শুরু করতে পারবেন।</p>
                                       </div>
                                   </div>
 
-                                  <div className="lg:col-span-5 lg:sticky lg:top-20 p-5 rounded-2xl bg-white dark:bg-[#141417] border border-gray-200/80 dark:border-white/10 shadow-sm space-y-4">
+                                  {/* Desktop Floating Sticky Enrollment Card */}
+                                  <div className="lg:col-span-5 lg:sticky lg:top-20 p-5 rounded-2xl bg-white dark:bg-[#141417] border border-gray-200/80 dark:border-white/10 shadow-sm space-y-4 min-w-0">
                                       <div className="flex items-end justify-between pb-3 border-b border-gray-100 dark:border-white/10">
                                           <div>
                                               <span className="text-[10px] font-bold uppercase text-gray-400 block">Course Fee</span>
@@ -1823,25 +2064,48 @@
                                       </div>
 
                                       <ul className="space-y-2 text-xs text-gray-600 dark:text-gray-300">
-                                          <li className="flex items-center gap-2"><Icon name="check-circle" className="w-4 h-4 text-emerald-500 shrink-0" /> কোর্সের মেয়াদ: <strong>{course.duration || '4 Months'}</strong></li>
+                                          <li className="flex items-center gap-2"><Icon name="check-circle" className="w-4 h-4 text-emerald-500 shrink-0" /> কোর্সের মেয়াদ: <strong>{course.duration || '4 Months'}</strong></li>
                                           <li className="flex items-center gap-2"><Icon name="check-circle" className="w-4 h-4 text-emerald-500 shrink-0" /> ক্লাস মোড: <strong>{course.mode || 'Online & Offline'}</strong></li>
-                                          <li className="flex items-center gap-2"><Icon name="check-circle" className="w-4 h-4 text-emerald-500 shrink-0" /> আগামী ১২ মাসের যেকোনো মাসে ব্যাচ বেছে নেওয়ার সুযোগ</li>
+                                          <li className="flex items-center gap-2"><Icon name="check-circle" className="w-4 h-4 text-emerald-500 shrink-0" /> আগামী ১২ মাসের যেকোনো মাসে ব্যাচ বেছে নেওয়ার সুযোগ</li>
                                           <li className="flex items-center gap-2"><Icon name="check-circle" className="w-4 h-4 text-emerald-500 shrink-0" /> bKash, Nagad ও Binance Pay-তে তাৎক্ষণিক স্লিপ</li>
                                       </ul>
 
-                                      <button type="button" onClick={() => { playSound('action'); setShowCheckout(true); }} className="w-full py-3.5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md win-button">
-                                          <Icon name="check-circle" className="w-4 h-4" />
+                                      <button type="button" onClick={() => { playSound('action'); setShowCheckout(true); }} className="w-full py-3.5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md win-button whitespace-nowrap">
+                                          <Icon name="check-circle" className="w-4 h-4 shrink-0" />
                                           <span>এখনই ভর্তি / সিট বুক করুন (৳{Number(course.advanceAmount).toLocaleString()})</span>
                                       </button>
                                   </div>
                               </div>
                           )}
                       </main>
+
+                      {/* Floating Bottom Enroll Bar (Mobile & Tablet) */}
+                      {!loading && course && !showCheckout && (
+                          <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-[#141417]/95 backdrop-blur-xl border-t border-gray-200/80 dark:border-white/10 px-3.5 py-2.5 shadow-[0_-6px_20px_rgba(0,0,0,0.08)]">
+                              <div className="flex items-center justify-between gap-3 flex-nowrap">
+                                  <div className="min-w-0">
+                                      <span className="block text-[9.5px] font-bold uppercase text-gray-400 leading-none whitespace-nowrap">Advance Booking</span>
+                                      <span className="text-base font-numbers font-extrabold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                                          ৳{Number(course.advanceAmount).toLocaleString()}
+                                          <span className="text-[11px] font-semibold text-gray-400 ml-1">/ ৳{Number(course.fee).toLocaleString()}</span>
+                                      </span>
+                                  </div>
+                                  <button
+                                      type="button"
+                                      onClick={() => { playSound('action'); setShowCheckout(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                                      className="h-10 px-4 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-md win-button"
+                                  >
+                                      <Icon name="check-circle" className="w-4 h-4 shrink-0" />
+                                      <span>এখনই সিট বুক করুন</span>
+                                  </button>
+                              </div>
+                          </div>
+                      )}
                   </div>
               );
           };
 
-          const LandingView = ({ auth, currentRoute, setAuth, addToast, isDarkMode, setIsDarkMode, publicGigs = [], preBookingCourses = [], paymentConfig = null, preAdmissionCounts = {}, onOpenPublicMarketplace, onOpenPublicPortfolio, onOpenPublicGig, onOpenPublicCourse }) => {
+          const LandingView = ({ auth, currentRoute, setAuth, addToast, isDarkMode, setIsDarkMode, publicGigs = [], preBookingCourses = [], preCoursesLoading = false, paymentConfig = null, preAdmissionCounts = {}, onOpenPublicMarketplace, onOpenPublicPortfolio, onOpenPublicGig, onOpenPublicCourse }) => {
             const [showLoginModal, setShowLoginModal] = useState(false);
             const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
             const [globalCourseList] = useGlobalCourses();
@@ -1850,19 +2114,11 @@
             const payCfg = paymentConfig || { bkash: '01642890942', nagad: '01642890942', binancePayId: '836898954', usdRate: 122, minAdvance: 500, defaultFee: 6000, pixelId: '' };
             const [checkoutCourse, setCheckoutCourse] = useState(null);
 
+            // শুধুমাত্র ডাটাবেসের আসল Active কোর্সগুলোই দেখাবে (কোনো ডামি কার্ড নেই)
             const displayCourses = useMemo(() => {
-                if (Array.isArray(preBookingCourses) && preBookingCourses.length > 0) return preBookingCourses;
-                return globalCourseList.map((cName, idx) => ({
-                    id: `CRS-DEF-${idx + 1}`,
-                    title: cName,
-                    thumbnailUrl: '',
-                    description: 'AI ও প্র্যাকটিক্যাল ক্লাস, লাইভ প্রজেক্ট, নিজস্ব সফটওয়্যার ও অ্যাপ অ্যাক্সেস এবং লাইফটাইম মেন্টর সাপোর্ট।',
-                    duration: '4 Months',
-                    mode: 'Online & Offline',
-                    fee: Number((payCfg.courseFees || {})[cName]) || Number(payCfg.defaultFee) || 6000,
-                    advanceAmount: Math.max(500, Number(payCfg.minAdvance) || 500)
-                }));
-            }, [preBookingCourses, globalCourseList, payCfg]);
+                return (Array.isArray(preBookingCourses) ? preBookingCourses : [])
+                    .filter(c => String(c.status || 'Active').toLowerCase() === 'active');
+            }, [preBookingCourses]);
 
             const openPreAdmissionFor = (courseOrName = null) => {
                 playSound('click');
@@ -1871,7 +2127,8 @@
                     setCheckoutCourse(courseOrName);
                 } else {
                     const matched = displayCourses.find(c => c.title === courseOrName) || displayCourses[0];
-                    setCheckoutCourse(matched || { id: 'CRS-1', title: 'IT Course', duration: '4 Months', mode: 'Online & Offline', fee: 6000, advanceAmount: 500 });
+                    if (matched) setCheckoutCourse(matched);
+                    else addToast('বর্তমানে কোনো প্রি-বুকিং কোর্স অ্যাক্টিভ নেই।', 'info');
                 }
             };
 
@@ -2385,8 +2642,8 @@
                           document.body
                       )}
 
-                      {/* Hero Section (Single Primary H1 for Strong Semantic SEO) */}
-                      <main className="flex-1 flex flex-col justify-center items-center px-4 relative z-10 py-10 md:py-16 text-center w-full box-border mt-8">
+                      {/* Hero Section (Full-Width Professional Layout) */}
+                      <main className="flex-1 flex flex-col justify-center items-center px-0 relative z-10 py-10 md:py-16 text-center w-full box-border mt-8">
                          <span className="px-3.5 py-1.5 rounded-full bg-gray-900/5 dark:bg-white/5 text-gray-800 dark:text-gray-300 text-[10px] sm:text-xs font-medium mb-5 border border-gray-900/10 dark:border-white/10 inline-flex items-center gap-1.5 shadow-sm max-w-full">
                               <Icon name="zap" className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
                               <span className="truncate">Faridpur &amp; Dhaka Division • AI-First Institute</span>
@@ -2424,8 +2681,8 @@
                               </a>
                           </div>
 
-                          {/* Animated Metrics/Stats */}
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 w-full max-w-5xl mt-12 md:mt-16 px-1 md:px-4 box-border">
+                          {/* Animated Metrics/Stats (Full-Width) */}
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 w-full mt-12 md:mt-16 px-3 sm:px-5 box-border">
                               <div className="glass-panel p-4 md:p-6 rounded-2xl shadow-sm border border-yellow-200/50 dark:border-white/10 flex flex-col items-center text-center gap-2 hover:-translate-y-1 transition-transform group">
                                   <div className="w-10 h-10 md:w-14 md:h-14 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400 rounded-full flex items-center justify-center border border-yellow-200/50 dark:border-yellow-800/50 shrink-0 group-hover:scale-110 transition-transform"><Icon name="users" className="w-5 h-5 md:w-6 md:h-6" /></div>
                                   <div>
@@ -2456,15 +2713,15 @@
                               </div>
                           </div>
 
-                          {/* 🎓 COURSES & 12-MONTH PRE-ADMISSION SHOWCASE */}
-                          <section id="landing-courses-section" className="w-full max-w-6xl mx-auto mt-14 md:mt-20 px-1 md:px-4 relative z-10 box-border text-left space-y-6">
-                              {/* Why Pre-Book Value Proposition Banner */}
+                         {/* 🎓 COURSES & 12-MONTH PRE-ADMISSION SHOWCASE (FULL-WIDTH + SKELETON, ZERO DUMMY CARDS) */}
+                          {(preCoursesLoading || displayCourses.length > 0) && (
+                          <section id="landing-courses-section" className="w-full mt-14 md:mt-20 px-3 sm:px-5 relative z-10 box-border text-left space-y-6">
                               <div className="glass-panel p-5 sm:p-6 rounded-2xl border border-emerald-300/60 dark:border-emerald-500/25 bg-gradient-to-r from-emerald-500/[0.06] via-transparent to-blue-500/[0.06] space-y-2.5">
-                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider w-max whitespace-nowrap">
-                                          <Icon name="calendar-check" className="w-3.5 h-3.5" /> আগামী ১ বছরের প্রি-বুকিং ওপেন
+                                  <div className="flex items-center justify-between gap-2 flex-nowrap overflow-x-auto hide-scrollbar">
+                                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0">
+                                          <Icon name="calendar-check" className="w-3.5 h-3.5 shrink-0" /> আগামী ১ বছরের প্রি-বুকিং ওপেন
                                       </span>
-                                      <span className="text-xs font-bold text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap">
+                                      <span className="text-xs font-bold text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap shrink-0">
                                           bKash • Nagad • Binance Pay
                                       </span>
                                   </div>
@@ -2472,97 +2729,115 @@
                                       কেন প্রি-বুকিং করবেন?
                                   </h2>
                                   <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                                      আগে থেকে সিট বুক করে রাখলে আমরা আপনার পছন্দের মাস ও সময়ে গোছানো ব্যাচ তৈরি করে সর্বোচ্চ মানের ট্রেনিং ও সার্ভিস দিতে পারি। আপনি <strong>পৃথিবীর যেকোনো প্রান্ত থেকে আমাদের নিজস্ব সফটওয়্যার ও অ্যাপ্লিকেশন ব্যবহার করে ঘরে বসেই</strong> প্র্যাকটিক্যালি শিখতে পারবেন এবং কোর্স চলাকালীনই আমাদের এজেন্সি ও মার্কেটপ্লেসের সাথে যুক্ত হয়ে ইনকাম শুরু করতে পারবেন।
+                                      আগে থেকে সিট বুক করে রাখলে আমরা আপনার পছন্দের মাস ও সময়ে গোছানো ব্যাচ তৈরি করে সর্বোচ্চ মানের ট্রেনিং ও সার্ভিস দিতে পারি। আপনি <strong>পৃথিবীর যেকোনো প্রান্ত থেকে আমাদের নিজস্ব সফটওয়্যার ও অ্যাপ্লিকেশন ব্যবহার করে ঘরে বসেই</strong> প্র্যাকটিক্যালি শিখতে পারবেন এবং কোর্স চলাকালীনই আমাদের এজেন্সি ও মার্কেটপ্লেসের সাথে যুক্ত হয়ে ইনকাম শুরু করতে পারবেন।
                                   </p>
                               </div>
 
-                              {/* Custom Admin-Managed Pre-Booking Course Cards */}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                                  {displayCourses.map((c) => {
-                                      const cUrl = `${window.location.origin}/?c=${encodeURIComponent(c.id)}`;
-                                      return (
-                                          <div key={c.id} className="glass-panel rounded-2xl border border-gray-200/80 dark:border-white/10 hover:border-[#005fb8] transition-all overflow-hidden flex flex-col">
-                                              <div
-                                                  onClick={() => { playSound('click'); if (typeof onOpenPublicCourse === 'function') onOpenPublicCourse(c); }}
-                                                  className="relative aspect-video bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#005fb8] overflow-hidden cursor-pointer group"
-                                              >
-                                                  {c.thumbnailUrl ? (
-                                                      <img src={c.thumbnailUrl} alt={c.title} loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                                                  ) : (
-                                                      <div className="w-full h-full flex flex-col items-center justify-center text-white/90 p-4 text-center">
-                                                          <Icon name="graduation-cap" className="w-10 h-10 text-[#facc15] mb-1.5" />
-                                                          <span className="text-xs font-bold uppercase tracking-wider">{c.title}</span>
-                                                      </div>
-                                                  )}
-                                                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-nowrap">
-                                                      <span className="px-2 py-0.5 rounded bg-black/75 text-white text-[10px] font-bold whitespace-nowrap">{c.duration || '4 Months'}</span>
-                                                      <span className="px-2 py-0.5 rounded bg-emerald-600/90 text-white text-[10px] font-bold whitespace-nowrap">{c.mode || 'Online & Offline'}</span>
-                                                  </div>
-                                              </div>
-
-                                              <div className="p-4 flex-1 flex flex-col gap-2.5">
-                                                  <h3
-                                                      onClick={() => { playSound('click'); if (typeof onOpenPublicCourse === 'function') onOpenPublicCourse(c); }}
-                                                      className="text-base sm:text-lg font-bold text-gray-900 dark:text-white leading-snug cursor-pointer hover:text-[#005fb8] line-clamp-2"
-                                                  >
-                                                      {c.title}
-                                                  </h3>
-                                                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-3 flex-1">
-                                                      {c.description}
-                                                  </p>
-
-                                                  <div className="pt-3 mt-auto border-t border-gray-100 dark:border-white/10 space-y-2.5">
-                                                      <div className="flex items-center justify-between text-xs whitespace-nowrap">
-                                                          <div>
-                                                              <span className="text-[10px] text-gray-400 uppercase font-bold block">Course Fee</span>
-                                                              <span className="text-base font-numbers font-bold text-gray-900 dark:text-white">৳{Number(c.fee).toLocaleString()}</span>
-                                                          </div>
-                                                          <div className="text-right">
-                                                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">Seat Booking</span>
-                                                              <span className="text-sm font-numbers font-bold text-emerald-600 dark:text-emerald-400">৳{Number(c.advanceAmount).toLocaleString()} Adv</span>
-                                                          </div>
-                                                      </div>
-
-                                                      <div className="flex items-center gap-1.5 flex-nowrap">
-                                                          <button
-                                                              type="button"
-                                                              onClick={() => openPreAdmissionFor(c)}
-                                                              className="flex-1 py-2.5 px-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap win-button"
-                                                          >
-                                                              <Icon name="check-circle" className="w-4 h-4 shrink-0" />
-                                                              <span>ভর্তি / সিট বুক</span>
-                                                          </button>
-                                                          <button
-                                                              type="button"
-                                                              onClick={() => { playSound('click'); if (typeof onOpenPublicCourse === 'function') onOpenPublicCourse(c); }}
-                                                              className="px-3 py-2.5 rounded-xl bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 text-xs font-bold whitespace-nowrap shrink-0"
-                                                              title="Course Details Page"
-                                                          >
-                                                              Details
-                                                          </button>
-                                                          <button
-                                                              type="button"
-                                                              onClick={() => {
-                                                                  playSound('click');
-                                                                  if (navigator.clipboard) navigator.clipboard.writeText(cUrl);
-                                                                  addToast('কোর্সের শেয়ার লিংক কপি হয়েছে!', 'success');
-                                                              }}
-                                                              className="p-2.5 rounded-xl bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] shrink-0"
-                                                              title="Copy Course Link"
-                                                          >
-                                                              <Icon name="share-2" className="w-4 h-4" />
-                                                          </button>
-                                                      </div>
+                              {preCoursesLoading ? (
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                      {[1, 2, 3, 4].map(n => (
+                                          <div key={n} className="glass-panel rounded-2xl border border-gray-200/80 dark:border-white/10 overflow-hidden animate-pulse">
+                                              <div className="aspect-video bg-gray-200 dark:bg-white/10" />
+                                              <div className="p-4 space-y-3">
+                                                  <div className="h-4 w-3/4 rounded bg-gray-200 dark:bg-white/10" />
+                                                  <div className="h-3 w-full rounded bg-gray-100 dark:bg-white/5" />
+                                                  <div className="h-3 w-5/6 rounded bg-gray-100 dark:bg-white/5" />
+                                                  <div className="pt-3 border-t border-gray-100 dark:border-white/10 flex justify-between items-center">
+                                                      <div className="h-6 w-20 rounded bg-gray-200 dark:bg-white/10" />
+                                                      <div className="h-8 w-24 rounded-xl bg-gray-200 dark:bg-white/10" />
                                                   </div>
                                               </div>
                                           </div>
-                                      );
-                                  })}
-                              </div>
-                          </section>
+                                      ))}
+                                  </div>
+                              ) : (
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                      {displayCourses.map((c) => {
+                                          const cUrl = `${window.location.origin}/?c=${encodeURIComponent(c.id)}`;
+                                          return (
+                                              <div key={c.id} className="glass-panel rounded-2xl border border-gray-200/80 dark:border-white/10 hover:border-[#005fb8] transition-all overflow-hidden flex flex-col">
+                                                  <div
+                                                      onClick={() => { playSound('click'); if (typeof onOpenPublicCourse === 'function') onOpenPublicCourse(c); }}
+                                                      className="relative aspect-video bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#005fb8] overflow-hidden cursor-pointer group"
+                                                  >
+                                                      {c.thumbnailUrl ? (
+                                                          <img src={c.thumbnailUrl} alt={c.title} loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                                                      ) : (
+                                                          <div className="w-full h-full flex flex-col items-center justify-center text-white/90 p-4 text-center">
+                                                              <Icon name="graduation-cap" className="w-10 h-10 text-[#facc15] mb-1.5" />
+                                                              <span className="text-xs font-bold uppercase tracking-wider">{c.title}</span>
+                                                          </div>
+                                                      )}
+                                                      <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-nowrap">
+                                                          <span className="px-2 py-0.5 rounded bg-black/75 text-white text-[10px] font-bold whitespace-nowrap shrink-0">{c.duration || '4 Months'}</span>
+                                                          <span className="px-2 py-0.5 rounded bg-emerald-600/90 text-white text-[10px] font-bold whitespace-nowrap shrink-0">{c.mode || 'Online & Offline'}</span>
+                                                      </div>
+                                                  </div>
 
-                          {/* 📱 OFFICIAL ANDROID APP SHOWCASE & DIRECT APK DOWNLOAD */}
-                          <section className="w-full max-w-5xl mx-auto mt-14 md:mt-20 px-1 md:px-4 relative z-10 box-border text-left">
+                                                  <div className="p-4 flex-1 flex flex-col gap-2.5">
+                                                      <h3
+                                                          onClick={() => { playSound('click'); if (typeof onOpenPublicCourse === 'function') onOpenPublicCourse(c); }}
+                                                          className="text-base font-bold text-gray-900 dark:text-white leading-snug cursor-pointer hover:text-[#005fb8] whitespace-normal break-words line-clamp-2"
+                                                      >
+                                                          {c.title}
+                                                      </h3>
+                                                      <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-3 flex-1">
+                                                          {c.description}
+                                                      </p>
+
+                                                      <div className="pt-3 mt-auto border-t border-gray-100 dark:border-white/10 space-y-2.5">
+                                                          <div className="flex items-center justify-between text-xs whitespace-nowrap">
+                                                              <div>
+                                                                  <span className="text-[10px] text-gray-400 uppercase font-bold block">Course Fee</span>
+                                                                  <span className="text-base font-numbers font-bold text-gray-900 dark:text-white">৳{Number(c.fee).toLocaleString()}</span>
+                                                              </div>
+                                                              <div className="text-right">
+                                                                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">Seat Booking</span>
+                                                                  <span className="text-sm font-numbers font-bold text-emerald-600 dark:text-emerald-400">৳{Number(c.advanceAmount).toLocaleString()} Adv</span>
+                                                              </div>
+                                                          </div>
+
+                                                          <div className="flex items-center gap-1.5 flex-nowrap">
+                                                              <button
+                                                                  type="button"
+                                                                  onClick={() => openPreAdmissionFor(c)}
+                                                                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap win-button"
+                                                              >
+                                                                  <Icon name="check-circle" className="w-4 h-4 shrink-0" />
+                                                                  <span>ভর্তি / সিট বুক</span>
+                                                              </button>
+                                                              <button
+                                                                  type="button"
+                                                                  onClick={() => { playSound('click'); if (typeof onOpenPublicCourse === 'function') onOpenPublicCourse(c); }}
+                                                                  className="px-3 py-2.5 rounded-xl bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 text-xs font-bold whitespace-nowrap shrink-0"
+                                                              >
+                                                                  Details
+                                                              </button>
+                                                              <button
+                                                                  type="button"
+                                                                  onClick={() => {
+                                                                      playSound('click');
+                                                                      if (navigator.clipboard) navigator.clipboard.writeText(cUrl);
+                                                                      addToast('কোর্সের শেয়ার লিংক কপি হয়েছে!', 'success');
+                                                                  }}
+                                                                  className="p-2.5 rounded-xl bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] shrink-0"
+                                                                  title="Copy Course Link"
+                                                              >
+                                                                  <Icon name="share-2" className="w-4 h-4" />
+                                                              </button>
+                                                          </div>
+                                                      </div>
+                                                  </div>
+                                              </div>
+                                          );
+                                      })}
+                                  </div>
+                              )}
+                          </section>
+                          )}
+
+                         {/* 📱 OFFICIAL ANDROID APP SHOWCASE & DIRECT APK DOWNLOAD (FULL-WIDTH) */}
+                          <section className="w-full mt-14 md:mt-20 px-3 sm:px-5 relative z-10 box-border text-left">
                               <div className="glass-panel rounded-3xl p-5 sm:p-7 md:p-9 border border-blue-200/70 dark:border-white/10 shadow-lg relative overflow-hidden">
                                   {/* Subtle Ambient Background Glow */}
                                   <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#005fb8]/15 dark:bg-[#60cdff]/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -31843,187 +32118,21 @@ const SmartPhoneAction = ({ phone }) => {
       // ==========================================
         // 🎯 DEDICATED FULL-WIDTH PUBLIC GIG PAGE (FIVERR-STYLE 16:9 + STICKY PACKAGES + SEO)
         // ==========================================
-        const PublicGigDetailView = ({ gigId, initialGig = null, isDarkMode, setIsDarkMode, addToast, onOpenPortfolio, onOpenMarketplace, onClose }) => {
+       const PublicGigDetailView = ({ gigId, initialGig = null, paymentConfig = null, isDarkMode, setIsDarkMode, addToast, onOpenPortfolio, onOpenMarketplace, onClose }) => {
             const [loading, setLoading] = useState(!initialGig);
             const [gig, setGig] = useState(initialGig);
+            const [payCfg, setPayCfg] = useState(paymentConfig || {});
             const [errorMsg, setErrorMsg] = useState('');
             const [selectedPkgIdx, setSelectedPkgIdx] = useState(0);
-            const [orderForm, setOrderForm] = useState({ clientName: '', clientPhone: '', clientEmail: '', brief: '', submitting: false });
-            const [orderReceipt, setOrderReceipt] = useState(null);
+            const [showGigCheckout, setShowGigCheckout] = useState(false);
 
-           // 🧾 Pure Sharp-Edged Corporate Canvas PNG Generator (Zero Shapes, Zero Distortion on Any Device)
-            const handleDownloadReceiptPNG = () => {
-                if (!orderReceipt) return;
-                if (typeof window.playSound === 'function') window.playSound('action');
-                try {
-                    const r = orderReceipt;
-                    const W = 760;
-                    const pad = 42;
-                    const innerW = W - pad * 2;
-                    const labelW = 190;
-                    const valW = innerW - labelW;
-                    const fontMain = "'Inter', 'Segoe UI', Arial, sans-serif";
-
-                    const mCanvas = document.createElement('canvas');
-                    const mCtx = mCanvas.getContext('2d');
-                    const wrap = (ctx, text, maxW) => {
-                        const words = String(text || '—').trim().split(/\s+/);
-                        const lines = [];
-                        let cur = '';
-                        words.forEach(w => {
-                            const t = cur ? `${cur} ${w}` : w;
-                            if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; }
-                            else cur = t;
-                        });
-                        if (cur) lines.push(cur);
-                        return lines.length ? lines : ['—'];
-                    };
-
-                    const rows = [
-                        { label: 'Order ID', value: r.orderId, bold: true },
-                        { label: 'Order Date', value: r.orderDate },
-                        { label: 'Payment Status', value: 'PAYMENT DUE (Advance or Full Payment Required)', bold: true, color: '#b91c1c' },
-                        { label: 'Assigned Freelancer', value: `${r.assignedFreelancer}${r.freelancerShortId ? `  (Profile: ?p=${r.freelancerShortId})` : ''}`, bold: true },
-                        { label: 'Service / Gig', value: r.gigTitle, bold: true },
-                        { label: 'Package & Timeline', value: `${r.packageName}  |  ${r.deliveryDays} Days  |  Est. Delivery: ${r.deadlineDate}` },
-                        { label: 'Client Name', value: r.clientName, bold: true },
-                        { label: 'Client Contact', value: `${r.clientPhone}${r.clientEmail ? `  |  ${r.clientEmail}` : ''}` },
-                        { label: 'Order Total', value: `BDT ${Number(r.totalAmount || 0).toLocaleString()}`, bold: true },
-                        { label: 'Paid / Advance', value: 'BDT 0' },
-                        { label: 'Payment Due', value: `BDT ${Number(r.dueAmount || 0).toLocaleString()}`, bold: true, color: '#b91c1c' }
-                    ];
-
-                    const measured = rows.map(row => {
-                        mCtx.font = `${row.bold ? '700' : '500'} 13.5px ${fontMain}`;
-                        const lines = wrap(mCtx, row.value, valW - 24);
-                        return { ...row, lines, h: Math.max(36, lines.length * 19 + 16) };
-                    });
-                    const tableH = measured.reduce((s, x) => s + x.h, 0);
-
-                    const noteText = 'Payment & Verification Notice: Your order has been registered under PAYMENT DUE status. Please complete the advance or full payment with the Faridpur IT Institute management team to initiate your project. Present or forward this receipt to our Admin / Support Team (+880 1642890942) to verify your assigned freelancer and project details.';
-                    mCtx.font = `500 12px ${fontMain}`;
-                    const noteLines = wrap(mCtx, noteText, innerW - 4);
-                    const noteH = noteLines.length * 18 + 20;
-
-                    const headerH = 56;
-                    const footerH = 34;
-                    const totalH = pad + headerH + 18 + tableH + 22 + noteH + 22 + footerH + pad;
-
-                    const dpr = 2;
-                    const canvas = document.createElement('canvas');
-                    canvas.width = W * dpr;
-                    canvas.height = totalH * dpr;
-                    const ctx = canvas.getContext('2d');
-                    ctx.scale(dpr, dpr);
-
-                    // Pure White Minimal Sheet + Crisp Straight Hairline Border (Zero Rounded Shapes)
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(0, 0, W, totalH);
-                    ctx.strokeStyle = '#111827';
-                    ctx.lineWidth = 1.25;
-                    ctx.strokeRect(20, 20, W - 40, totalH - 40);
-
-                    let y = pad;
-                    ctx.textBaseline = 'top';
-                    ctx.textAlign = 'left';
-                    ctx.fillStyle = '#0f172a';
-                    ctx.font = `800 20px ${fontMain}`;
-                    ctx.fillText('FARIDPUR IT INSTITUTE', pad, y);
-                    ctx.fillStyle = '#475569';
-                    ctx.font = `600 11px ${fontMain}`;
-                    ctx.fillText('OFFICIAL ORDER CONFIRMATION & PAYMENT SLIP', pad, y + 27);
-
-                    ctx.textAlign = 'right';
-                    ctx.fillStyle = '#0f172a';
-                    ctx.font = `700 12px monospace`;
-                    ctx.fillText(`REF: ${r.orderId}`, W - pad, y + 3);
-                    ctx.fillStyle = '#64748b';
-                    ctx.font = `500 11px ${fontMain}`;
-                    ctx.fillText('faridpurit.com', W - pad, y + 24);
-
-                    y += headerH;
-                    ctx.strokeStyle = '#0f172a';
-                    ctx.lineWidth = 1.75;
-                    ctx.beginPath();
-                    ctx.moveTo(pad, y);
-                    ctx.lineTo(W - pad, y);
-                    ctx.stroke();
-
-                    // Sharp Minimalist Table (Zero Shapes)
-                    y += 18;
-                    ctx.lineWidth = 1;
-                    measured.forEach(row => {
-                        ctx.fillStyle = '#f8fafc';
-                        ctx.fillRect(pad, y, labelW, row.h);
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(pad + labelW, y, valW, row.h);
-                        ctx.strokeStyle = '#cbd5e1';
-                        ctx.strokeRect(pad, y, labelW, row.h);
-                        ctx.strokeRect(pad + labelW, y, valW, row.h);
-
-                        ctx.textAlign = 'left';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillStyle = '#334155';
-                        ctx.font = `700 12.5px ${fontMain}`;
-                        ctx.fillText(row.label, pad + 12, y + row.h / 2);
-
-                        ctx.fillStyle = row.color || '#0f172a';
-                        ctx.font = `${row.bold ? '700' : '500'} 13.5px ${fontMain}`;
-                        const blkH = row.lines.length * 19;
-                        const startY = y + (row.h - blkH) / 2 + 9.5;
-                        row.lines.forEach((ln, idx) => ctx.fillText(ln, pad + labelW + 12, startY + idx * 19));
-                        y += row.h;
-                    });
-
-                    // Plain Minimal Instruction Text (No Colored Boxes or Shapes)
-                    y += 22;
-                    ctx.textAlign = 'left';
-                    ctx.textBaseline = 'top';
-                    ctx.fillStyle = '#334155';
-                    ctx.font = `500 12px ${fontMain}`;
-                    noteLines.forEach((ln, idx) => ctx.fillText(ln, pad, y + idx * 18));
-
-                    y += noteH + 14;
-                    ctx.strokeStyle = '#cbd5e1';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(pad, y);
-                    ctx.lineTo(W - pad, y);
-                    ctx.stroke();
-
-                    ctx.textBaseline = 'middle';
-                    ctx.fillStyle = '#475569';
-                    ctx.font = `600 11px ${fontMain}`;
-                    ctx.textAlign = 'left';
-                    ctx.fillText('Faridpur IT Institute  |  WhatsApp: +880 1642890942  |  info@faridpurit.com', pad, y + 20);
-                    ctx.textAlign = 'right';
-                    ctx.fillText('19/A, Rajendra College Rd, Faridpur', W - pad, y + 20);
-
-                    const dataUrl = canvas.toDataURL('image/png');
-                    const link = document.createElement('a');
-                    link.download = `FaridpurIT_Order_${r.orderId || 'Slip'}.png`;
-                    link.href = dataUrl;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    if (typeof addToast === 'function') addToast('Minimalist order slip downloaded!', 'success');
-                } catch (err) {
-                    window.print();
-                }
-            };
-
-            const handlePrintReceipt = () => {
-                if (!orderReceipt) return;
-                if (typeof window.playSound === 'function') window.playSound('action');
-                const r = orderReceipt;
-                const win = window.open('', '_blank');
-                win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Order Slip — ${r.orderId}</title><style>body{font-family:'Segoe UI',Arial,sans-serif;margin:28px;color:#0f172a;background:#fff;} .slip{max-width:680px;margin:0 auto;border:1px solid #111827;padding:28px;} .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:18px;} h1{margin:0;font-size:19px;letter-spacing:0.6px;text-transform:uppercase;} .sub{margin:3px 0 0 0;font-size:11px;color:#475569;letter-spacing:0.6px;text-transform:uppercase;} .ref{font-family:monospace;font-size:11.5px;text-align:right;} table{width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13px;} th,td{border:1px solid #cbd5e1;padding:8px 11px;text-align:left;vertical-align:top;} th{width:32%;background:#f8fafc;color:#334155;font-weight:700;} .note{font-size:12px;color:#334155;line-height:1.65;margin:0 0 18px 0;} .ft{border-top:1px solid #cbd5e1;padding-top:10px;font-size:11px;color:#475569;display:flex;justify-content:space-between;} @media print{body{margin:10mm;}}</style></head><body><div class="slip"><div class="hdr"><div><h1>Faridpur IT Institute</h1><p class="sub">Official Order Confirmation &amp; Payment Slip</p></div><div class="ref"><strong>REF: ${r.orderId}</strong><br/>faridpurit.com</div></div><table><tr><th>Order ID</th><td><strong>${r.orderId}</strong></td></tr><tr><th>Order Date</th><td>${r.orderDate}</td></tr><tr><th>Payment Status</th><td><strong style="color:#b91c1c;">PAYMENT DUE (Advance or Full Payment Required)</strong></td></tr><tr><th>Assigned Freelancer</th><td><strong>${r.assignedFreelancer}</strong>${r.freelancerShortId ? ` (Profile: ?p=${r.freelancerShortId})` : ''}</td></tr><tr><th>Service / Gig</th><td><strong>${r.gigTitle}</strong></td></tr><tr><th>Package &amp; Timeline</th><td>${r.packageName} | ${r.deliveryDays} Days | Est. Delivery: ${r.deadlineDate}</td></tr><tr><th>Client Name</th><td><strong>${r.clientName}</strong></td></tr><tr><th>Client Contact</th><td>${r.clientPhone}${r.clientEmail ? ` | ${r.clientEmail}` : ''}</td></tr><tr><th>Order Total</th><td><strong>BDT ${Number(r.totalAmount || 0).toLocaleString()}</strong></td></tr><tr><th>Paid / Advance</th><td>BDT 0</td></tr><tr><th>Payment Due</th><td><strong style="color:#b91c1c;font-size:14px;">BDT ${Number(r.dueAmount || 0).toLocaleString()}</strong></td></tr></table><p class="note"><strong>Payment &amp; Verification Notice:</strong> Your order has been registered under <strong>PAYMENT DUE</strong> status. Please complete the advance or full payment with the Faridpur IT Institute management team to initiate your project. Present or forward this receipt to our Admin / Support Team (+880 1642890942) so we can verify your assigned freelancer and start immediately.</p><div class="ft"><span>Faridpur IT Institute | WhatsApp: +880 1642890942 | info@faridpurit.com</span><span>19/A, Rajendra College Rd, Faridpur</span></div></div><script>setTimeout(function(){window.print();},350);</script></body></html>`);
-                win.document.close();
-            };
-            const [orderSuccess, setOrderSuccess] = useState(null);
+            useEffect(() => {
+                if (paymentConfig && Object.keys(paymentConfig).length > 0) setPayCfg(paymentConfig);
+            }, [paymentConfig]);
 
             useEffect(() => {
                 setSelectedPkgIdx(0);
+                setShowGigCheckout(false);
                 if (initialGig && String(initialGig.id) === String(gigId)) {
                     setGig(initialGig);
                     setLoading(false);
@@ -32043,6 +32152,7 @@ const SmartPhoneAction = ({ phone }) => {
                         if (cancelled) return;
                         if (data && data.success && data.gig) {
                             setGig(data.gig);
+                            if (data.paymentConfig) setPayCfg(data.paymentConfig);
                         } else if (!initialGig) {
                             setErrorMsg((data && data.message) || 'Gig not found.');
                         }
@@ -32057,49 +32167,28 @@ const SmartPhoneAction = ({ phone }) => {
                 return () => { cancelled = true; };
             }, [gigId]);
 
-            // Google Search & Social Crawler Dynamic SEO + JSON-LD
             useEffect(() => {
                 if (!gig) return;
-                const pkgs = Array.isArray(gig.packages) ? gig.packages : [];
-                const prices = pkgs.map(p => Number(p.price) || 0).filter(v => v > 0);
+                const pkgsList = Array.isArray(gig.packages) ? gig.packages : [];
+                const prices = pkgsList.map(p => Number(p.price) || 0).filter(v => v > 0);
                 const minPrice = prices.length ? Math.min(...prices) : 0;
                 const gigUrl = `${window.location.origin}/?g=${encodeURIComponent(gig.id)}`;
                 if (typeof updateDynamicSEO === 'function') updateDynamicSEO({
                     title: `${gig.title} | ${gig.ownerName} — Faridpur IT Institute`,
                     description: String(gig.description || gig.title).slice(0, 155),
                     url: gigUrl,
-                    image: gig.bannerUrl || '',
-                    schemaObj: {
-                        '@context': 'https://schema.org',
-                        '@type': 'Service',
-                        name: gig.title,
-                        description: gig.description,
-                        serviceType: gig.category,
-                        url: gigUrl,
-                        image: gig.bannerUrl || undefined,
-                        provider: {
-                            '@type': 'Person',
-                            name: gig.ownerName,
-                            url: `${window.location.origin}/?p=${encodeURIComponent(gig.ownerShortId || gig.ownerName)}`
-                        },
-                        offers: {
-                            '@type': 'Offer',
-                            priceCurrency: 'BDT',
-                            price: String(minPrice),
-                            availability: 'https://schema.org/InStock'
-                        }
-                    }
+                    image: gig.bannerUrl || ''
                 });
-            }, [gig]);
+                if (typeof trackMetaPixel === 'function') {
+                    trackMetaPixel('ViewContent', { content_name: gig.title, content_ids: [gig.id], value: minPrice, currency: 'BDT', content_type: 'product' }, payCfg.pixelId);
+                }
+            }, [gig, payCfg.pixelId]);
 
             const shareGigUrl = `${window.location.origin}/?g=${encodeURIComponent(gig?.id || gigId || '')}`;
             const handleShareGig = async () => {
                 if (typeof window.playSound === 'function') window.playSound('click');
                 if (navigator.share) {
-                    try {
-                        await navigator.share({ title: gig?.title || 'Service', url: shareGigUrl });
-                        return;
-                    } catch (e) {}
+                    try { await navigator.share({ title: gig?.title || 'Service', url: shareGigUrl }); return; } catch (e) {}
                 }
                 if (navigator.clipboard) navigator.clipboard.writeText(shareGigUrl);
                 if (typeof addToast === 'function') addToast('Service link copied to clipboard!', 'success');
@@ -32110,84 +32199,16 @@ const SmartPhoneAction = ({ phone }) => {
                 : [{ tier: 'Basic', price: 1500, deliveryDays: 3, features: ['Professional delivery'] }];
             const activePkg = pkgs[selectedPkgIdx] || pkgs[0];
 
-            const handlePlaceOrder = async (e) => {
-                e.preventDefault();
-                if (!gig) return;
-                setOrderForm(prev => ({ ...prev, submitting: true }));
-                try {
-                    const res = await fetch(API_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({
-                            action: 'place_marketplace_order',
-                            order: {
-                                gigId: gig.id,
-                                gigTitle: gig.title,
-                                category: gig.category,
-                                ownerName: gig.ownerName,
-                                packageName: activePkg.tier,
-                                packagePrice: activePkg.price,
-                                deliveryDays: activePkg.deliveryDays,
-                                clientName: orderForm.clientName,
-                                clientPhone: orderForm.clientPhone,
-                                clientEmail: orderForm.clientEmail,
-                                brief: orderForm.brief
-                            }
-                        })
-                    });
-                    const data = await res.json();
-                    if (data && data.success) {
-                        if (typeof window.playSound === 'function') window.playSound('success');
-                        setOrderSuccess({ orderId: data.orderId, message: data.message, gigTitle: gig.title, pkg: activePkg });
-                        setOrderForm({ clientName: '', clientPhone: '', clientEmail: '', brief: '', submitting: false });
-                        const r = data.receipt || {
-    orderId: data.orderId || `PRJ-${Date.now().toString().slice(-4)}`,
-    orderDate: moment().format('DD MMM YYYY, hh:mm A'),
-    gigId: gig.id,
-    gigTitle: gig.title,
-    category: gig.category,
-    packageName: activePkg.tier,
-    deliveryDays: Number(activePkg.deliveryDays) || 3,
-    deadlineDate: moment().add(Number(activePkg.deliveryDays) || 3, 'days').format('DD MMM YYYY'),
-    totalAmount: Number(activePkg.price) || 0,
-    paidAmount: 0,
-    dueAmount: Number(activePkg.price) || 0,
-    paymentStatus: 'PAYMENT DUE',
-    assignedFreelancer: gig.ownerName,
-    freelancerShortId: gig.ownerShortId || '',
-    clientName: orderForm.clientName.trim(),
-    clientPhone: orderForm.clientPhone.trim(),
-    clientEmail: orderForm.clientEmail.trim(),
-    brief: orderForm.brief.trim()
-};
-setOrderReceipt(r);
-                    } else {
-                        if (typeof addToast === 'function') addToast((data && data.message) || 'Order could not be placed.', 'error');
-                        setOrderForm(prev => ({ ...prev, submitting: false }));
-                    }
-                } catch (err) {
-                    if (typeof addToast === 'function') addToast('Network error submitting order.', 'error');
-                    setOrderForm(prev => ({ ...prev, submitting: false }));
-                }
-            };
-
             return (
                 <div className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-hidden bg-white dark:bg-[#0d0d0f] text-gray-900 dark:text-gray-100 flex flex-col">
-                    {/* Full-Width Top Bar */}
                     <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#141416]/95 backdrop-blur-xl border-b border-gray-200/80 dark:border-white/10 px-3 sm:px-6 lg:px-8 py-3">
                         <div className="w-full flex items-center justify-between gap-2 flex-nowrap">
                             <div className="flex items-center gap-2 min-w-0">
-                                <button
-                                    type="button"
-                                    onClick={onOpenMarketplace}
-                                    className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20 flex items-center justify-center shrink-0"
-                                    title="Back to Marketplace"
-                                >
+                                <button type="button" onClick={showGigCheckout ? () => setShowGigCheckout(false) : onOpenMarketplace} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20 flex items-center justify-center shrink-0">
                                     <Icon name="arrow-left" className="w-4 h-4" />
                                 </button>
                                 <span className="text-xs sm:text-sm font-bold whitespace-nowrap truncate">Faridpur IT Institute</span>
                             </div>
-
                             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-nowrap">
                                 <button type="button" onClick={handleShareGig} className="h-8 px-2.5 sm:px-3 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0">
                                     <Icon name="share-2" className="w-3.5 h-3.5 shrink-0" />
@@ -32196,17 +32217,12 @@ setOrderReceipt(r);
                                 <button type="button" onClick={() => setIsDarkMode(prev => !prev)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 shrink-0">
                                     <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
                                 </button>
-                                <button type="button" onClick={onOpenMarketplace} className="h-8 px-2.5 sm:px-3 rounded-lg bg-gray-100 dark:bg-white/10 text-xs font-bold whitespace-nowrap shrink-0">
-                                    Marketplace
-                                </button>
-                                <button type="button" onClick={onClose} className="h-8 px-2.5 sm:px-3 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold whitespace-nowrap shrink-0">
-                                    Portal Home
-                                </button>
+                                <button type="button" onClick={onOpenMarketplace} className="h-8 px-2.5 sm:px-3 rounded-lg bg-gray-100 dark:bg-white/10 text-xs font-bold whitespace-nowrap shrink-0">Marketplace</button>
+                                <button type="button" onClick={onClose} className="h-8 px-2.5 sm:px-3 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold whitespace-nowrap shrink-0">Portal Home</button>
                             </div>
                         </div>
                     </header>
 
-                    {/* Full-Width Responsive Body */}
                     <main className="flex-1 w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
                         {loading ? (
                             <div className="py-24 text-center space-y-3">
@@ -32219,43 +32235,107 @@ setOrderReceipt(r);
                                 <h2 className="text-base font-bold">{errorMsg || 'Gig Not Found'}</h2>
                                 <button type="button" onClick={onOpenMarketplace} className="px-5 py-2 rounded-xl bg-[#005fb8] text-white text-xs font-bold">Browse Marketplace</button>
                             </div>
+                        ) : showGigCheckout ? (
+                            /* 💳 GLOBAL 3-STEP VERIFIED PAYMENT FOR GIG ORDERS */
+                            <GlobalPaymentCheckout
+                                item={{
+                                    id: gig.id,
+                                    title: `${gig.title} (${activePkg.tier})`,
+                                    subtitle: `${activePkg.deliveryDays || 3} Days Delivery • Freelancer: ${gig.ownerName}`,
+                                    thumbnailUrl: gig.bannerUrl || '',
+                                    badges: [activePkg.tier, `${activePkg.deliveryDays || 3} Days`, gig.category],
+                                    totalAmount: Number(activePkg.price) || 0,
+                                    payableAmount: Number(activePkg.price) || 0,
+                                    minAdvance: 500
+                                }}
+                                paymentConfig={payCfg}
+                                allowPartial={true}
+                                partialPercent={50}
+                                step1Title="গিগ অর্ডার কনফার্মেশন"
+                                summaryHeading="অর্ডার সামারি"
+                                slipBadge="Official Gig Order & Payment Slip"
+                                stayBtnText="না, অর্ডার কনফার্ম করব"
+                                initialExtraFields={{ brief: '' }}
+                                renderExtraStep1Fields={(form, setForm) => (
+                                    <div>
+                                        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">প্রজেক্টের বিবরণ / রিকোয়ারমেন্ট (Optional)</label>
+                                        <textarea
+                                            rows="3"
+                                            value={form.brief || ''}
+                                            onChange={e => setForm(p => ({ ...p, brief: e.target.value }))}
+                                            className="w-full input-style px-3 py-2 text-xs sm:text-sm resize-none"
+                                            placeholder="আপনার প্রজেক্টে কী কী লাগবে তা সংক্ষেপে লিখুন..."
+                                        />
+                                    </div>
+                                )}
+                                onVerifySubmit={async (payload) => {
+                                    const res = await fetch(API_URL, {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                                        body: JSON.stringify({
+                                            action: 'place_marketplace_order',
+                                            order: {
+                                                gigId: gig.id,
+                                                gigTitle: gig.title,
+                                                category: gig.category,
+                                                ownerName: gig.ownerName,
+                                                packageName: activePkg.tier,
+                                                packagePrice: Number(activePkg.price) || 0,
+                                                deliveryDays: Number(activePkg.deliveryDays) || 3,
+                                                clientName: payload.name,
+                                                clientPhone: payload.phone,
+                                                clientEmail: payload.email,
+                                                brief: payload.brief || '',
+                                                paymentMethod: payload.paymentMethod,
+                                                senderPhone: payload.senderPhone || payload.phone,
+                                                trxId: payload.trxId,
+                                                paidAmount: payload.paidAmount
+                                            }
+                                        })
+                                    });
+                                    const data = await res.json();
+                                    if (data && data.success) {
+                                        const dlDate = moment().add(Number(activePkg.deliveryDays) || 3, 'days').format('DD MMM YYYY');
+                                        return {
+                                            success: true,
+                                            id: data.orderId,
+                                            receiptDate: moment().format('DD MMM YYYY, hh:mm A'),
+                                            deadlineDate: dlDate,
+                                            extraRows: [
+                                                { k: 'Client Name', v: payload.name, cls: 'font-bold text-[#09203f] text-sm' },
+                                                { k: 'WhatsApp / Phone', v: payload.phone, cls: 'font-mono-code font-bold text-slate-800' },
+                                                { k: 'Service / Gig', v: gig.title, cls: 'font-bold text-[#005fb8]' },
+                                                { k: 'Freelancer', v: gig.ownerName, cls: 'font-semibold text-slate-800' },
+                                                { k: 'Package & Delivery', v: `${activePkg.tier} • ${activePkg.deliveryDays || 3} Days (${dlDate})`, cls: 'text-slate-700' },
+                                                { k: 'Payment & TrxID', v: `${payload.paymentMethod} • ${payload.trxId}`, cls: 'font-mono-code font-bold text-emerald-700' }
+                                            ],
+                                            whatsappText: `আসসালামু আলাইকুম, আমি মার্কেটপ্লেসে নতুন গিগ অর্ডার ও পেমেন্ট কনফার্ম করেছি।\nOrder ID: ${data.orderId}\nService: ${gig.title} (${activePkg.tier})\nFreelancer: ${gig.ownerName}\nPaid: ৳${payload.paidAmount} (${payload.paymentMethod} • TrxID: ${payload.trxId})\nDue: ৳${payload.dueAmount}\nClient: ${payload.name} (${payload.phone})`
+                                        };
+                                    }
+                                    return data;
+                                }}
+                                addToast={addToast}
+                                onClose={() => setShowGigCheckout(false)}
+                                inlineMode={true}
+                            />
                         ) : (
                             <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
-                                {/* Left Column (7/12): Title + Seller Bar + 16:9 Banner + Full Description */}
                                 <div className="lg:col-span-7 space-y-5 min-w-0">
                                     <div className="space-y-3">
-                                        <span className="inline-block px-2.5 py-1 rounded-md bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold whitespace-nowrap">
-                                            {gig.category}
-                                        </span>
+                                        <span className="inline-block px-2.5 py-1 rounded-md bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold whitespace-nowrap">{gig.category}</span>
+                                        <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-gray-900 dark:text-white leading-snug tracking-tight whitespace-normal break-words">{gig.title}</h1>
 
-                                        <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-gray-900 dark:text-white leading-snug tracking-tight break-words">
-                                            {gig.title}
-                                        </h1>
-
-                                        {/* Seller Strip with Circular Active Dot & Icon-Only Verified Badge */}
                                         <div className="flex items-center justify-between gap-2 flex-nowrap py-2.5 border-y border-gray-200/80 dark:border-white/10">
-                                            <button
-                                                type="button"
-                                                onClick={() => onOpenPortfolio(gig.ownerShortId || gig.ownerName)}
-                                                className="flex items-center gap-2.5 min-w-0 text-left group"
-                                            >
+                                            <button type="button" onClick={() => onOpenPortfolio(gig.ownerShortId || gig.ownerName)} className="flex items-center gap-2.5 min-w-0 text-left group">
                                                 <div className="relative shrink-0">
-                                                    <img
-                                                        src={`https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(gig.ownerName)}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`}
-                                                        alt={gig.ownerName}
-                                                        className="w-10 h-10 object-cover border border-gray-200 dark:border-white/10 bg-gray-100"
-                                                        style={{ borderRadius: '9999px' }}
-                                                    />
-                                                    <span
-                                                        className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-[#0d0d0f]"
-                                                        style={{ borderRadius: '9999px' }}
-                                                    />
+                                                    <img src={`https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(gig.ownerName)}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} alt={gig.ownerName} className="w-10 h-10 object-cover border border-gray-200 dark:border-white/10 bg-gray-100" style={{ borderRadius: '9999px' }} />
+                                                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-[#0d0d0f]" style={{ borderRadius: '9999px' }} />
                                                 </div>
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-1.5 flex-nowrap">
                                                         <span className="text-sm font-bold text-gray-900 dark:text-white group-hover:text-[#005fb8] truncate">{gig.ownerName}</span>
                                                         {gig.isVerified !== false && (
-                                                            <svg className="w-4 h-4 text-[#0095F6] shrink-0" viewBox="0 0 40 40" fill="none" aria-label="Verified">
+                                                            <svg className="w-4 h-4 text-[#0095F6] shrink-0" viewBox="0 0 40 40" fill="none">
                                                                 <path d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Z" fill="currentColor" />
                                                                 <path d="M17.204 27.624 10.67 21.09l2.475-2.475 4.059 4.059 9.65-9.65 2.475 2.475-12.125 12.125Z" fill="#ffffff" />
                                                             </svg>
@@ -32264,14 +32344,10 @@ setOrderReceipt(r);
                                                     <span className="text-[11px] text-[#005fb8] dark:text-[#60cdff] font-semibold">View Full Profile →</span>
                                                 </div>
                                             </button>
-
-                                            <span className="text-xs font-numbers font-bold text-gray-500 whitespace-nowrap shrink-0">
-                                                {gig.ordersCount || 0} orders
-                                            </span>
+                                            <span className="text-xs font-numbers font-bold text-gray-500 whitespace-nowrap shrink-0">{gig.ordersCount || 0} orders</span>
                                         </div>
                                     </div>
 
-                                    {/* Strict 16:9 Aspect Ratio Hero Banner */}
                                     <div className="w-full aspect-video rounded-2xl overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#005fb8] border border-gray-200/80 dark:border-white/10">
                                         {gig.bannerUrl ? (
                                             <img src={gig.bannerUrl} alt={gig.title} referrerPolicy="no-referrer" className="w-full h-full object-cover block" />
@@ -32283,12 +32359,9 @@ setOrderReceipt(r);
                                         )}
                                     </div>
 
-                                    {/* Service Details */}
                                     <div className="space-y-2.5">
-                                        <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white whitespace-nowrap">About This Service</h2>
-                                        <div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap break-words">
-                                            {gig.description}
-                                        </div>
+                                        <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">About This Service</h2>
+                                        <div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{gig.description}</div>
                                     </div>
 
                                     {gig.demoUrl && (
@@ -32298,28 +32371,20 @@ setOrderReceipt(r);
                                     )}
                                 </div>
 
-                                {/* Right Column (5/12): Sticky Packages + Direct Order Box */}
                                 <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-4 min-w-0">
                                     <div className="rounded-2xl border border-gray-200/90 dark:border-white/10 overflow-hidden bg-white dark:bg-[#161618] shadow-sm">
                                         <div className="grid grid-cols-3 bg-gray-100 dark:bg-dark-900 p-1 gap-1">
                                             {pkgs.map((pk, idx) => (
-                                                <button
-                                                    key={pk.tier || idx}
-                                                    type="button"
-                                                    onClick={() => setSelectedPkgIdx(idx)}
-                                                    className={`py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${selectedPkgIdx === idx ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}
-                                                >
+                                                <button key={pk.tier || idx} type="button" onClick={() => setSelectedPkgIdx(idx)} className={`py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${selectedPkgIdx === idx ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
                                                     {pk.tier}
                                                 </button>
                                             ))}
                                         </div>
 
-                                        <div className="p-4 space-y-3">
+                                        <div className="p-4 sm:p-5 space-y-4">
                                             <div className="flex items-center justify-between gap-2 whitespace-nowrap">
                                                 <span className="text-xs font-bold text-gray-500 uppercase">{activePkg.tier} Package</span>
-                                                <span className="text-2xl font-numbers font-bold text-emerald-600 dark:text-emerald-400">
-                                                    {CURRENCY_SYMBOL}{Number(activePkg.price || 0).toLocaleString()}
-                                                </span>
+                                                <span className="text-2xl font-numbers font-bold text-emerald-600 dark:text-emerald-400">{CURRENCY_SYMBOL}{Number(activePkg.price || 0).toLocaleString()}</span>
                                             </div>
                                             <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-1.5 whitespace-nowrap">
                                                 <Icon name="clock" className="w-4 h-4 text-[#005fb8] shrink-0" /> {activePkg.deliveryDays || 3} Days Delivery
@@ -32332,121 +32397,33 @@ setOrderReceipt(r);
                                                     </li>
                                                 ))}
                                             </ul>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    if (typeof window.playSound === 'function') window.playSound('action');
+                                                    setShowGigCheckout(true);
+                                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                                }}
+                                                className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md win-button whitespace-nowrap"
+                                            >
+                                                <Icon name="shield-check" className="w-4 h-4 shrink-0" />
+                                                <span>অর্ডার ও পেমেন্ট করুন ({CURRENCY_SYMBOL}{Number(activePkg.price || 0).toLocaleString()})</span>
+                                            </button>
+
+                                            <p className="text-[11px] text-center text-gray-500 dark:text-gray-400">
+                                                bKash • Nagad • Binance Pay — ফুল অথবা ৫০% অ্যাডভান্স পেমেন্ট সুবিধা
+                                            </p>
                                         </div>
                                     </div>
 
-                                    {orderReceipt ? (
-                                        <div className="space-y-3">
-                                            {/* 🧾 Minimal Corporate Sharp-Edged Order & Payment Due Slip (Zero Shapes) */}
-                                            <div id="fit-client-order-receipt" className="p-4 sm:p-5 bg-white text-gray-900 border border-gray-900 space-y-3">
-                                                <div className="flex items-end justify-between gap-2 pb-2.5 border-b-2 border-gray-900">
-                                                    <div>
-                                                        <p className="text-sm font-extrabold uppercase tracking-wider text-gray-900">Faridpur IT Institute</p>
-                                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Order Confirmation &amp; Payment Slip</p>
-                                                    </div>
-                                                    <div className="text-right font-mono-code text-[10px] text-gray-700 leading-tight">
-                                                        <p className="font-bold text-gray-900">{orderReceipt.orderId}</p>
-                                                        <p>{orderReceipt.orderDate}</p>
-                                                    </div>
-                                                </div>
-
-                                                <table className="w-full border-collapse text-xs">
-                                                    <tbody>
-                                                        {[
-                                                            { k: 'Status', v: 'PAYMENT DUE', cls: 'font-bold text-red-700' },
-                                                            { k: 'Freelancer', v: `${orderReceipt.assignedFreelancer}${orderReceipt.freelancerShortId ? ` (?p=${orderReceipt.freelancerShortId})` : ''}`, cls: 'font-bold text-gray-900' },
-                                                            { k: 'Service', v: orderReceipt.gigTitle, cls: 'font-semibold text-gray-900' },
-                                                            { k: 'Package', v: `${orderReceipt.packageName} • ${orderReceipt.deliveryDays} Days (${orderReceipt.deadlineDate})`, cls: 'text-gray-800' },
-                                                            { k: 'Client', v: `${orderReceipt.clientName} • ${orderReceipt.clientPhone}`, cls: 'text-gray-800' },
-                                                            { k: 'Total', v: `BDT ${Number(orderReceipt.totalAmount || 0).toLocaleString()}`, cls: 'font-numbers font-bold text-gray-900' },
-                                                            { k: 'Paid', v: 'BDT 0', cls: 'font-numbers text-gray-700' },
-                                                            { k: 'Payment Due', v: `BDT ${Number(orderReceipt.dueAmount || 0).toLocaleString()}`, cls: 'font-numbers font-bold text-red-700' }
-                                                        ].map(row => (
-                                                            <tr key={row.k}>
-                                                                <th className="w-[34%] bg-gray-50 border border-gray-300 px-2.5 py-1.5 text-left font-bold text-gray-700">{row.k}</th>
-                                                                <td className={`border border-gray-300 px-2.5 py-1.5 break-words ${row.cls}`}>{row.v}</td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-
-                                                <p className="text-[11px] leading-relaxed text-gray-700">
-                                                    <strong>Payment &amp; Verification Notice:</strong> Your order is currently under <strong>PAYMENT DUE</strong> status. Complete the advance or full payment with the <strong>Faridpur IT Institute</strong> team to start work. Forward this slip to our Admin / Support Team (<strong>+880 1642890942</strong>) to verify your assigned freelancer.
-                                                </p>
-
-                                                <div className="pt-2 border-t border-gray-300 flex items-center justify-between text-[10px] text-gray-500">
-                                                    <span>faridpurit.com • +880 1642890942</span>
-                                                    <span>Official Receipt</span>
-                                                </div>
-                                            </div>
-
-                                            {/* Receipt Action Buttons */}
-                                            <div className="grid grid-cols-2 gap-2">
-                                                <button type="button" onClick={handleDownloadReceiptPNG} className="py-2.5 px-3 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 win-button">
-                                                    <Icon name="download" className="w-3.5 h-3.5" /> Download Slip
-                                                </button>
-                                                <button type="button" onClick={handlePrintReceipt} className="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 dark:bg-white dark:text-gray-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 win-button">
-                                                    <Icon name="printer" className="w-3.5 h-3.5" /> Print / PDF
-                                                </button>
-                                            </div>
-
-                                            <a
-                                                href={`https://wa.me/8801642890942?text=${encodeURIComponent(`Hello Faridpur IT Team,\nI have placed a new order and want to confirm the advance/due payment.\n\nOrder ID: ${orderReceipt.orderId}\nAssigned Freelancer: ${orderReceipt.assignedFreelancer} (?p=${orderReceipt.freelancerShortId})\nService: ${orderReceipt.gigTitle}\nPackage: ${orderReceipt.packageName} (${orderReceipt.deliveryDays} Days)\nPayment Due: ৳${orderReceipt.dueAmount}\nClient Name: ${orderReceipt.clientName}\nPhone: ${orderReceipt.clientPhone}`)}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm win-button"
-                                            >
-                                                <Icon name="message-circle" className="w-4 h-4" /> Send Receipt to Admin on WhatsApp
-                                            </a>
-
-                                            <button type="button" onClick={() => setOrderReceipt(null)} className="w-full py-2 rounded-xl bg-gray-100 dark:bg-white/10 text-xs font-bold text-gray-600 dark:text-gray-300">
-                                                Place Another Order
-                                            </button>
+                                    <div className="p-4 rounded-2xl bg-blue-500/[0.06] border border-blue-200/70 dark:border-blue-500/25 space-y-2 text-[11.5px] leading-relaxed text-gray-600 dark:text-gray-300">
+                                        <div className="flex items-center gap-1.5 font-bold text-gray-900 dark:text-white text-xs">
+                                            <Icon name="shield-check" className="w-4 h-4 text-emerald-600 shrink-0" />
+                                            <span>Backed by Faridpur IT Institute</span>
                                         </div>
-                                    ) : (
-                                    <form onSubmit={handlePlaceOrder} className="p-4 sm:p-5 rounded-2xl bg-blue-500/[0.06] border border-blue-200/70 dark:border-blue-500/25 space-y-3">
-                                        <p className="text-xs font-bold text-[#005fb8] dark:text-[#60cdff] uppercase tracking-wider">
-                                            Place Order — {activePkg.tier} ({CURRENCY_SYMBOL}{Number(activePkg.price || 0).toLocaleString()})
-                                        </p>
-                                        <input type="text" required value={orderForm.clientName} onChange={e => setOrderForm({ ...orderForm, clientName: e.target.value })} className="w-full input-style px-3 py-2.5 text-sm" placeholder="Your Full Name *" />
-                                        <input type="tel" required minLength={10} value={orderForm.clientPhone} onChange={e => setOrderForm({ ...orderForm, clientPhone: e.target.value })} className="w-full input-style px-3 py-2.5 text-sm font-mono-code" placeholder="WhatsApp / Phone Number *" />
-                                        <input type="email" value={orderForm.clientEmail} onChange={e => setOrderForm({ ...orderForm, clientEmail: e.target.value })} className="w-full input-style px-3 py-2.5 text-sm" placeholder="Email Address (Optional)" />
-                                        <textarea rows="3" value={orderForm.brief} onChange={e => setOrderForm({ ...orderForm, brief: e.target.value })} className="w-full input-style px-3 py-2.5 text-sm resize-none" placeholder="Describe your project goals, features, and preferred budget..." />
-                                        <button type="submit" disabled={orderForm.submitting} className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap win-button shadow-sm">
-                                            {orderForm.submitting ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : <Icon name="check-circle" className="w-4 h-4" />}
-                                            <span>{orderForm.submitting ? 'Submitting Order...' : `Confirm Order (${CURRENCY_SYMBOL}${Number(activePkg.price || 0).toLocaleString()})`}</span>
-                                        </button>
-
-                                        {/* Terms & Conditions + Agency Quality Assurance */}
-                                        <div className="pt-3 mt-1 border-t border-blue-200/70 dark:border-white/10 space-y-2 text-[11.5px] leading-relaxed text-gray-600 dark:text-gray-300">
-                                            <div className="flex items-center gap-1.5 font-bold text-gray-900 dark:text-white text-xs">
-                                                <Icon name="shield-check" className="w-4 h-4 text-emerald-600 shrink-0" />
-                                                <span>Terms &amp; Conditions — Backed by Faridpur IT Institute</span>
-                                            </div>
-                                            <p>
-                                                Every order is officially managed and quality-assured by the <strong>Faridpur IT Institute</strong> team. Our mentors and verified talent work together in full detail to deliver clean, reliable results tailored to your exact requirements and budget. Place your order now to start discussing your project with our coordinator right away.
-                                            </p>
-                                            <div className="flex flex-wrap items-center gap-2 pt-1">
-                                                <a
-                                                    href="https://wa.me/8801642890942"
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white font-bold text-[11px] transition-colors"
-                                                >
-                                                    <Icon name="message-circle" className="w-3.5 h-3.5 shrink-0" /> WhatsApp: +880 1642890942
-                                                </a>
-                                                <a
-                                                    href="https://faridpurit.com"
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] hover:bg-[#005fb8] hover:text-white font-bold text-[11px] transition-colors"
-                                                >
-                                                    <Icon name="globe" className="w-3.5 h-3.5 shrink-0" /> Visit Official Website ↗
-                                                </a>
-                                            </div>
-                                        </div>
-                                    </form>
-                                    )}
+                                        <p>প্রতিটি অর্ডার ফরিদপুর আইটি ইনস্টিটিউটের মেন্টর টিম তদারকি করে। যেকোনো সহায়তায় WhatsApp করুন: <strong>+880 1642890942</strong></p>
+                                    </div>
                                 </div>
                             </div>
                         )}
@@ -32455,22 +32432,6 @@ setOrderReceipt(r);
                     <footer className="py-5 px-4 border-t border-gray-200/70 dark:border-white/10 text-center text-xs font-semibold text-gray-500">
                         Faridpur IT Institute
                     </footer>
-
-                    <Modal isOpen={!!orderSuccess} onClose={() => setOrderSuccess(null)} title="Order Confirmed!" maxWidth="max-w-sm" compact={true}>
-                        {orderSuccess && (
-                            <div className="text-center space-y-3 py-2">
-                                <div className="w-11 h-11 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center mx-auto">
-                                    <Icon name="check-circle" className="w-6 h-6" />
-                                </div>
-                                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">{orderSuccess.message}</p>
-                                <div className="p-2.5 rounded-xl bg-gray-50 dark:bg-dark-800 border border-gray-200 dark:border-white/10 text-xs font-numbers space-y-1">
-                                    <div>Order ID: <strong>{orderSuccess.orderId}</strong></div>
-                                    <div>Budget: <strong className="text-emerald-600">{CURRENCY_SYMBOL}{Number(orderSuccess.pkg?.price || 0).toLocaleString()}</strong></div>
-                                </div>
-                                <button type="button" onClick={() => setOrderSuccess(null)} className="w-full py-2 rounded-xl bg-[#005fb8] text-white text-xs font-bold">Done</button>
-                            </div>
-                        )}
-                    </Modal>
                 </div>
             );
         };
@@ -33234,11 +33195,10 @@ setOrderReceipt(r);
         };
 
         // ==========================================
-        // 🎓 ADMIN PRE-ADMISSIONS & 12-MONTH BATCH FORECAST VIEW
-        // ==========================================
+       // 🎓 ADMIN PRE-ADMISSIONS VIEW (CLEAN UI + LIVE PREVIEW + DEFERRED IMAGE UPLOAD)
         const PreAdmissionsView = ({ preAdmissions = [], preBookingCourses = [], paymentConfig = {}, executeAPI, fetchOrders, addToast, auth }) => {
             const [courseList] = useGlobalCourses();
-            const [activeSubTab, setActiveSubTab] = useState('requests'); // 'requests' | 'courses'
+            const [activeSubTab, setActiveSubTab] = useState('requests');
             const [statusFilter, setStatusFilter] = useState('Pending');
             const [monthFilter, setMonthFilter] = useState('All');
             const [courseFilter, setCourseFilter] = useState('All');
@@ -33247,9 +33207,9 @@ setOrderReceipt(r);
             const [showPayCfg, setShowPayCfg] = useState(false);
 
             const [courseModal, setCourseModal] = useState({
-                isOpen: false, id: null, title: '', thumbnailUrl: '', description: '',
-                duration: '4 Months', mode: 'Online & Offline', fee: '6000', advanceAmount: '500',
-                status: 'Active', serial: '1', saving: false, uploading: false
+                isOpen: false, id: null, title: '', thumbnailUrl: '', localPreviewUrl: '', pendingBase64: '',
+                description: '', duration: '4 Months', mode: 'Online & Offline', fee: '6000',
+                advanceAmount: '500', status: 'Active', serial: '1', saving: false
             });
 
             const [cfgDraft, setCfgDraft] = useState({
@@ -33280,44 +33240,71 @@ setOrderReceipt(r);
                 }));
             }, [paymentConfig]);
 
-            const handleUploadCourseThumb = (e) => {
+            // ছবি সিলেক্ট করলে শুধু ব্রাউজারে প্রিভিউ থাকবে (Save না করা পর্যন্ত ড্রাইভে আপলোড হবে না)
+            const handleSelectCourseThumb = (e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
-                setCourseModal(p => ({ ...p, uploading: true }));
                 const img = new Image();
                 const objUrl = URL.createObjectURL(file);
-                img.onload = async () => {
-                    try {
-                        const sc = Math.min(1, 960 / img.width);
-                        const c = document.createElement('canvas');
-                        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
-                        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                        const b64 = c.toDataURL('image/jpeg', 0.82).split(',')[1];
-                        const res = await executeAPI({ action: 'upload_chat_file', filename: `pre_course_${Date.now()}.jpg`, mimeType: 'image/jpeg', data: b64 });
-                        const data = await res.json();
-                        if (data && data.success && data.fileId) {
-                            setCourseModal(p => ({ ...p, thumbnailUrl: `https://lh3.googleusercontent.com/d/${data.fileId}=w1000`, uploading: false }));
-                            addToast('থাম্বনেইল আপলোড হয়েছে!', 'success');
-                        } else setCourseModal(p => ({ ...p, uploading: false }));
-                    } catch (err) { setCourseModal(p => ({ ...p, uploading: false })); }
+                img.onload = () => {
+                    const sc = Math.min(1, 960 / img.width);
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(img.width * sc);
+                    c.height = Math.round(img.height * sc);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    const dataUrl = c.toDataURL('image/jpeg', 0.82);
+                    setCourseModal(p => ({ ...p, localPreviewUrl: dataUrl, pendingBase64: dataUrl.split(',')[1] }));
                     URL.revokeObjectURL(objUrl);
                 };
-                img.onerror = () => { URL.revokeObjectURL(objUrl); setCourseModal(p => ({ ...p, uploading: false })); };
+                img.onerror = () => { URL.revokeObjectURL(objUrl); addToast('ইমেজ পড়া যায়নি।', 'error'); };
                 img.src = objUrl;
                 e.target.value = '';
             };
 
+            // Save Course ক্লিক করলেই কেবল ইমেজ ড্রাইভে আপলোড হবে
             const handleSavePreCourse = async (e) => {
                 e.preventDefault();
                 setCourseModal(p => ({ ...p, saving: true }));
                 playSound('action');
                 try {
-                    const res = await executeAPI({ action: 'save_pre_course', course: courseModal });
+                    let finalThumbUrl = courseModal.thumbnailUrl;
+                    if (courseModal.pendingBase64) {
+                        const upRes = await executeAPI({
+                            action: 'upload_chat_file',
+                            filename: `pre_course_${Date.now()}.jpg`,
+                            mimeType: 'image/jpeg',
+                            data: courseModal.pendingBase64
+                        });
+                        const upData = await upRes.json();
+                        if (upData && upData.success && upData.fileId) {
+                            finalThumbUrl = `https://lh3.googleusercontent.com/d/${upData.fileId}=w1000`;
+                        } else {
+                            addToast('ইমেজ আপলোড ব্যর্থ হয়েছে।', 'error');
+                            setCourseModal(p => ({ ...p, saving: false }));
+                            return;
+                        }
+                    }
+
+                    const res = await executeAPI({
+                        action: 'save_pre_course',
+                        course: {
+                            id: courseModal.id,
+                            title: courseModal.title,
+                            thumbnailUrl: finalThumbUrl,
+                            description: courseModal.description,
+                            duration: courseModal.duration,
+                            mode: courseModal.mode,
+                            fee: courseModal.fee,
+                            advanceAmount: courseModal.advanceAmount,
+                            status: courseModal.status,
+                            serial: courseModal.serial
+                        }
+                    });
                     const data = await res.json();
                     if (data && data.success) {
                         playSound('success');
                         addToast(data.message, 'success');
-                        setCourseModal(p => ({ ...p, isOpen: false, saving: false }));
+                        setCourseModal(p => ({ ...p, isOpen: false, saving: false, localPreviewUrl: '', pendingBase64: '' }));
                         fetchOrders(true);
                     } else {
                         addToast((data && data.message) || 'Save failed.', 'error');
@@ -33330,7 +33317,7 @@ setOrderReceipt(r);
             };
 
             const handleDeletePreCourse = async (c) => {
-                if (!window.confirm(`"${c.title}" কোর্সটি ল্যান্ডিং পেজ থেকে ডিলিট করবেন?`)) return;
+                if (!window.confirm(`"${c.title}" ডিলিট করবেন?`)) return;
                 playSound('cancel');
                 try {
                     const res = await executeAPI({ action: 'delete_pre_course', id: c.id });
@@ -33339,7 +33326,6 @@ setOrderReceipt(r);
                 } catch (err) {}
             };
 
-            // 📊 মাসভিত্তিক ও কোর্সভিত্তিক ফিউচার ব্যাচ ফোরকাস্ট (আগামী ১ বছরের ডেটা বিশ্লেষণ)
             const monthlyForecast = useMemo(() => {
                 const map = {};
                 preAdmissions.filter(p => p.status !== 'Rejected').forEach(p => {
@@ -33371,7 +33357,7 @@ setOrderReceipt(r);
             const totalAdvCollected = preAdmissions.filter(p => p.status !== 'Rejected').reduce((s, p) => s + Number(p.advanceAmount || 0), 0);
 
             const handleApprove = async (item) => {
-                if (!window.confirm(`${item.name}-এর ${item.paymentMethod} পেমেন্ট (৳${item.advanceAmount}, TrxID: ${item.trxId}) যাচাই করে Student Leads-এ অ্যাপ্রুভ করবেন?\nকোর্স শুরুর তারিখ: ${item.targetDate}`)) return;
+                if (!window.confirm(`${item.name}-এর ${item.paymentMethod} পেমেন্ট (৳${item.advanceAmount}, TrxID: ${item.trxId}) অ্যাপ্রুভ করবেন?\nকোর্স শুরুর তারিখ: ${item.targetDate}`)) return;
                 playSound('action');
                 setBusyId(item.id);
                 try {
@@ -33387,7 +33373,7 @@ setOrderReceipt(r);
             };
 
             const handleReject = async (item) => {
-                if (!window.confirm(`${item.name}-এর প্রি-অ্যাডমিশন রিকোয়েস্টটি রিজেক্ট করবেন?`)) return;
+                if (!window.confirm(`${item.name}-এর রিকোয়েস্ট রিজেক্ট করবেন?`)) return;
                 playSound('cancel');
                 setBusyId(item.id);
                 try {
@@ -33399,7 +33385,7 @@ setOrderReceipt(r);
             };
 
             const handleDelete = async (item) => {
-                if (!window.confirm(`Delete pre-admission ${item.id}?`)) return;
+                if (!window.confirm(`Delete ${item.id}?`)) return;
                 playSound('cancel');
                 setBusyId(item.id);
                 try {
@@ -33428,58 +33414,59 @@ setOrderReceipt(r);
             };
 
             return (
-                <div className="space-y-5 pb-10">
-                    {/* Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                                <Icon name="calendar-check" className="w-6 h-6 text-emerald-600 shrink-0" />
-                                <span>Pre-Admissions &amp; Future Batches</span>
-                            </h2>
-                            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">আগামী ১২ মাসের অগ্রিম সিট বুকিং, বিকাশ/নগদ TrxID যাচাই ও ১-ক্লিক ব্যাচ অ্যাপ্রুভাল।</p>
-                        </div>
+                <div className="space-y-4 pb-10">
+                    {/* Clean Short No-Wrap Header */}
+                    <div className="flex items-center justify-between gap-2 flex-nowrap">
+                        <h2 className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 min-w-0 truncate">
+                            <Icon name="calendar-check" className="w-5 h-5 md:w-6 md:h-6 text-emerald-600 shrink-0" />
+                            <span className="truncate whitespace-nowrap">Pre-Admissions</span>
+                        </h2>
                         {auth?.role === 'Admin' && (
-                            <button type="button" onClick={() => { playSound('click'); setShowPayCfg(true); }} className="px-4 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 win-button">
-                                <Icon name="settings" className="w-4 h-4" /> Payment &amp; Fee Settings
+                            <button type="button" onClick={() => { playSound('click'); setShowPayCfg(true); }} className="h-9 px-3 sm:px-4 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 win-button">
+                                <Icon name="settings" className="w-3.5 h-3.5 shrink-0" />
+                                <span className="hidden sm:inline">Payment Settings</span>
+                                <span className="sm:hidden">Settings</span>
                             </button>
                         )}
                     </div>
 
-                    {/* 2-Tab Switcher: Requests & Batch Forecast vs Manage Pre-Booking Courses */}
-                    <div className="glass-panel p-1.5 rounded-xl border border-gray-200/70 dark:border-white/10 grid grid-cols-2 gap-1.5 max-w-md">
-                        <button type="button" onClick={() => setActiveSubTab('requests')} className={`py-2 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeSubTab === 'requests' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
-                            Booking Requests ({preAdmissions.length})
-                        </button>
-                        <button type="button" onClick={() => setActiveSubTab('courses')} className={`py-2 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeSubTab === 'courses' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
-                            Pre-Booking Courses ({preBookingCourses.length})
-                        </button>
+                    {/* Clean No-Wrap Tabs + Add Course Button */}
+                    <div className="flex items-center justify-between gap-2 flex-nowrap">
+                        <div className="glass-panel p-1 rounded-xl border border-gray-200/70 dark:border-white/10 inline-flex items-center gap-1 shrink-0 flex-nowrap">
+                            <button type="button" onClick={() => setActiveSubTab('requests')} className={`py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeSubTab === 'requests' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
+                                Requests ({preAdmissions.length})
+                            </button>
+                            <button type="button" onClick={() => setActiveSubTab('courses')} className={`py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeSubTab === 'courses' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
+                                Courses ({preBookingCourses.length})
+                            </button>
+                        </div>
+
+                        {activeSubTab === 'courses' && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    playSound('click');
+                                    setCourseModal({
+                                        isOpen: true, id: null, title: '', thumbnailUrl: '', localPreviewUrl: '', pendingBase64: '',
+                                        description: '', duration: '4 Months', mode: 'Online & Offline',
+                                        fee: String(cfgDraft.defaultFee || 6000), advanceAmount: String(cfgDraft.minAdvance || 500),
+                                        status: 'Active', serial: String(preBookingCourses.length + 1), saving: false
+                                    });
+                                }}
+                                className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 win-button"
+                            >
+                                <Icon name="plus" className="w-4 h-4 shrink-0" />
+                                <span>Add Course</span>
+                            </button>
+                        )}
                     </div>
 
-                    {/* TAB 2: MANAGE PRE-BOOKING COURSES (THUMBNAIL, DURATION, MODE, FEE, ADVANCE, DEDICATED AD LINK) */}
+                    {/* TAB 2: COURSES */}
                     {activeSubTab === 'courses' && (
                         <div className="space-y-4">
-                            <div className="flex items-center justify-between gap-2">
-                                <p className="text-xs text-gray-500">এখান থেকে যে কোর্সগুলো Active করবেন সেগুলোই ল্যান্ডিং পেজ ও অ্যাড লিংকে (`?c=CRS-XXXX`) দেখাবে।</p>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        playSound('click');
-                                        setCourseModal({
-                                            isOpen: true, id: null, title: '', thumbnailUrl: '', description: '',
-                                            duration: '4 Months', mode: 'Online & Offline', fee: String(cfgDraft.defaultFee || 6000),
-                                            advanceAmount: String(cfgDraft.minAdvance || 500), status: 'Active',
-                                            serial: String(preBookingCourses.length + 1), saving: false, uploading: false
-                                        });
-                                    }}
-                                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 win-button"
-                                >
-                                    <Icon name="plus" className="w-4 h-4" /> Add Course Card
-                                </button>
-                            </div>
-
                             {preBookingCourses.length === 0 ? (
                                 <div className="glass-panel py-12 text-center rounded-2xl border border-dashed text-xs text-gray-500">
-                                    কোনো কাস্টম কোর্স কার্ড অ্যাড করা হয়নি। উপরে "+ Add Course Card" চাপুন।
+                                    কোনো কোর্স অ্যাড করা হয়নি।
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -33493,27 +33480,27 @@ setOrderReceipt(r);
                                                     ) : (
                                                         <div className="w-full h-full flex items-center justify-center text-white/70 text-xs font-bold">{c.title}</div>
                                                     )}
-                                                    <span className={`absolute top-2 right-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase ${c.status === 'Active' ? 'bg-emerald-600 text-white' : 'bg-gray-600 text-white'}`}>{c.status}</span>
+                                                    <span className={`absolute top-2 right-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase whitespace-nowrap ${c.status === 'Active' ? 'bg-emerald-600 text-white' : 'bg-gray-600 text-white'}`}>{c.status}</span>
                                                 </div>
                                                 <div className="p-3.5 flex-1 flex flex-col gap-2">
-                                                    <div className="flex items-center gap-1.5 text-[10px] font-bold">
-                                                        <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff]">{c.duration}</span>
-                                                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">{c.mode}</span>
+                                                    <div className="flex items-center gap-1.5 text-[10px] font-bold flex-nowrap overflow-x-auto hide-scrollbar">
+                                                        <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap shrink-0">{c.duration}</span>
+                                                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">{c.mode}</span>
                                                     </div>
-                                                    <h4 className="font-bold text-sm text-gray-900 dark:text-white line-clamp-1">{c.title}</h4>
+                                                    <h4 className="font-bold text-sm text-gray-900 dark:text-white line-clamp-2">{c.title}</h4>
                                                     <p className="text-xs text-gray-500 line-clamp-2 flex-1">{c.description}</p>
-                                                    <div className="flex items-center justify-between text-xs font-numbers font-bold pt-2 border-t border-gray-100 dark:border-white/10">
+                                                    <div className="flex items-center justify-between text-xs font-numbers font-bold pt-2 border-t border-gray-100 dark:border-white/10 whitespace-nowrap">
                                                         <span>Fee: ৳{Number(c.fee).toLocaleString()}</span>
                                                         <span className="text-emerald-600">Adv: ৳{Number(c.advanceAmount).toLocaleString()}</span>
                                                     </div>
-                                                    <div className="flex items-center gap-1.5 pt-1">
-                                                        <button type="button" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(adUrl); addToast('Facebook Ad লিংক কপি হয়েছে!', 'success'); }} className="flex-1 py-1.5 px-2 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap">
-                                                            <Icon name="copy" className="w-3 h-3" /> Ad Link
+                                                    <div className="flex items-center gap-1.5 pt-1 flex-nowrap">
+                                                        <button type="button" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(adUrl); addToast('Ad Link কপি হয়েছে!', 'success'); }} className="flex-1 py-1.5 px-2 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap">
+                                                            <Icon name="copy" className="w-3 h-3 shrink-0" /> Ad Link
                                                         </button>
-                                                        <button type="button" onClick={() => setCourseModal({ isOpen: true, ...c, fee: String(c.fee), advanceAmount: String(c.advanceAmount), serial: String(c.serial), saving: false, uploading: false })} className="px-2.5 py-1.5 rounded-lg bg-gray-100 dark:bg-dark-800 text-xs font-bold">
+                                                        <button type="button" onClick={() => setCourseModal({ isOpen: true, ...c, localPreviewUrl: '', pendingBase64: '', fee: String(c.fee), advanceAmount: String(c.advanceAmount), serial: String(c.serial), saving: false })} className="px-2.5 py-1.5 rounded-lg bg-gray-100 dark:bg-dark-800 text-xs font-bold whitespace-nowrap">
                                                             Edit
                                                         </button>
-                                                        <button type="button" onClick={() => handleDeletePreCourse(c)} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600">
+                                                        <button type="button" onClick={() => handleDeletePreCourse(c)} className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 shrink-0">
                                                             <Icon name="trash-2" className="w-3.5 h-3.5" />
                                                         </button>
                                                     </div>
@@ -33524,65 +33511,123 @@ setOrderReceipt(r);
                                 </div>
                             )}
 
-                            {/* Add / Edit Pre-Booking Course Modal */}
-                            <Modal isOpen={courseModal.isOpen} onClose={() => setCourseModal(p => ({ ...p, isOpen: false }))} title={courseModal.id ? 'Edit Pre-Booking Course' : 'Add Pre-Booking Course'} maxWidth="max-w-lg" compact={true}>
-                                <form onSubmit={handleSavePreCourse} className="space-y-3">
-                                    <div>
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Course Title *</label>
-                                        <input type="text" required value={courseModal.title} onChange={e => setCourseModal(p => ({ ...p, title: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-bold" placeholder="e.g. AI-Powered Digital Marketing & Freelancing" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Course Thumbnail (16:9)</label>
-                                        <div className="flex gap-1.5">
-                                            <input type="url" value={courseModal.thumbnailUrl} onChange={e => setCourseModal(p => ({ ...p, thumbnailUrl: e.target.value }))} className="flex-1 input-style px-3 py-2 text-xs" placeholder="https://..." />
-                                            <label className="px-3 py-2 rounded-lg bg-[#005fb8] text-white text-xs font-bold cursor-pointer flex items-center gap-1 shrink-0">
-                                                <Icon name={courseModal.uploading ? 'loader' : 'upload'} className={`w-3.5 h-3.5 ${courseModal.uploading ? 'animate-spin' : ''}`} />
-                                                <span>Upload</span>
-                                                <input type="file" accept="image/*" onChange={handleUploadCourseThumb} className="hidden" disabled={courseModal.uploading} />
-                                            </label>
+                            {/* Add / Edit Course Modal with Live Preview (Right on Desktop, Bottom on Mobile) & Deferred Upload */}
+                            <Modal isOpen={courseModal.isOpen} onClose={() => setCourseModal(p => ({ ...p, isOpen: false }))} title={courseModal.id ? 'Edit Course' : 'Add Course'} maxWidth="max-w-5xl" compact={true}>
+                                <form onSubmit={handleSavePreCourse} className="space-y-4">
+                                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                                        {/* Form Inputs */}
+                                        <div className="lg:col-span-7 space-y-3 min-w-0">
+                                            <div>
+                                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Course Title *</label>
+                                                <input type="text" required value={courseModal.title} onChange={e => setCourseModal(p => ({ ...p, title: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-bold" placeholder="e.g. AI-Powered Digital Marketing" />
+                                            </div>
+                                            <div>
+                                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Course Thumbnail (16:9)</label>
+                                                <div className="flex gap-1.5">
+                                                    <input type="url" value={courseModal.thumbnailUrl} onChange={e => setCourseModal(p => ({ ...p, thumbnailUrl: e.target.value, localPreviewUrl: '', pendingBase64: '' }))} className="flex-1 min-w-0 input-style px-3 py-2 text-xs" placeholder="https://..." />
+                                                    <label className="px-3 py-2 rounded-lg bg-[#005fb8] text-white text-xs font-bold cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0">
+                                                        <Icon name="image" className="w-3.5 h-3.5" />
+                                                        <span>Choose</span>
+                                                        <input type="file" accept="image/*" onChange={handleSelectCourseThumb} className="hidden" />
+                                                    </label>
+                                                    {(courseModal.localPreviewUrl || courseModal.thumbnailUrl) && (
+                                                        <button type="button" onClick={() => setCourseModal(p => ({ ...p, thumbnailUrl: '', localPreviewUrl: '', pendingBase64: '' }))} className="px-2.5 py-2 rounded-lg bg-rose-500/10 text-rose-600 shrink-0" title="Remove">
+                                                            <Icon name="x" className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Description (প্রতি লাইন অটো বুলেট হবে) *</label>
+                                                <textarea rows="4" required value={courseModal.description} onChange={e => setCourseModal(p => ({ ...p, description: e.target.value }))} className="w-full input-style px-3 py-2 text-xs leading-relaxed" placeholder="প্রতিটি ফিচার নতুন লাইনে লিখুন..." />
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Duration *</label>
+                                                    <input type="text" required value={courseModal.duration} onChange={e => setCourseModal(p => ({ ...p, duration: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold" placeholder="4 Months" />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Mode *</label>
+                                                    <select value={courseModal.mode} onChange={e => setCourseModal(p => ({ ...p, mode: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold">
+                                                        <option value="Online & Offline">Online &amp; Offline</option>
+                                                        <option value="Online">Online</option>
+                                                        <option value="Offline">Offline</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Course Fee (৳) *</label>
+                                                    <input type="number" min="500" required value={courseModal.fee} onChange={e => setCourseModal(p => ({ ...p, fee: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-numbers font-bold" />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-emerald-600 uppercase mb-1">Advance (৳) *</label>
+                                                    <input type="number" min="500" required value={courseModal.advanceAmount} onChange={e => setCourseModal(p => ({ ...p, advanceAmount: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-numbers font-bold text-emerald-600" />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Status</label>
+                                                    <select value={courseModal.status} onChange={e => setCourseModal(p => ({ ...p, status: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold">
+                                                        <option value="Active">Active</option>
+                                                        <option value="Hidden">Hidden</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Serial</label>
+                                                    <input type="number" min="1" value={courseModal.serial} onChange={e => setCourseModal(p => ({ ...p, serial: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-numbers font-bold" />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Live Preview Card (Right on Desktop, Bottom on Mobile) */}
+                                        <div className="lg:col-span-5 lg:sticky lg:top-0 space-y-2 min-w-0">
+                                            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                                <span className="flex items-center gap-1"><Icon name="eye" className="w-3.5 h-3.5" /> Live Preview</span>
+                                                {courseModal.pendingBase64 && (
+                                                    <span className="text-[10px] text-amber-600 dark:text-amber-400 normal-case font-semibold">সেভ করলে আপলোড হবে</span>
+                                                )}
+                                            </div>
+
+                                            <div className="rounded-2xl border border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#141417] overflow-hidden shadow-sm">
+                                                <div className="relative aspect-video bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#005fb8] flex items-center justify-center overflow-hidden">
+                                                    {(courseModal.localPreviewUrl || courseModal.thumbnailUrl) ? (
+                                                        <img src={courseModal.localPreviewUrl || courseModal.thumbnailUrl} alt="Preview" referrerPolicy="no-referrer" className="w-full h-full object-cover block" />
+                                                    ) : (
+                                                        <div className="text-center text-white/75 p-4 space-y-1">
+                                                            <Icon name="image" className="w-8 h-8 mx-auto opacity-60" />
+                                                            <p className="text-[11px] font-semibold">16:9 Thumbnail Preview</p>
+                                                        </div>
+                                                    )}
+                                                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-nowrap">
+                                                        <span className="px-2 py-0.5 rounded bg-black/75 text-white text-[10px] font-bold whitespace-nowrap">{courseModal.duration || '4 Months'}</span>
+                                                        <span className="px-2 py-0.5 rounded bg-emerald-600/90 text-white text-[10px] font-bold whitespace-nowrap">{courseModal.mode || 'Online & Offline'}</span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="p-4 space-y-2.5">
+                                                    <h4 className="text-base font-bold text-gray-900 dark:text-white leading-snug whitespace-normal break-words">
+                                                        {courseModal.title.trim() || 'কোর্সের টাইটেল এখানে দেখাবে'}
+                                                    </h4>
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-3 whitespace-pre-line">
+                                                        {courseModal.description.trim() || 'কোর্সের বিবরণ এখানে প্রিভিউ হবে...'}
+                                                    </p>
+                                                    <div className="pt-3 border-t border-gray-100 dark:border-white/10 flex items-center justify-between text-xs whitespace-nowrap">
+                                                        <div>
+                                                            <span className="text-[10px] text-gray-400 uppercase font-bold block">Course Fee</span>
+                                                            <span className="text-base font-numbers font-bold text-gray-900 dark:text-white">৳{Number(courseModal.fee || 0).toLocaleString()}</span>
+                                                        </div>
+                                                        <div className="text-right">
+                                                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">Seat Booking</span>
+                                                            <span className="text-sm font-numbers font-bold text-emerald-600 dark:text-emerald-400">৳{Number(courseModal.advanceAmount || 0).toLocaleString()} Adv</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div>
-                                        <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Course Description *</label>
-                                        <textarea rows="3" required value={courseModal.description} onChange={e => setCourseModal(p => ({ ...p, description: e.target.value }))} className="w-full input-style px-3 py-2 text-xs" placeholder="কোর্সে কী কী শেখানো হবে এবং শিক্ষার্থীরা কী বেনিফিট পাবে..." />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2.5">
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Course Duration *</label>
-                                            <input type="text" required value={courseModal.duration} onChange={e => setCourseModal(p => ({ ...p, duration: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold" placeholder="4 Months" />
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Class Mode *</label>
-                                            <select value={courseModal.mode} onChange={e => setCourseModal(p => ({ ...p, mode: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold">
-                                                <option value="Online & Offline">Online &amp; Offline</option>
-                                                <option value="Online">Online Only</option>
-                                                <option value="Offline">Offline Only</option>
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Course Fee (৳) *</label>
-                                            <input type="number" min="500" required value={courseModal.fee} onChange={e => setCourseModal(p => ({ ...p, fee: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-numbers font-bold" />
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-emerald-600 uppercase mb-1">Advance Booking (৳) *</label>
-                                            <input type="number" min="500" required value={courseModal.advanceAmount} onChange={e => setCourseModal(p => ({ ...p, advanceAmount: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-numbers font-bold text-emerald-600" />
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Status</label>
-                                            <select value={courseModal.status} onChange={e => setCourseModal(p => ({ ...p, status: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-bold">
-                                                <option value="Active">Active (Public)</option>
-                                                <option value="Hidden">Hidden</option>
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Display Serial</label>
-                                            <input type="number" min="1" value={courseModal.serial} onChange={e => setCourseModal(p => ({ ...p, serial: e.target.value }))} className="w-full input-style px-3 py-2 text-xs font-numbers font-bold" />
-                                        </div>
-                                    </div>
-                                    <div className="flex justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
-                                        <button type="button" onClick={() => setCourseModal(p => ({ ...p, isOpen: false }))} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-xs font-bold">Cancel</button>
-                                        <button type="submit" disabled={courseModal.saving || courseModal.uploading} className="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold win-button">
-                                            {courseModal.saving ? 'Saving...' : 'Save Course'}
+
+                                    <div className="flex justify-end gap-2 pt-3 border-t border-gray-200/60 dark:border-white/10">
+                                        <button type="button" onClick={() => setCourseModal(p => ({ ...p, isOpen: false }))} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-dark-700 text-xs font-bold whitespace-nowrap">Cancel</button>
+                                        <button type="submit" disabled={courseModal.saving} className="px-6 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap win-button">
+                                            {courseModal.saving && <Icon name="loader" className="w-3.5 h-3.5 animate-spin" />}
+                                            <span>{courseModal.saving ? 'Saving...' : 'Save Course'}</span>
                                         </button>
                                     </div>
                                 </form>
@@ -33593,35 +33638,33 @@ setOrderReceipt(r);
                     {/* TAB 1: REQUESTS & BATCH FORECAST */}
                     {activeSubTab === 'requests' && (
                     <>
-                    {/* KPI Cards */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         <div className="glass-panel p-4 rounded-2xl border border-amber-200/70 dark:border-amber-500/25 bg-amber-500/[0.06]">
-                            <p className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">Pending Review</p>
+                            <p className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400 whitespace-nowrap">Pending</p>
                             <p className="text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-1">{pendingCnt}</p>
                         </div>
                         <div className="glass-panel p-4 rounded-2xl border border-emerald-200/70 dark:border-emerald-500/25 bg-emerald-500/[0.06]">
-                            <p className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Approved Seats</p>
+                            <p className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400 whitespace-nowrap">Approved</p>
                             <p className="text-2xl font-numbers font-bold text-emerald-600 dark:text-emerald-400 mt-1">{approvedCnt}</p>
                         </div>
                         <div className="glass-panel p-4 rounded-2xl border border-blue-200/70 dark:border-blue-500/25 bg-blue-500/[0.06]">
-                            <p className="text-[10px] font-bold uppercase text-[#005fb8] dark:text-[#60cdff]">Advance Collected</p>
+                            <p className="text-[10px] font-bold uppercase text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap">Advance</p>
                             <p className="text-2xl font-numbers font-bold text-[#005fb8] dark:text-[#60cdff] mt-1">৳{totalAdvCollected.toLocaleString()}</p>
                         </div>
                         <div className="glass-panel p-4 rounded-2xl border border-purple-200/70 dark:border-purple-500/25 bg-purple-500/[0.06]">
-                            <p className="text-[10px] font-bold uppercase text-purple-700 dark:text-purple-400">Booked Months</p>
+                            <p className="text-[10px] font-bold uppercase text-purple-700 dark:text-purple-400 whitespace-nowrap">Months</p>
                             <p className="text-2xl font-numbers font-bold text-purple-600 dark:text-purple-400 mt-1">{monthlyForecast.length}</p>
                         </div>
                     </div>
 
-                    {/* 📊 12-Month Future Batch Planner Strip */}
                     {monthlyForecast.length > 0 && (
                         <div className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3">
-                            <div className="flex items-center justify-between gap-2">
-                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                                    <Icon name="bar-chart-2" className="w-4 h-4 text-[#005fb8]" /> Future Batch Demand (Click a month to filter)
+                            <div className="flex items-center justify-between gap-2 flex-nowrap">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-1.5 whitespace-nowrap truncate">
+                                    <Icon name="bar-chart-2" className="w-4 h-4 text-[#005fb8] shrink-0" /> Batch Forecast
                                 </h3>
                                 {monthFilter !== 'All' && (
-                                    <button type="button" onClick={() => setMonthFilter('All')} className="text-[11px] font-bold text-rose-500 hover:underline">Clear Month</button>
+                                    <button type="button" onClick={() => setMonthFilter('All')} className="text-[11px] font-bold text-rose-500 hover:underline whitespace-nowrap shrink-0">Clear</button>
                                 )}
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -33631,9 +33674,9 @@ setOrderReceipt(r);
                                         onClick={() => setMonthFilter(monthFilter === mf.ym ? 'All' : mf.ym)}
                                         className={`p-3 rounded-xl border cursor-pointer transition-all ${monthFilter === mf.ym ? 'bg-blue-500/15 border-[#005fb8]' : 'bg-gray-50/70 dark:bg-dark-800/60 border-gray-200/70 dark:border-white/10 hover:border-[#005fb8]/60'}`}
                                     >
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-xs font-bold text-gray-900 dark:text-white">{moment(mf.ym, 'YYYY-MM').isValid() ? moment(mf.ym, 'YYYY-MM').format('MMM YYYY') : mf.ym}</span>
-                                            <span className="px-2 py-0.5 rounded bg-[#005fb8] text-white text-[10px] font-numbers font-bold">{mf.total} Seats</span>
+                                        <div className="flex items-center justify-between gap-2 flex-nowrap">
+                                            <span className="text-xs font-bold text-gray-900 dark:text-white whitespace-nowrap">{moment(mf.ym, 'YYYY-MM').isValid() ? moment(mf.ym, 'YYYY-MM').format('MMM YYYY') : mf.ym}</span>
+                                            <span className="px-2 py-0.5 rounded bg-[#005fb8] text-white text-[10px] font-numbers font-bold whitespace-nowrap">{mf.total} Seats</span>
                                         </div>
                                         <div className="flex flex-wrap gap-1 mt-2">
                                             {Object.entries(mf.byCourse).map(([cName, cnt]) => (
@@ -33648,15 +33691,14 @@ setOrderReceipt(r);
                         </div>
                     )}
 
-                    {/* Filters & Search */}
                     <div className="glass-panel p-3 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
                         <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-nowrap">
                             {['Pending', 'Approved', 'Rejected', 'All'].map(st => (
-                                <button key={st} type="button" onClick={() => setStatusFilter(st)} className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${statusFilter === st ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>
+                                <button key={st} type="button" onClick={() => setStatusFilter(st)} className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${statusFilter === st ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>
                                     {st}
                                 </button>
                             ))}
-                            <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)} className="input-style px-2.5 py-1.5 text-xs font-semibold ml-1">
+                            <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)} className="input-style px-2.5 py-1.5 text-xs font-semibold ml-1 shrink-0">
                                 <option value="All">All Courses</option>
                                 {courseList.map(c => <option key={c} value={c}>{c}</option>)}
                             </select>
@@ -33667,10 +33709,9 @@ setOrderReceipt(r);
                         </div>
                     </div>
 
-                    {/* Requests List */}
                     <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden divide-y divide-gray-100 dark:divide-white/5">
                         {filteredList.length === 0 ? (
-                            <div className="py-12 text-center text-xs text-gray-500">কোনো প্রি-অ্যাডমিশন রিকোয়েস্ট পাওয়া যায়নি।</div>
+                            <div className="py-12 text-center text-xs text-gray-500">কোনো প্রি-অ্যাডমিশন রিকোয়েস্ট পাওয়া যায়নি।</div>
                         ) : filteredList.map(item => {
                             const isBk = String(item.paymentMethod).toLowerCase() === 'bkash';
                             const isBusy = busyId === item.id;
@@ -33682,7 +33723,7 @@ setOrderReceipt(r);
                                             <div className="flex items-center gap-1.5 flex-wrap">
                                                 <span className="font-bold text-sm text-gray-900 dark:text-white">{item.name}</span>
                                                 <span className="text-[10px] font-mono-code text-gray-400">{item.id}</span>
-                                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${item.status === 'Approved' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : item.status === 'Rejected' ? 'bg-rose-500/15 text-rose-600' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>
+                                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase whitespace-nowrap ${item.status === 'Approved' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : item.status === 'Rejected' ? 'bg-rose-500/15 text-rose-600' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>
                                                     {item.status}
                                                 </span>
                                             </div>
@@ -33692,10 +33733,10 @@ setOrderReceipt(r);
                                             <div className="flex flex-wrap items-center gap-2 text-[11px]">
                                                 <span className="font-mono-code text-gray-500">📞 {item.phone}</span>
                                                 {item.email && <span className="text-gray-400">• {item.email}</span>}
-                                                <span className="px-2 py-0.5 rounded text-white font-bold text-[10px]" style={{ backgroundColor: isBk ? '#E2136E' : '#EC1C24' }}>
+                                                <span className="px-2 py-0.5 rounded text-white font-bold text-[10px] whitespace-nowrap" style={{ backgroundColor: isBk ? '#E2136E' : '#EC1C24' }}>
                                                     {item.paymentMethod} ৳{item.advanceAmount}
                                                 </span>
-                                                <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono-code font-bold text-[10px] border border-emerald-400/30">
+                                                <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono-code font-bold text-[10px] border border-emerald-400/30 whitespace-nowrap">
                                                     TrxID: {item.trxId} ✓
                                                 </span>
                                                 <span className="text-[10px] text-gray-400 font-mono-code">From: {item.senderPhone}</span>
@@ -33703,18 +33744,18 @@ setOrderReceipt(r);
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-1.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-gray-100 dark:border-white/5">
+                                    <div className="flex items-center gap-1.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-gray-100 dark:border-white/5 flex-nowrap">
                                         {item.status === 'Pending' && (
                                             <>
-                                                <button type="button" disabled={isBusy} onClick={() => handleApprove(item)} className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 win-button">
-                                                    <Icon name={isBusy ? 'loader' : 'check-circle'} className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} /> Approve &amp; Admit
+                                                <button type="button" disabled={isBusy} onClick={() => handleApprove(item)} className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap win-button">
+                                                    <Icon name={isBusy ? 'loader' : 'check-circle'} className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} /> Approve
                                                 </button>
-                                                <button type="button" disabled={isBusy} onClick={() => handleReject(item)} className="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white text-xs font-bold win-button">
+                                                <button type="button" disabled={isBusy} onClick={() => handleReject(item)} className="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-600 hover:bg-rose-600 hover:text-white text-xs font-bold whitespace-nowrap win-button">
                                                     Reject
                                                 </button>
                                             </>
                                         )}
-                                        <button type="button" disabled={isBusy} onClick={() => handleDelete(item)} className="p-2 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-500 hover:text-rose-500">
+                                        <button type="button" disabled={isBusy} onClick={() => handleDelete(item)} className="p-2 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-500 hover:text-rose-500 shrink-0">
                                             <Icon name="trash-2" className="w-4 h-4" />
                                         </button>
                                     </div>
@@ -33722,12 +33763,11 @@ setOrderReceipt(r);
                             );
                         })}
                     </div>
-
                     </>
                     )}
 
                     {/* Payment, Binance Pay & Meta Pixel Config Modal */}
-                    <Modal isOpen={showPayCfg} onClose={() => setShowPayCfg(false)} title="bKash / Nagad / Binance & Meta Pixel Settings" maxWidth="max-w-lg" compact={true}>
+                    <Modal isOpen={showPayCfg} onClose={() => setShowPayCfg(false)} title="Payment & Pixel Settings" maxWidth="max-w-lg" compact={true}>
                         <form onSubmit={handleSavePayCfg} className="space-y-3.5">
                             <div className="grid grid-cols-2 gap-2.5">
                                 <div>
@@ -33755,25 +33795,8 @@ setOrderReceipt(r);
                                     <input type="number" min="500" required value={cfgDraft.defaultFee} onChange={e => setCfgDraft(p => ({ ...p, defaultFee: e.target.value }))} className="w-full input-style px-3 py-2 text-sm font-numbers font-bold" />
                                 </div>
                                 <div className="col-span-2">
-                                    <label className="block text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase mb-1">Facebook Meta Pixel ID (Auto Tracks ViewContent &amp; Purchase)</label>
+                                    <label className="block text-[10px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase mb-1">Facebook Meta Pixel ID</label>
                                     <input type="text" value={cfgDraft.pixelId} onChange={e => setCfgDraft(p => ({ ...p, pixelId: e.target.value.replace(/[^0-9]/g, '') }))} className="w-full input-style px-3 py-2 text-sm font-mono-code font-bold" placeholder="e.g. 123456789012345" />
-                                </div>
-                            </div>
-                            <div className="space-y-1.5 pt-2 border-t border-gray-100 dark:border-white/10">
-                                <p className="text-[10px] font-bold uppercase text-gray-500">Course-Specific Fees (Optional)</p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
-                                    {courseList.map(c => (
-                                        <div key={c} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-gray-50 dark:bg-dark-800 border border-gray-200/60 dark:border-white/5">
-                                            <span className="text-xs font-semibold truncate">{c}</span>
-                                            <input
-                                                type="number"
-                                                placeholder={String(cfgDraft.defaultFee)}
-                                                value={cfgDraft.courseFees?.[c] || ''}
-                                                onChange={e => setCfgDraft(p => ({ ...p, courseFees: { ...(p.courseFees || {}), [c]: e.target.value } }))}
-                                                className="w-20 input-style px-2 py-1 text-xs font-numbers font-bold text-right"
-                                            />
-                                        </div>
-                                    ))}
                                 </div>
                             </div>
                             <div className="flex justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
@@ -34452,6 +34475,7 @@ const handleAISubmit = async (e) => {
             const [trashItems, setTrashItems] = useState([]);
             const [preAdmissions, setPreAdmissions] = useState([]);
             const [preBookingCourses, setPreBookingCourses] = useState([]);
+            const [preCoursesLoaded, setPreCoursesLoaded] = useState(false);
             const [paymentConfig, setPaymentConfig] = useState({ bkash: '01642890942', nagad: '01642890942', binancePayId: '836898954', usdRate: 122, accountType: 'Personal', minAdvance: 500, defaultFee: 6000, pixelId: '', courseFees: {} });
             const [preAdmissionCounts, setPreAdmissionCounts] = useState({});
             const [payouts, setPayouts] = useState([]);
@@ -34928,6 +34952,7 @@ const [courseModules, setCourseModules] = useState([]);
                     lastSyncTsRef.current = Date.now();
                     setLoading(false);
                     setSyncing(false);
+                    setPreCoursesLoaded(true);
                     setLastSync(new Date());
                 }
             };
@@ -35970,6 +35995,7 @@ const [courseModules, setCourseModules] = useState([]);
                      <PublicGigDetailView
                          gigId={publicGigState.id}
                          initialGig={publicGigState.initialGig}
+                         paymentConfig={paymentConfig}
                          isDarkMode={isDarkMode}
                          setIsDarkMode={setIsDarkMode}
                          addToast={addToast}
@@ -36051,6 +36077,7 @@ const [courseModules, setCourseModules] = useState([]);
                          setIsDarkMode={setIsDarkMode}
                          publicGigs={publicGigs}
                          preBookingCourses={preBookingCourses}
+                         preCoursesLoading={!preCoursesLoaded && preBookingCourses.length === 0}
                          paymentConfig={paymentConfig}
                          preAdmissionCounts={preAdmissionCounts}
                          onOpenPublicMarketplace={openFullPublicMarketplace}
