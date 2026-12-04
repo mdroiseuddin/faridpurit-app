@@ -37941,7 +37941,7 @@ const [courseModules, setCourseModules] = useState([]);
         <div className={`p-2 bg-[#f0f2f5] dark:bg-[#202c33] shrink-0 ${isChatFullscreen ? 'px-8 md:px-24 py-4' : ''}`}>
             {isSpamBlocked ? (
                 <div className="w-full text-center p-3 text-[13px] text-red-600 bg-red-50 dark:bg-red-900/30 rounded-2xl font-bold border border-red-200 dark:border-red-800 shadow-sm mb-1">
-                    সেশনটি ব্লক করা হয়েছে। দয়া করে WhatsApp-এ যোগাযোগ করুন।
+                    সেশনটি ব্লক করা হয়েছে। দয়া করে WhatsApp -এ যোগাযোগ করুন।
                 </div>
             ) : (
                 <form onSubmit={handleAISubmit} onClick={() => setShowChatSettings(false)} className="flex gap-2 items-end shrink-0 relative z-20">
