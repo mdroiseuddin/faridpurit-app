@@ -2179,7 +2179,7 @@
                       <div className="absolute top-[-15%] left-[-10%] w-[50%] h-[50%] bg-yellow-400/20 dark:bg-yellow-600/10 rounded-full blur-[100px] pointer-events-none"></div>
                       <div className="absolute bottom-[10%] right-[-5%] w-[40%] h-[40%] bg-orange-400/20 dark:bg-orange-600/10 rounded-full blur-[100px] pointer-events-none"></div>
 
-                      {/* Fixed Responsive Header (No-Wrap Official Brand + Clean Mobile Menu Drawer) */}
+                     {/* Fixed Minimal Header + Responsive Slide-In Sidebar (All Devices) */}
                       <nav aria-label="Primary Navigation" className="glass-panel fixed top-0 left-0 w-full z-50 border-b border-gray-200/70 dark:border-white/10 px-3.5 md:px-8 py-2.5 md:py-3">
                           <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 flex-nowrap">
                               {/* Official Logo Icon + Strictly No-Wrap Brand Name */}
@@ -2194,84 +2194,196 @@
                                   </span>
                               </a>
 
-                              {/* Desktop Inline Navigation Menu */}
-                              <div className="hidden lg:flex items-center gap-1.5">
-                                  <button type="button" onClick={scrollToCourses} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 whitespace-nowrap transition-colors">
-                                      Courses
+                              {/* Clean Minimal Right Controls (All Devices) */}
+                              <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+                                  <button
+                                      type="button"
+                                      onClick={() => openPreAdmissionFor()}
+                                      className="hidden sm:inline-flex h-9 px-3.5 items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-1.5 whitespace-nowrap shrink-0 transition-colors win-button"
+                                  >
+                                      <Icon name="calendar-check" className="w-3.5 h-3.5 shrink-0" />
+                                      <span>Pre-Admission</span>
                                   </button>
-                                  <button type="button" onClick={() => openPreAdmissionFor()} className="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 whitespace-nowrap transition-colors">
-                                      Pre-Admission
-                                  </button>
-                                  <button type="button" onClick={() => { playSound('click'); if (typeof onOpenPublicMarketplace === 'function') onOpenPublicMarketplace(); }} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#005fb8] dark:text-[#60cdff] hover:bg-blue-500/10 whitespace-nowrap transition-colors flex items-center gap-1.5">
-                                      <Icon name="store" className="w-3.5 h-3.5" /> Marketplace
-                                  </button>
-                                  <a href="#demo" onClick={() => playSound('click')} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 whitespace-nowrap transition-colors">
-                                      Free Demo
-                                  </a>
-                                  <button type="button" onClick={() => { playSound('click'); setIsDarkMode(!isDarkMode); }} className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/20 transition-colors ml-1" title="Toggle Dark Mode">
-                                      <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
-                                  </button>
-                                  <a href="#login" onClick={() => playSound('click')} className="ml-1 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-gray-900 rounded-xl font-bold text-xs flex items-center gap-1.5 whitespace-nowrap win-button">
-                                      <Icon name="log-in" className="w-3.5 h-3.5" /> Portal Login
-                                  </a>
-                              </div>
-
-                              {/* Mobile / Tablet Compact Controls: Quick Login + Hamburger Menu Bar */}
-                              <div className="flex lg:hidden items-center gap-2 shrink-0 flex-nowrap">
-                                  <a href="#login" onClick={() => playSound('click')} className="h-9 px-3 flex items-center justify-center bg-yellow-400 hover:bg-yellow-500 text-gray-900 rounded-xl font-bold text-xs gap-1 whitespace-nowrap shrink-0 win-button">
+                                  <a
+                                      href="#login"
+                                      onClick={() => playSound('click')}
+                                      className="h-9 px-3 sm:px-4 flex items-center justify-center bg-yellow-400 hover:bg-yellow-500 text-gray-900 rounded-xl font-bold text-xs gap-1.5 whitespace-nowrap shrink-0 transition-colors win-button"
+                                  >
                                       <Icon name="log-in" className="w-3.5 h-3.5 shrink-0" />
                                       <span>Login</span>
                                   </a>
                                   <button
                                       type="button"
-                                      onClick={() => { playSound('click'); setMobileMenuOpen(prev => !prev); }}
-                                      aria-label="Open Menu"
-                                      className="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 dark:bg-white/10 text-gray-800 dark:text-white border border-gray-200/80 dark:border-white/10 shrink-0"
+                                      onClick={() => { playSound('click'); setMobileMenuOpen(true); }}
+                                      aria-label="Open Navigation Sidebar"
+                                      className="h-9 px-2.5 sm:px-3 flex items-center justify-center gap-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/20 text-gray-800 dark:text-white border border-gray-200/80 dark:border-white/10 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
                                   >
-                                      <Icon name={mobileMenuOpen ? 'x' : 'menu'} className="w-5 h-5" />
+                                      <Icon name="menu" className="w-4 h-4 shrink-0" />
+                                      <span className="hidden sm:inline">Menu</span>
                                   </button>
                               </div>
                           </div>
+                      </nav>
 
-                          {/* Responsive Dropdown Menu Drawer (Mobile & Tablet) */}
-                          {mobileMenuOpen && (
-                              <div className="lg:hidden mt-3 pt-3 border-t border-gray-200/70 dark:border-white/10 space-y-1.5 max-w-7xl mx-auto animate-in fade-in">
-                                  <button type="button" onClick={scrollToCourses} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/10 flex items-center justify-between">
-                                      <span className="flex items-center gap-2.5"><Icon name="graduation-cap" className="w-4 h-4 text-[#005fb8]" /> Courses &amp; Syllabus</span>
-                                      <Icon name="chevron-right" className="w-4 h-4 text-gray-400" />
-                                  </button>
-                                  <button type="button" onClick={() => openPreAdmissionFor()} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 flex items-center justify-between">
-                                      <span className="flex items-center gap-2.5"><Icon name="calendar-check" className="w-4 h-4 text-emerald-600" /> Pre-Admission (Book Future Seat)</span>
-                                      <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-600 text-white">৳500 Adv</span>
-                                  </button>
-                                  <button type="button" onClick={() => { setMobileMenuOpen(false); playSound('click'); if (typeof onOpenPublicMarketplace === 'function') onOpenPublicMarketplace(); }} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-[#005fb8] dark:text-[#60cdff] hover:bg-blue-500/10 flex items-center justify-between">
-                                      <span className="flex items-center gap-2.5"><Icon name="store" className="w-4 h-4" /> Freelance Marketplace</span>
-                                      <Icon name="chevron-right" className="w-4 h-4 opacity-60" />
-                                  </button>
-                                  <a href="#demo" onClick={() => { setMobileMenuOpen(false); playSound('click'); }} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/10 flex items-center justify-between">
-                                      <span className="flex items-center gap-2.5"><Icon name="sparkles" className="w-4 h-4 text-amber-500" /> Book Free Demo / Consultation</span>
-                                      <Icon name="chevron-right" className="w-4 h-4 text-gray-400" />
-                                  </a>
-                                  <a href="#signup" onClick={() => { setMobileMenuOpen(false); playSound('click'); }} className="w-full px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/10 flex items-center justify-between">
-                                      <span className="flex items-center gap-2.5"><Icon name="user-plus" className="w-4 h-4 text-purple-500" /> Student Registration</span>
-                                      <Icon name="chevron-right" className="w-4 h-4 text-gray-400" />
-                                  </a>
-                                  <div className="pt-2 mt-1 border-t border-gray-200/60 dark:border-white/10 flex items-center justify-between px-3 py-1.5">
-                                      <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-2">
-                                          <Icon name={isDarkMode ? 'moon' : 'sun'} className="w-4 h-4 text-amber-500" />
-                                          {isDarkMode ? 'Dark Mode Active' : 'Light Mode Active'}
-                                      </span>
+                      {/* Minimal Responsive Slide-In Sidebar Drawer (Mobile, Tablet & Desktop) */}
+                      {ReactDOM.createPortal(
+                          <div
+                              className={`fixed inset-0 z-[9998] transition-opacity duration-200 ${mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+                              aria-hidden={!mobileMenuOpen}
+                          >
+                              {/* Backdrop */}
+                              <div
+                                  className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+                                  onClick={() => { playSound('click'); setMobileMenuOpen(false); }}
+                              />
+
+                              {/* Slide-In Sidebar Panel */}
+                              <aside
+                                  className={`absolute top-0 right-0 h-[100dvh] w-[288px] max-w-[85vw] bg-white dark:bg-[#141417] border-l border-gray-200/80 dark:border-white/10 shadow-2xl flex flex-col transition-transform duration-300 ease-out ${mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'}`}
+                              >
+                                  {/* Sidebar Header */}
+                                  <div className="px-4 py-3.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
+                                      <div className="flex items-center gap-2 min-w-0">
+                                          <img
+                                              src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgfKRu6gbAKqQoIlMxINP7mnBcaoVrBuzacyV4NQsp_YvhKqCBYPJ2ixy7Im9qovlwVDE77rW3P-akLkVXOTlWY6tEThwQJILDDAN_1dCx_mDu92WSgtvX9sQMBMDi_-rqZIEMQVJUypFmG66rXmmJ0lkTD1ECNpKiixXTWyouqFAApTI2WiMtN8_GzJgPB/s192-rw/Faridpur%20It%20Institute%20Red%20Logo%20Icon%20webp.webp"
+                                              alt="Faridpur IT"
+                                              className="w-7 h-7 rounded-md object-contain shrink-0"
+                                          />
+                                          <span className="text-sm font-bold text-gray-900 dark:text-white whitespace-nowrap truncate">
+                                              Faridpur IT
+                                          </span>
+                                      </div>
+                                      <button
+                                          type="button"
+                                          onClick={() => { playSound('click'); setMobileMenuOpen(false); }}
+                                          aria-label="Close Sidebar"
+                                          className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-rose-500/15 text-gray-500 hover:text-rose-600 dark:bg-white/10 dark:text-gray-300 flex items-center justify-center transition-colors shrink-0"
+                                      >
+                                          <Icon name="x" className="w-4 h-4" />
+                                      </button>
+                                  </div>
+
+                                  {/* Sidebar Navigation Items */}
+                                  <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+                                      <div className="space-y-1">
+                                          <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-1.5">
+                                              Explore
+                                          </p>
+                                          <button
+                                              type="button"
+                                              onClick={() => { playSound('click'); setMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="home" className="w-4 h-4 text-gray-400 shrink-0" />
+                                              <span>Home</span>
+                                          </button>
+                                          <button
+                                              type="button"
+                                              onClick={scrollToCourses}
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="graduation-cap" className="w-4 h-4 text-[#005fb8] shrink-0" />
+                                              <span>Courses &amp; Pre-Booking</span>
+                                          </button>
+                                          <button
+                                              type="button"
+                                              onClick={() => openPreAdmissionFor()}
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/[0.09] hover:bg-emerald-500/15 flex items-center justify-between gap-2 whitespace-nowrap transition-colors"
+                                          >
+                                              <span className="flex items-center gap-3">
+                                                  <Icon name="calendar-check" className="w-4 h-4 text-emerald-600 shrink-0" />
+                                                  <span>Book Future Seat</span>
+                                              </span>
+                                              <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9.5px] font-numbers">
+                                                  ৳500
+                                              </span>
+                                          </button>
+                                          <button
+                                              type="button"
+                                              onClick={() => { setMobileMenuOpen(false); playSound('click'); if (typeof onOpenPublicMarketplace === 'function') onOpenPublicMarketplace(); }}
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="store" className="w-4 h-4 text-[#005fb8] shrink-0" />
+                                              <span>Freelance Marketplace</span>
+                                          </button>
+                                          <a
+                                              href="#demo"
+                                              onClick={() => { setMobileMenuOpen(false); playSound('click'); }}
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="sparkles" className="w-4 h-4 text-amber-500 shrink-0" />
+                                              <span>Free Demo / Consultation</span>
+                                          </a>
+                                      </div>
+
+                                      <div className="space-y-1 pt-3 border-t border-gray-100 dark:border-white/[0.06]">
+                                          <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-1.5">
+                                              Student Portal
+                                          </p>
+                                          <a
+                                              href="#login"
+                                              onClick={() => { setMobileMenuOpen(false); playSound('click'); }}
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="log-in" className="w-4 h-4 text-yellow-500 shrink-0" />
+                                              <span>Portal Login</span>
+                                          </a>
+                                          <a
+                                              href="#signup"
+                                              onClick={() => { setMobileMenuOpen(false); playSound('click'); }}
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="user-plus" className="w-4 h-4 text-purple-500 shrink-0" />
+                                              <span>Student Registration</span>
+                                          </a>
+                                      </div>
+
+                                      <div className="space-y-1 pt-3 border-t border-gray-100 dark:border-white/[0.06]">
+                                          <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-1.5">
+                                              Connect
+                                          </p>
+                                          <a
+                                              href="https://faridpurit.com/"
+                                              target="_blank"
+                                              rel="noreferrer"
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="globe" className="w-4 h-4 text-sky-500 shrink-0" />
+                                              <span>Official Website</span>
+                                          </a>
+                                          <a
+                                              href="https://wa.me/8801642890942"
+                                              target="_blank"
+                                              rel="noreferrer"
+                                              className="w-full px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center gap-3 whitespace-nowrap transition-colors"
+                                          >
+                                              <Icon name="message-circle" className="w-4 h-4 text-emerald-500 shrink-0" />
+                                              <span>WhatsApp Support</span>
+                                          </a>
+                                      </div>
+                                  </div>
+
+                                  {/* Sidebar Footer: Minimal Theme Switcher */}
+                                  <div className="p-3.5 border-t border-gray-200/70 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.02] space-y-2.5 shrink-0">
                                       <button
                                           type="button"
                                           onClick={() => { playSound('click'); setIsDarkMode(!isDarkMode); }}
-                                          className="px-3 py-1 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold"
+                                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-white/[0.06] border border-gray-200/80 dark:border-white/10 flex items-center justify-between text-xs font-bold text-gray-700 dark:text-gray-200 transition-colors"
                                       >
-                                          Switch Theme
+                                          <span className="flex items-center gap-2 whitespace-nowrap">
+                                              <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4 text-amber-500 shrink-0" />
+                                              <span>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</span>
+                                          </span>
+                                          <span className="text-[10px] font-semibold text-gray-400">Switch</span>
                                       </button>
+                                      <p className="text-[10px] text-center text-gray-400 font-medium">
+                                          Faridpur IT Institute • Rajendra College Rd
+                                      </p>
                                   </div>
-                              </div>
-                          )}
-                      </nav>
+                              </aside>
+                          </div>,
+                          document.body
+                      )}
 
                       {/* Hero Section (Single Primary H1 for Strong Semantic SEO) */}
                       <main className="flex-1 flex flex-col justify-center items-center px-4 relative z-10 py-10 md:py-16 text-center w-full box-border mt-8">
