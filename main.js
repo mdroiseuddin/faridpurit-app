@@ -543,6 +543,51 @@
       if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
     });
 
+    // P2. Review Portal Interactive Form
+    var revToggle = document.getElementById('toggleReviewFormBtn');
+    var revCancel = document.getElementById('cancelReviewFormBtn');
+    var revBox = document.getElementById('fitReviewFormBox');
+    var revForm = document.getElementById('fitPortalReviewForm');
+    var revGrid = document.getElementById('fitPortalReviewsGrid');
+    if (revToggle && revBox) {
+      revToggle.addEventListener('click', function () { revBox.classList.toggle('open'); });
+    }
+    if (revCancel && revBox) {
+      revCancel.addEventListener('click', function () { revBox.classList.remove('open'); });
+    }
+    if (revForm) {
+      revForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('submitReviewBtn');
+        var oldTxt = btn ? btn.textContent : 'রিভিউ জমা দিন';
+        if (btn) { btn.textContent = 'জমা হচ্ছে...'; btn.disabled = true; }
+        try {
+          var fd = new FormData(revForm);
+          var res = await fetch(BOOKING_FORM_API, { method: 'POST', body: fd });
+          if (res.ok) {
+            if (revGrid) {
+              var card = document.createElement('div');
+              card.className = 'fit-review-card';
+              card.innerHTML =
+                '<div class="fit-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>' +
+                '<p style="font-size:14.5px;color:#334155;line-height:1.6;margin:0;">“' + String(revForm.Address.value || '').replace(/</g, '&lt;') + '”</p>' +
+                '<div class="fit-review-author"><div><strong>' + String(revForm.Name.value || '').replace(/</g, '&lt;') + '</strong><span>Just Submitted</span></div><span class="fit-tag-blue">New</span></div>';
+              revGrid.insertBefore(card, revGrid.firstChild);
+            }
+            revForm.reset();
+            if (revBox) revBox.classList.remove('open');
+            alert('ধন্যবাদ! আপনার মূল্যবান রিভিউটি সফলভাবে জমা হয়েছে।');
+          } else {
+            alert('দুঃখিত, আবার চেষ্টা করুন।');
+          }
+        } catch (err) {
+          alert('ইন্টারনেট সংযোগ চেক করুন।');
+        } finally {
+          if (btn) { btn.textContent = oldTxt; btn.disabled = false; }
+        }
+      });
+    }
+
     // Q. Samira AI Chatbot
     var toggleBtn = document.getElementById('fitChatToggleBtn');
     var closeBtn = document.getElementById('fitChatClose');
