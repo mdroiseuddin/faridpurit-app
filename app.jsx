@@ -39993,7 +39993,7 @@ const [courseModules, setCourseModules] = useState([]);
                     </button>
                 </div>
                 
-                {/* Submit Button - WhatsApp Green Style */}
+                {/* Submit Button - WhatsApp Green Stylee */}
                 <button id="ai-submit-btn" type="submit" disabled={aiLoading || !aiInput.trim()} className="w-11 h-11 bg-[#00a884] text-white rounded-full flex items-center justify-center shrink-0 shadow-sm hover:bg-[#008f6f] transition-all disabled:opacity-50 z-20">
                     <Icon name={aiLoading ? "loader" : "send"} className={`w-5 h-5 ${aiLoading ? 'animate-spin' : 'ml-0.5'}`} />
                 </button>
