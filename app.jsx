@@ -36815,6 +36815,7 @@ const handleAISubmit = async (e) => {
                 setActivityLogs([]);
                 setMarketplaceGigs([]);
                 setMarketplaceProfiles([]);
+                setServerDueLock(null);
                 setAuth(null);
                 window.location.hash = '';
                 setTimeout(() => { sessionLogoutLockRef.current = false; }, 1500);
@@ -37068,6 +37069,7 @@ const [courseModules, setCourseModules] = useState([]);
             const [hubInquiries, setHubInquiries] = useState([]);
             const [jobsList, setJobsList] = useState([]);
             const [jobApplications, setJobApplications] = useState([]);
+            const [serverDueLock, setServerDueLock] = useState(null);
             const [loading, setLoading] = useState(false); // লেআউট কখনোই ফুল-স্ক্রিন লোডারে আটকাবে না
 
             // 🟢 GLOBAL SMART AUTOCOMPLETE ENGINE (SECURE & ISOLATED)
@@ -37380,6 +37382,7 @@ const [courseModules, setCourseModules] = useState([]);
                 setHubInquiries(d.hubInquiries || []);
                 setJobsList(d.jobs || []);
                 setJobApplications(d.jobApplications || []);
+                if (d.dueLock !== undefined) setServerDueLock(d.dueLock);
                 if (d.myPortfolioConfig) setMyPortfolioConfig(d.myPortfolioConfig);
                 if (typeof d.communityTodayCount === 'number') {
                     setCommunityAllTodayCount(d.communityTodayCount);
@@ -37833,13 +37836,68 @@ const [courseModules, setCourseModules] = useState([]);
                 const totalMyDue = useMemo(() => {
                     if (auth?.role !== 'Student') return 0;
                     
-                    // 🟢 প্রথমে studentLeads থেকে due চেক করা (সবচেয়ে সঠিক ডাটার জন্য)
+                    // 🟢 প্রথমে studentLeads থেকে due চেক করা (সবচেয়ে সঠিক ডাটার জন্য)
                     const myLead = studentLeads.find(s => s.phone === auth?.userId || String(s.name).toLowerCase() === String(auth?.name || auth?.username).toLowerCase());
                     if (myLead && Number(myLead.due) > 0) return Number(myLead.due);
 
-                    // 🟢 যদি lead-এ না পায়, তবে Orders থেকে due যোগ করবে
+                    // 🟢 যদি lead-এ না পায়, তবে Orders থেকে due যোগ করবে
                     return myFilteredOrders.reduce((sum, o) => sum + (Number(o.Due) || Number(o.due) || 0), 0);
                 }, [myFilteredOrders, studentLeads, auth]);
+
+                // 🔒 ৬০+ দিন ভর্তির মেয়াদ ও বকেয়া থাকলে স্টুডেন্ট অ্যাপ লক চেক
+                const activeDueLock = useMemo(() => {
+                    if (!auth || auth.role !== 'Student') return null;
+
+                    if (serverDueLock) {
+                        return serverDueLock.isLocked ? serverDueLock : null;
+                    }
+                    if (auth.dueLock && auth.dueLock.isLocked) {
+                        return auth.dueLock;
+                    }
+
+                    const normId = (v) => String(v || '').replace(/^'/, '').replace(/^\+88/, '').replace(/\s+/g, '').toLowerCase();
+                    const uId = normId(auth.userId);
+                    const uNm = normId(auth.name || auth.username);
+                    const myRows = (studentLeads || []).filter(s =>
+                        (uId && (normId(s.phone) === uId || normId(s.id) === uId)) ||
+                        (uNm && normId(s.name) === uNm)
+                    );
+
+                    let overdueDue = 0;
+                    let maxDays = 0;
+                    let admDateStr = '';
+                    let courseStr = auth.course || '';
+
+                    myRows.forEach(row => {
+                        const stLow = String(row.status || '').trim().toLowerCase();
+                        if (['pending', 'not interested', 'interested', 'following'].includes(stLow)) return;
+                        const dAmt = Math.max(0, Number(row.due || 0));
+                        const rawDt = toSafeYMD(row.admissionDate) || toSafeYMD(row.timestamp);
+                        if (dAmt > 0 && rawDt) {
+                            const days = moment().startOf('day').diff(moment(rawDt, 'YYYY-MM-DD').startOf('day'), 'days');
+                            if (days > 60) {
+                                overdueDue += dAmt;
+                                if (days > maxDays) {
+                                    maxDays = days;
+                                    admDateStr = rawDt;
+                                    if (row.interestedIn) courseStr = row.interestedIn;
+                                }
+                            }
+                        }
+                    });
+
+                    if (overdueDue > 0 && maxDays > 60) {
+                        return {
+                            isLocked: true,
+                            dueAmount: overdueDue,
+                            daysPassed: maxDays,
+                            admissionDate: admDateStr,
+                            course: courseStr,
+                            studentName: auth.name || auth.username || 'Student'
+                        };
+                    }
+                    return null;
+                }, [auth, serverDueLock, studentLeads]);
 
                useEffect(() => {
                     if (auth && !loading && totalMyDue !== undefined) {
@@ -38773,6 +38831,99 @@ const [courseModules, setCourseModules] = useState([]);
                  </>
              );
          }
+
+         if (activeDueLock && activeDueLock.isLocked) {
+             const waRaw = String(paymentConfig?.bkash || '01642890942').replace(/[^0-9]/g, '');
+             const waIntl = waRaw.startsWith('01') ? '88' + waRaw : (waRaw || '8801642890942');
+             const waMsg = `আসসালামু আলাইকুম, আমার নাম ${activeDueLock.studentName || auth?.name} (${auth?.userId})। আমার কোর্সের ৳${Number(activeDueLock.dueAmount || 0).toLocaleString()} বকেয়া রয়েছে। আমি বকেয়া পরিশোধ করে অ্যাপের অ্যাক্সেস ফিরে পেতে চাই।`;
+
+             return (
+                 <div className="min-h-[100dvh] w-full bg-gray-50 dark:bg-[#0d0d0f] text-gray-900 dark:text-gray-100 flex items-center justify-center p-4" style={{ fontFamily: "'Hind Siliguri', 'Segoe UI', sans-serif" }}>
+                     <ToastContainer toasts={toasts} removeToast={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
+                     <div className="w-full max-w-md bg-white dark:bg-[#161618] rounded-3xl border border-rose-200/80 dark:border-rose-500/30 shadow-2xl overflow-hidden">
+                         <div className="h-1.5 w-full bg-gradient-to-r from-rose-600 via-amber-500 to-[#005fb8]" />
+                         <div className="p-6 sm:p-7 text-center space-y-4">
+                             <div className="w-16 h-16 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-300/50 dark:border-rose-500/30">
+                                 <Icon name="lock" className="w-8 h-8" />
+                             </div>
+
+                             <div className="space-y-1.5">
+                                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold uppercase tracking-wider">
+                                     Access Locked • 60+ Days Overdue
+                                 </span>
+                                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white leading-snug">
+                                     আগে বকেয়া পরিশোধ করুন
+                                 </h2>
+                                 <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                                     প্রিয় <strong className="text-gray-900 dark:text-white">{activeDueLock.studentName || auth?.name}</strong>, আপনার ভর্তির দিন থেকে <strong className="text-rose-600 dark:text-rose-400 font-numbers">{activeDueLock.daysPassed} দিন</strong> পার হয়ে গেছে কিন্তু এখনো বকেয়া পরিশোধ করা হয়নি। আগে বকেয়া পরিশোধ করুন, তাহলে আপনি আবার অ্যাপের সব ফিচারে অ্যাক্সেস ফিরে পাবেন।
+                                 </p>
+                             </div>
+
+                             <div className="p-4 rounded-2xl bg-rose-500/[0.07] dark:bg-rose-500/[0.12] border border-rose-200/70 dark:border-rose-500/25 space-y-2 text-xs text-left">
+                                 <div className="flex justify-between items-center pb-2 border-b border-rose-200/60 dark:border-white/10">
+                                     <span className="text-gray-600 dark:text-gray-300 font-semibold">মোট বকেয়া (Due Amount)</span>
+                                     <span className="text-xl font-numbers font-extrabold text-rose-600 dark:text-rose-400">
+                                         ৳{Number(activeDueLock.dueAmount || 0).toLocaleString()}
+                                     </span>
+                                 </div>
+                                 {activeDueLock.course && (
+                                     <div className="flex justify-between items-center gap-2">
+                                         <span className="text-gray-500 dark:text-gray-400">কোর্স</span>
+                                         <span className="font-bold text-gray-800 dark:text-gray-200 truncate">{activeDueLock.course}</span>
+                                     </div>
+                                 )}
+                                 {activeDueLock.admissionDate && (
+                                     <div className="flex justify-between items-center gap-2">
+                                         <span className="text-gray-500 dark:text-gray-400">ভর্তির তারিখ</span>
+                                         <span className="font-numbers font-bold text-gray-800 dark:text-gray-200">
+                                             {moment(activeDueLock.admissionDate, 'YYYY-MM-DD').format('DD MMM YYYY')}
+                                         </span>
+                                     </div>
+                                 )}
+                                 <div className="pt-2 border-t border-rose-200/60 dark:border-white/10 text-[11px] text-gray-600 dark:text-gray-300">
+                                     bKash / Nagad ({paymentConfig?.accountType || 'Personal'}): <strong className="font-mono-code text-gray-900 dark:text-white">{paymentConfig?.bkash || '01642890942'}</strong>
+                                 </div>
+                             </div>
+
+                             <div className="space-y-2 pt-1">
+                                 <a
+                                     href={`https://wa.me/${waIntl}?text=${encodeURIComponent(waMsg)}`}
+                                     target="_blank"
+                                     rel="noreferrer"
+                                     className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm win-button"
+                                 >
+                                     <Icon name="message-circle" className="w-4 h-4" /> বকেয়া পরিশোধে যোগাযোগ করুন (WhatsApp)
+                                 </a>
+
+                                 <div className="grid grid-cols-2 gap-2">
+                                     <button
+                                         type="button"
+                                         disabled={syncing}
+                                         onClick={() => { if (typeof playSound === 'function') playSound('click'); fetchOrders(false); }}
+                                         className="py-2.5 rounded-xl bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-60 win-button"
+                                     >
+                                         <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                                         <span>{syncing ? 'চেক হচ্ছে...' : 'অ্যাক্সেস চেক করুন'}</span>
+                                     </button>
+                                     <button
+                                         type="button"
+                                         onClick={() => handleLogout(false)}
+                                         className="py-2.5 rounded-xl bg-gray-100 hover:bg-rose-50 dark:bg-dark-800 dark:hover:bg-rose-900/30 text-gray-700 dark:text-gray-200 hover:text-rose-600 text-xs font-bold flex items-center justify-center gap-1.5 win-button"
+                                     >
+                                         <Icon name="power" className="w-3.5 h-3.5" /> লগআউট
+                                     </button>
+                                 </div>
+                             </div>
+
+                             <p className="text-[11px] text-gray-400 pt-1">
+                                 বকেয়া পরিশোধ করে অফিসকে জানালে এবং সিস্টেমে আপডেট হলেই অ্যাক্সেস অটোমেটিক চালু হয়ে যাবে।
+                             </p>
+                         </div>
+                     </div>
+                 </div>
+             );
+         }
+
             return (
                 <div className="flex h-[100dvh] w-full max-w-[100vw] overflow-hidden text-gray-800 dark:text-gray-200 transition-colors bg-cover bg-center">
                     {/* 🧠 Global Smart Suggestions (Auto-Suggests Saved Usernames, Emails & Phones App-Wide) */}
@@ -40007,7 +40158,7 @@ const [courseModules, setCourseModules] = useState([]);
                     </button>
                 </div>
                 
-                {/* Submit Button - WhatsApp Green Stylee */}
+                {/* Submit Button - WhatsApp Green Style */}
                 <button id="ai-submit-btn" type="submit" disabled={aiLoading || !aiInput.trim()} className="w-11 h-11 bg-[#00a884] text-white rounded-full flex items-center justify-center shrink-0 shadow-sm hover:bg-[#008f6f] transition-all disabled:opacity-50 z-20">
                     <Icon name={aiLoading ? "loader" : "send"} className={`w-5 h-5 ${aiLoading ? 'animate-spin' : 'ml-0.5'}`} />
                 </button>
