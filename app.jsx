@@ -37875,7 +37875,7 @@ const [courseModules, setCourseModules] = useState([]);
                         const rawDt = toSafeYMD(row.admissionDate) || toSafeYMD(row.timestamp);
                         if (dAmt > 0 && rawDt) {
                             const days = moment().startOf('day').diff(moment(rawDt, 'YYYY-MM-DD').startOf('day'), 'days');
-                            if (days > 60) {
+                            if (days > 30) {
                                 overdueDue += dAmt;
                                 if (days > maxDays) {
                                     maxDays = days;
@@ -37886,7 +37886,7 @@ const [courseModules, setCourseModules] = useState([]);
                         }
                     });
 
-                    if (overdueDue > 0 && maxDays > 60) {
+                    if (overdueDue > 0 && maxDays > 30) {
                         return {
                             isLocked: true,
                             dueAmount: overdueDue,
@@ -38849,7 +38849,7 @@ const [courseModules, setCourseModules] = useState([]);
 
                              <div className="space-y-1.5">
                                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold uppercase tracking-wider">
-                                     Access Locked • 60+ Days Overdue
+                                     Access Locked • 30+ Days Overdue
                                  </span>
                                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white leading-snug">
                                      আগে বকেয়া পরিশোধ করুন
@@ -40158,7 +40158,7 @@ const [courseModules, setCourseModules] = useState([]);
                     </button>
                 </div>
                 
-                {/* Submit Button - WhatsApp Green Stylee */}
+                {/* Submit Button - WhatsApp Green Style */}
                 <button id="ai-submit-btn" type="submit" disabled={aiLoading || !aiInput.trim()} className="w-11 h-11 bg-[#00a884] text-white rounded-full flex items-center justify-center shrink-0 shadow-sm hover:bg-[#008f6f] transition-all disabled:opacity-50 z-20">
                     <Icon name={aiLoading ? "loader" : "send"} className={`w-5 h-5 ${aiLoading ? 'animate-spin' : 'ml-0.5'}`} />
                 </button>
