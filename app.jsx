@@ -2641,10 +2641,19 @@
               const [isSpamBlocked, setIsSpamBlocked] = useState(false);
               const chatEndRef = useRef(null);
 
-              // 🟢 Clean Hash Routing (SEO Friendly: /#login, /#signup, /#demo)
+              const closeAuthModals = () => {
+                  setShowLoginModal(false);
+                  setShowRegisterModal(false);
+                  setShowDemoModal(false);
+                  if (['#login', '#signup', '#register', '#demo', '#consultation'].includes(window.location.hash.toLowerCase())) {
+                      try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+                  }
+              };
+
+              // 🟢 Bulletproof Hash + Direct Click Routing (Always Opens Original React Modals)
               useEffect(() => {
-                  const handleHash = () => {
-                      const hash = window.location.hash;
+                  const openByHash = (rawHash) => {
+                      const hash = String(rawHash || '').toLowerCase();
                       if (hash === '#login') { setShowLoginModal(true); setShowRegisterModal(false); setShowDemoModal(false); }
                       else if (hash === '#signup' || hash === '#register') { setShowRegisterModal(true); setShowLoginModal(false); setShowDemoModal(false); }
                       else if (hash === '#demo' || hash === '#consultation') {
@@ -2653,9 +2662,29 @@
                       }
                       else { setShowLoginModal(false); setShowRegisterModal(false); setShowDemoModal(false); }
                   };
+
+                  const handleHash = () => openByHash(window.location.hash);
+
+                  // হ্যাশ আগেই #login থাকলেও দ্বিতীয়বার ক্লিক করলে যেন সাথে সাথে মডাল ওপেন হয়
+                  const handleAuthLinkClick = (e) => {
+                      const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                      if (!a) return;
+                      const href = String(a.getAttribute('href') || '').trim().toLowerCase();
+                      if (['#login', '#signup', '#register', '#demo', '#consultation'].includes(href)) {
+                          e.preventDefault();
+                          setMobileMenuOpen(false);
+                          openByHash(href);
+                          try { window.history.replaceState(null, '', window.location.pathname + window.location.search + href); } catch (err) {}
+                      }
+                  };
+
                   window.addEventListener('hashchange', handleHash);
+                  document.addEventListener('click', handleAuthLinkClick);
                   handleHash();
-                  return () => window.removeEventListener('hashchange', handleHash);
+                  return () => {
+                      window.removeEventListener('hashchange', handleHash);
+                      document.removeEventListener('click', handleAuthLinkClick);
+                  };
               }, []);
 
               useEffect(() => {
