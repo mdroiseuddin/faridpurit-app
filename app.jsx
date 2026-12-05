@@ -3708,6 +3708,71 @@
                           </main>
                   </div>
 
+                {/* 🚀 RESPONSIVE & THEMED LOGIN MODAL */}
+                  {showLoginModal && (
+                      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 dark:bg-black/70 backdrop-blur-sm transition-all" onClick={closeAuthModals}>
+                          <div className="w-full max-w-[420px] bg-white dark:bg-[#161616] p-6 sm:p-8 rounded-[24px] shadow-[0_20px_60px_rgba(0,0,0,0.12)] dark:shadow-2xl modal-enter relative border border-gray-200 dark:border-white/5 overflow-hidden" onClick={e => e.stopPropagation()}>
+                              <div className="absolute inset-0 overflow-hidden pointer-events-none flex items-center justify-center">
+                                  <div className="w-[300px] h-[300px] bg-yellow-400/10 dark:bg-[#60cdff]/5 rounded-full blur-[90px] animate-pulse"></div>
+                              </div>
+
+                              <button type="button" onClick={() => { playSound('cancel'); closeAuthModals(); }} className="absolute top-4 right-4 p-2 text-gray-500 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-[#202020] hover:bg-gray-200 dark:hover:bg-[#333] rounded-full transition-colors z-20">
+                                  <Icon name="x" className="w-4 h-4" />
+                              </button>
+
+                              <div className="text-center mb-6 mt-1 relative z-10">
+                                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight mb-1.5">Portal Login</h2>
+                                  <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium">
+                                      Don&apos;t have an account? <a href="#signup" onClick={() => playSound('click')} className="text-[#005fb8] dark:text-[#60cdff] hover:underline font-bold transition-colors">Create Account</a>
+                                  </p>
+                              </div>
+
+                              <form onSubmit={handleLogin} className="space-y-4 relative z-10">
+                                  <div className="relative flex items-center group">
+                                      <Icon name="user" className="w-4 h-4 absolute left-4 text-gray-400 dark:text-gray-500 group-focus-within:text-[#005fb8] dark:group-focus-within:text-[#60cdff] transition-colors" />
+                                      <input
+                                          type="text"
+                                          required
+                                          autoFocus
+                                          value={cred.userId}
+                                          onChange={e => setCred({ ...cred, userId: e.target.value })}
+                                          className="w-full bg-gray-50 dark:bg-[#1e1e1e] border border-gray-200 dark:border-transparent text-gray-900 dark:text-white text-sm font-medium rounded-xl pl-11 pr-4 py-3.5 focus:outline-none focus:ring-1 focus:ring-[#005fb8] dark:focus:ring-[#60cdff]/50 transition-all placeholder-gray-400 dark:placeholder-gray-500"
+                                          placeholder="User ID / Username"
+                                      />
+                                  </div>
+
+                                  <div className="relative flex items-center group">
+                                      <Icon name="lock" className="w-4 h-4 absolute left-4 text-gray-400 dark:text-gray-500 group-focus-within:text-[#005fb8] dark:group-focus-within:text-[#60cdff] transition-colors" />
+                                      <input
+                                          type={showPassword ? 'text' : 'password'}
+                                          required
+                                          value={cred.password}
+                                          onChange={e => setCred({ ...cred, password: e.target.value })}
+                                          className="w-full bg-gray-50 dark:bg-[#1e1e1e] border border-gray-200 dark:border-transparent text-gray-900 dark:text-white text-sm font-medium rounded-xl pl-11 pr-11 py-3.5 focus:outline-none focus:ring-1 focus:ring-[#005fb8] dark:focus:ring-[#60cdff]/50 transition-all placeholder-gray-400 dark:placeholder-gray-500"
+                                          placeholder="Password"
+                                      />
+                                      <button
+                                          type="button"
+                                          onClick={() => setShowPassword(p => !p)}
+                                          className="absolute right-3.5 text-gray-400 hover:text-gray-700 dark:hover:text-white p-1 transition-colors"
+                                      >
+                                          <Icon name={showPassword ? 'eye-off' : 'eye'} className="w-4 h-4" />
+                                      </button>
+                                  </div>
+
+                                  <button
+                                      type="submit"
+                                      disabled={cred.loading}
+                                      className="w-full bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-3.5 rounded-xl transition-all flex justify-center items-center gap-2 text-sm shadow-md disabled:opacity-50 win-button"
+                                  >
+                                      {cred.loading ? <Icon name="loader" className="w-5 h-5 animate-spin" /> : <Icon name="log-in" className="w-5 h-5" />}
+                                      {cred.loading ? 'Signing In...' : 'Login to Portal'}
+                                  </button>
+                              </form>
+                          </div>
+                      </div>
+                  )}
+
                 {/* 🚀 RESPONSIVE & WIDE REGISTER MODAL (2 Columns on PC) */}
                   {showRegisterModal && (
                       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 dark:bg-black/70 backdrop-blur-sm transition-all" onClick={() => {setShowRegisterModal(false); window.location.hash = '';}}>
