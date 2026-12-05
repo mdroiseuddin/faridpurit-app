@@ -9638,7 +9638,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                     <p className="hidden sm:block text-xs text-gray-500 mt-0.5 truncate">Manage service inquiries &amp; follow-ups.</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 flex-nowrap">
-                    {auth?.role === 'Admin' && (
+                    {['Admin', 'Manager'].includes(auth?.role) && (
                         <button
                             type="button"
                             onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setShowMoney(prev => !prev); }}
@@ -9647,10 +9647,10 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                                     ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-700 dark:text-emerald-300'
                                     : 'bg-white dark:bg-dark-800 border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300'
                             }`}
-                            title={showMoney ? 'Hide Amounts' : 'Show Amounts'}
+                            title={showMoney ? 'Hide Amounts' : 'Show Due Amounts'}
                         >
                             <Icon name={showMoney ? 'eye' : 'eye-off'} className="w-3.5 h-3.5 shrink-0" />
-                            <span className="hidden sm:inline">{showMoney ? 'Hide ৳' : 'Show ৳'}</span>
+                            <span className="hidden sm:inline">{auth?.role === 'Admin' ? (showMoney ? 'Hide ৳' : 'Show ৳') : (showMoney ? 'Hide Due' : 'Show Due')}</span>
                         </button>
                     )}
                     <button onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setFormData(defaultFormState); setShowAddModal(true); }} className="h-9 px-3.5 sm:px-4 bg-[#facc15] hover:bg-[#eab308] text-gray-900 rounded-xl font-bold shadow-sm flex items-center justify-center gap-1.5 text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 win-button">
@@ -13709,22 +13709,24 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 </div>
             </div>
 
-            {/* 💰 Dynamic Filtered Paid & Due Cards (Visible Only When Admin Clicks "Show ৳") */}
-            {auth?.role === 'Admin' && showMoney && (
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                    <div className="p-4 sm:p-5 rounded-2xl bg-emerald-500/[0.08] dark:bg-emerald-500/[0.12] border border-emerald-200/70 dark:border-emerald-500/25 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">
-                                Paid ({filterCourse === 'All' ? 'All Courses' : filterCourse})
-                            </p>
-                            <p className="text-xl sm:text-2xl font-numbers font-bold text-emerald-700 dark:text-emerald-300 mt-1 truncate">
-                                ৳{filteredPaidTotal.toLocaleString()}
-                            </p>
+            {/* 💰 Dynamic Filtered Paid & Due Cards (Admin: Paid+Due | Manager: Due Only) */}
+            {((auth?.role === 'Admin' && showMoney) || (auth?.role === 'Manager' && (showMoney || filterStatus === 'Due'))) && (
+                <div className={`grid gap-3 sm:gap-4 ${auth?.role === 'Admin' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    {auth?.role === 'Admin' && (
+                        <div className="p-4 sm:p-5 rounded-2xl bg-emerald-500/[0.08] dark:bg-emerald-500/[0.12] border border-emerald-200/70 dark:border-emerald-500/25 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">
+                                    Paid ({filterCourse === 'All' ? 'All Courses' : filterCourse})
+                                </p>
+                                <p className="text-xl sm:text-2xl font-numbers font-bold text-emerald-700 dark:text-emerald-300 mt-1 truncate">
+                                    ৳{filteredPaidTotal.toLocaleString()}
+                                </p>
+                            </div>
+                            <span className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0">
+                                {filterStatus}
+                            </span>
                         </div>
-                        <span className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0">
-                            {filterStatus}
-                        </span>
-                    </div>
+                    )}
                     <div className="p-4 sm:p-5 rounded-2xl bg-rose-500/[0.08] dark:bg-rose-500/[0.12] border border-rose-200/70 dark:border-rose-500/25 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 truncate">
@@ -13777,7 +13779,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     <th className="px-4 py-3 font-bold w-[140px] max-w-[160px]">Contact Info</th>
                                     <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">Course</th>
                                     <th className="px-4 py-3 font-bold w-[100px] max-w-[120px]">Status</th>
-                                    {auth?.role === 'Admin' && showMoney && <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">Financial</th>}
+                                    {((auth?.role === 'Admin' && showMoney) || (auth?.role === 'Manager' && (showMoney || filterStatus === 'Due'))) && <th className="px-4 py-3 font-bold w-[120px] max-w-[140px]">{auth?.role === 'Admin' ? 'Financial' : 'Due'}</th>}
                                     <th className="px-4 py-3 font-bold w-[140px] max-w-[160px]">Timeline</th>
                                     <th className="px-4 py-3 font-bold w-[130px] max-w-[150px]">Last Updated</th>
                                     {/* 🟢 Sticky Actions Header */}
@@ -13862,10 +13864,12 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         </td>
                                         
                                         {/* 5. Financial (Paid, Due) */}
-                                        {auth?.role === 'Admin' && showMoney && (
+                                        {((auth?.role === 'Admin' && showMoney) || (auth?.role === 'Manager' && (showMoney || filterStatus === 'Due'))) && (
 <td className="px-4 py-3 align-middle font-numbers w-[120px] max-w-[140px]">
     <div className="flex flex-col gap-0.5 w-full min-w-0">
-        <p className="text-green-600 dark:text-green-400 font-bold text-[11px] truncate flex items-center gap-1"><Icon name="check-circle" className="w-3 h-3 shrink-0"/> Paid: ৳{(Number(lead.paid)||0).toLocaleString()}</p>
+        {auth?.role === 'Admin' && (
+            <p className="text-green-600 dark:text-green-400 font-bold text-[11px] truncate flex items-center gap-1"><Icon name="check-circle" className="w-3 h-3 shrink-0"/> Paid: ৳{(Number(lead.paid)||0).toLocaleString()}</p>
+        )}
         <p className={`text-[11px] font-bold truncate flex items-center gap-1 ${Number(lead.due) > 0 ? 'text-red-500 dark:text-red-400' : 'text-gray-400 dark:text-gray-500'}`}><Icon name="alert-circle" className="w-3 h-3 shrink-0"/> Due: ৳{(Number(lead.due)||0).toLocaleString()}</p>
     </div>
 </td>
@@ -24382,7 +24386,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                                 <div className="flex flex-col gap-0.5 mt-auto mb-1">
                                                     {cell.dIncome > 0 && auth?.role === 'Admin' && <span className="text-[8px] md:text-[9px] font-bold text-green-700 dark:text-green-400 bg-green-100/50 dark:bg-green-900/30 px-1 rounded truncate leading-tight">+৳{cell.dIncome}</span>}
                                                     {cell.dExp > 0 && auth?.role === 'Admin' && <span className="text-[8px] md:text-[9px] font-bold text-red-700 dark:text-red-400 bg-red-100/50 dark:bg-red-900/30 px-1 rounded truncate leading-tight">-৳{cell.dExp}</span>}
-                                                    {cell.dDue > 0 && auth?.role === 'Admin' && <span className="text-[8px] md:text-[9px] font-bold text-orange-700 dark:text-orange-400 bg-orange-100/50 dark:bg-orange-900/30 px-1 rounded truncate leading-tight">Due: ৳{cell.dDue}</span>}
+                                                    {cell.dDue > 0 && ['Admin', 'Manager'].includes(auth?.role) && <span className="text-[8px] md:text-[9px] font-bold text-orange-700 dark:text-orange-400 bg-orange-100/50 dark:bg-orange-900/30 px-1 rounded truncate leading-tight">Due: ৳{cell.dDue}</span>}
                                                 </div>
 
                                                {/* Desktop Only Task Title Preview */}
@@ -36283,6 +36287,239 @@ const SmartPhoneAction = ({ phone }) => {
         };
 
         // ==========================================
+        // 💰 MANAGER DUE COLLECTION CENTER (STUDENTS + CLIENTS + PROJECTS)
+        // ==========================================
+        const ManagerDueCollectionPanel = ({ orders = [], addToast }) => {
+            const [tab, setTab] = useState('All'); // 'All' | 'Student' | 'Client'
+            const [searchQ, setSearchQ] = useState('');
+            const [showAll, setShowAll] = useState(false);
+
+            const dueItems = useMemo(() => {
+                return (orders || [])
+                    .filter(o => {
+                        const st = String(o.Status || '').trim().toLowerCase();
+                        if (st === 'cancelled' || st === 'fake' || st === 'incomplete') return false;
+                        return (Number(o.Due) || 0) > 0;
+                    })
+                    .map(o => {
+                        const src = String(o.sourceSheet || '');
+                        const addr = String(o.Address || '').toLowerCase();
+                        const cname = String(o.CourseName || '').toLowerCase();
+                        const isStudent = src === 'StudentLeads' || addr.includes('academy') || addr.includes('student') || cname.includes('(academy)');
+                        const isProject = src === 'Projects' || addr.includes('project') || cname.includes('(project)');
+                        const type = isStudent ? 'Student' : (isProject ? 'Project' : 'Client');
+                        const targetHash = isStudent ? '#enrollments' : (isProject ? '#projects' : (src === 'ClientLeads' ? '#clients' : '#orders'));
+
+                        return {
+                            id: o.TrxID || `${o.Name}-${o.Phone}`,
+                            name: o.Name || 'Unknown',
+                            phone: String(o.Phone || '').replace(/^'/, '').trim(),
+                            title: o.CourseName || o.Address || 'Service',
+                            due: Math.round(Number(o.Due) || 0),
+                            date: o.Timestamp,
+                            type,
+                            targetHash
+                        };
+                    })
+                    .sort((a, b) => b.due - a.due);
+            }, [orders]);
+
+            const totalDueSum = dueItems.reduce((s, x) => s + x.due, 0);
+            const studentDueItems = dueItems.filter(x => x.type === 'Student');
+            const clientDueItems = dueItems.filter(x => x.type !== 'Student');
+            const studentDueSum = studentDueItems.reduce((s, x) => s + x.due, 0);
+            const clientDueSum = clientDueItems.reduce((s, x) => s + x.due, 0);
+
+            const filteredDue = useMemo(() => {
+                const q = searchQ.trim().toLowerCase();
+                return dueItems.filter(item => {
+                    if (tab === 'Student' && item.type !== 'Student') return false;
+                    if (tab === 'Client' && item.type === 'Student') return false;
+                    if (q && !(`${item.name} ${item.phone} ${item.title} ${item.id}`.toLowerCase().includes(q))) return false;
+                    return true;
+                });
+            }, [dueItems, tab, searchQ]);
+
+            const visibleList = showAll ? filteredDue : filteredDue.slice(0, 8);
+
+            const getWaPhone = (ph) => {
+                let clean = String(ph || '').replace(/[^0-9]/g, '');
+                if (clean.startsWith('01') && clean.length === 11) clean = '88' + clean;
+                return clean;
+            };
+
+            const getReminderUrl = (item) => {
+                const wa = getWaPhone(item.phone);
+                if (!wa || wa.length < 10) return null;
+                const msg = `আসসালামু আলাইকুম ${item.name},\nFaridpur IT Institute থেকে বলছি। আপনার "${item.title}" বাবদ ৳${item.due.toLocaleString()} বকেয়া রয়েছে। অনুগ্রহ করে দ্রুত বকেয়া টাকা পরিশোধ করে সহযোগিতা করবেন।\nধন্যবাদ।`;
+                return `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+            };
+
+            return (
+                <div className="glass-panel rounded-2xl border border-rose-200/70 dark:border-rose-500/25 overflow-hidden shadow-sm">
+                    {/* Header */}
+                    <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-rose-500/[0.08] via-amber-500/[0.04] to-transparent border-b border-gray-200/60 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                <Icon name="wallet" className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                                <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white truncate">
+                                    Due Collection List (বকেয়া কালেকশন)
+                                </h3>
+                                <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                                    মোট {dueItems.length} জনের কাছে বকেয়া রয়েছে • ১ ক্লিকে কল বা WhatsApp রিমাইন্ডার পাঠান
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center bg-white dark:bg-dark-800 px-3 py-1.5 rounded-xl border border-gray-200/80 dark:border-white/10 w-full sm:w-56">
+                            <Icon name="search" className="w-3.5 h-3.5 text-gray-400 mr-2 shrink-0" />
+                            <input
+                                type="text"
+                                value={searchQ}
+                                onChange={e => setSearchQ(e.target.value)}
+                                placeholder="নাম বা ফোন দিয়ে খুঁজুন..."
+                                className="bg-transparent border-none outline-none w-full text-xs font-medium text-gray-800 dark:text-white"
+                            />
+                        </div>
+                    </div>
+
+                    {/* 3 Summary KPIs */}
+                    <div className="p-3.5 sm:p-4 space-y-3.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div
+                                onClick={() => setTab('All')}
+                                className={`p-3 rounded-xl border cursor-pointer transition-all ${tab === 'All' ? 'bg-rose-500/[0.12] border-rose-400 dark:border-rose-500/60' : 'bg-rose-500/[0.05] border-rose-200/60 dark:border-rose-500/20'}`}
+                            >
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Total Due (মোট বাকি)</p>
+                                <p className="text-xl sm:text-2xl font-numbers font-bold text-rose-600 dark:text-rose-400 mt-0.5">৳{totalDueSum.toLocaleString()}</p>
+                                <p className="text-[10px] text-gray-500 dark:text-gray-400">{dueItems.length} জন বাকি</p>
+                            </div>
+
+                            <div
+                                onClick={() => setTab('Student')}
+                                className={`p-3 rounded-xl border cursor-pointer transition-all ${tab === 'Student' ? 'bg-blue-500/[0.12] border-[#005fb8]' : 'bg-blue-500/[0.05] border-blue-200/60 dark:border-blue-500/20'}`}
+                            >
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#005fb8] dark:text-[#60cdff]">Student Due (স্টুডেন্ট)</p>
+                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-0.5">৳{studentDueSum.toLocaleString()}</p>
+                                <p className="text-[10px] text-gray-500 dark:text-gray-400">{studentDueItems.length} জন স্টুডেন্ট</p>
+                            </div>
+
+                            <div
+                                onClick={() => setTab('Client')}
+                                className={`p-3 rounded-xl border cursor-pointer transition-all ${tab === 'Client' ? 'bg-amber-500/[0.14] border-amber-500' : 'bg-amber-500/[0.06] border-amber-200/60 dark:border-amber-500/20'}`}
+                            >
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Client &amp; Project Due</p>
+                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-0.5">৳{clientDueSum.toLocaleString()}</p>
+                                <p className="text-[10px] text-gray-500 dark:text-gray-400">{clientDueItems.length} জন ক্লায়েন্ট/প্রজেক্ট</p>
+                            </div>
+                        </div>
+
+                        {/* Due Person List */}
+                        {filteredDue.length === 0 ? (
+                            <div className="py-8 text-center rounded-xl border border-dashed border-gray-200 dark:border-white/10 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                এই ক্যাটাগরিতে কোনো বকেয়া নেই!
+                            </div>
+                        ) : (
+                            <div className="rounded-xl border border-gray-200/70 dark:border-white/10 bg-white/80 dark:bg-[#141417] divide-y divide-gray-100 dark:divide-white/5 overflow-hidden">
+                                {visibleList.map((item, idx) => {
+                                    const waUrl = getReminderUrl(item);
+                                    const cleanTel = String(item.phone || '').replace(/[^0-9+]/g, '');
+                                    return (
+                                        <div key={`${item.id}-${idx}`} className="p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-black/[0.015] dark:hover:bg-white/[0.02]">
+                                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                                <UserAvatar name={item.name} size="sm" />
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                        <span className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate">{item.name}</span>
+                                                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                                                            item.type === 'Student'
+                                                                ? 'bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff]'
+                                                                : item.type === 'Project'
+                                                                    ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400'
+                                                                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                        }`}>
+                                                            {item.type}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                                                        {item.title}{cleanTel && cleanTel !== 'N/A' ? ` • ${cleanTel}` : ''}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 dark:border-white/5">
+                                                <span className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 font-numbers font-bold text-xs sm:text-sm whitespace-nowrap">
+                                                    Due: ৳{item.due.toLocaleString()}
+                                                </span>
+
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    {cleanTel && cleanTel.length >= 6 && (
+                                                        <a
+                                                            href={`tel:${cleanTel}`}
+                                                            className="w-8 h-8 rounded-lg bg-purple-500/10 hover:bg-purple-600 text-purple-600 hover:text-white flex items-center justify-center transition-colors"
+                                                            title={`Call ${cleanTel}`}
+                                                        >
+                                                            <Icon name="phone" className="w-3.5 h-3.5" />
+                                                        </a>
+                                                    )}
+                                                    {waUrl && (
+                                                        <a
+                                                            href={waUrl}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="w-8 h-8 rounded-lg bg-emerald-500/15 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:text-emerald-400 flex items-center justify-center transition-colors"
+                                                            title="Send WhatsApp Due Reminder"
+                                                        >
+                                                            <Icon name="message-circle" className="w-3.5 h-3.5" />
+                                                        </a>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            if (typeof window.playSound === 'function') window.playSound('click');
+                                                            const copyStr = `${item.name} (${cleanTel || 'N/A'}) — ${item.title} | Due: ৳${item.due}`;
+                                                            if (navigator.clipboard) navigator.clipboard.writeText(copyStr);
+                                                            if (typeof addToast === 'function') addToast('বকেয়া তথ্য কপি হয়েছে!', 'success');
+                                                        }}
+                                                        className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:text-[#005fb8] flex items-center justify-center transition-colors"
+                                                        title="Copy Details"
+                                                    >
+                                                        <Icon name="copy" className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <a
+                                                        href={item.targetHash}
+                                                        onClick={() => { if (typeof window.playSound === 'function') window.playSound('click'); }}
+                                                        className="h-8 px-2.5 rounded-lg bg-[#005fb8] hover:bg-[#004a94] text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap win-button"
+                                                    >
+                                                        Collect <Icon name="arrow-right" className="w-3 h-3" />
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        {filteredDue.length > 8 && (
+                            <div className="text-center pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAll(p => !p)}
+                                    className="px-4 py-1.5 rounded-xl bg-gray-100 dark:bg-dark-800 text-xs font-bold text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-white/10 win-button"
+                                >
+                                    {showAll ? 'কম দেখুন' : `আরও দেখুন (মোট ${filteredDue.length} জন)`}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
         // MAIN APP COMPONENT
         // ==========================================
         const App = () => {
@@ -39278,6 +39515,11 @@ const [courseModules, setCourseModules] = useState([]);
                                   {currentRoute === 'dashboard' && auth?.role === 'Public' && (
                                       <PublicDashboardView auth={auth} cityListings={cityListings} jobs={jobsList} marketplaceGigs={marketplaceGigs} preBookingCourses={preBookingCourses} />
                                   )}
+                                  {currentRoute === 'dashboard' && auth?.role === 'Manager' && (
+                                      <div className="mb-5">
+                                          <ManagerDueCollectionPanel orders={orders} addToast={addToast} />
+                                      </div>
+                                  )}
                                   {currentRoute === 'dashboard' && !['Student', 'Public'].includes(auth?.role) && (
                             <DashboardView
                                 orders={myFilteredOrders}
@@ -39993,7 +40235,7 @@ const [courseModules, setCourseModules] = useState([]);
                     </button>
                 </div>
                 
-                {/* Submit Button - WhatsApp Green Stylee */}
+                {/* Submit Button - WhatsApp Green Style */}
                 <button id="ai-submit-btn" type="submit" disabled={aiLoading || !aiInput.trim()} className="w-11 h-11 bg-[#00a884] text-white rounded-full flex items-center justify-center shrink-0 shadow-sm hover:bg-[#008f6f] transition-all disabled:opacity-50 z-20">
                     <Icon name={aiLoading ? "loader" : "send"} className={`w-5 h-5 ${aiLoading ? 'animate-spin' : 'ml-0.5'}`} />
                 </button>
