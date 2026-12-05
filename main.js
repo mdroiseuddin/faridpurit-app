@@ -544,12 +544,34 @@
       if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
     });
 
-    // P1. Auto-Hide Empty Category Sections (Shows Automatically When Posts Exist)
+    // P1. Auto-Hide Empty Sections, Empty Hero Post Box & Placeholder Ads (Zero Blank White Space!)
     document.querySelectorAll('.post-grid-container').forEach(function (sec) {
       var grid = sec.querySelector('.grid-layout');
       if (!grid || grid.id === 'cat-education-box') return;
       var hasPostCards = grid.querySelectorAll('article.grid-card').length > 0;
-      if (!hasPostCards) sec.style.display = 'none';
+      if (!hasPostCards) {
+        sec.style.display = 'none';
+        sec.classList.add('fit-empty-hide');
+      }
+    });
+
+    // ব্লগে পোস্ট কম বা না থাকলে খালি Hero Post বক্স হাইড করে দেবে
+    var heroLayout = document.querySelector('.home-hero-layout');
+    if (heroLayout) {
+      var hasHeroPost = heroLayout.querySelectorAll('.hero-featured article, .hero-list article').length > 0;
+      if (!hasHeroPost) heroLayout.style.display = 'none';
+    }
+
+    // যেসব AdSense স্লটে এখনো আসল Publisher ID বসানো হয়নি (ca-pub-####), সেগুলো সাথে সাথেই কলাপ্স করবে
+    document.querySelectorAll('.responsive-ad-wrapper').forEach(function (wrap) {
+      var ins = wrap.querySelector('ins.adsbygoogle');
+      if (ins) {
+        var client = String(ins.getAttribute('data-ad-client') || '');
+        if (!client || client.indexOf('#') !== -1) {
+          wrap.classList.add('collapsed-ad');
+          wrap.style.display = 'none';
+        }
+      }
     });
 
     // P2. Review Portal Login Gate (Redirects Users to Faridpur IT App Login)
