@@ -111,9 +111,15 @@
                 const now = Date.now(); const users = {};
                 snap.forEach(function (d) {
                     const v = d.data();
-                    if (v && v.lastSeen && now - v.lastSeen < 45000) {
-                        if (v.userId) users[String(v.userId)] = true;
-                        if (v.name) users[String(v.name)] = true;
+                    if (v && v.lastSeen && now - v.lastSeen < 60000) {
+                        [v.userId, v.name].forEach(function (k) {
+                            if (!k) return;
+                            const raw = String(k).trim();
+                            users[raw] = true;
+                            users[raw.toLowerCase()] = true;
+                            const digits = raw.replace(/\D/g, '');
+                            if (digits) { users[digits] = true; users[digits.slice(-11)] = true; }
+                        });
                     }
                 });
                 onUsers(users);
@@ -135,12 +141,14 @@
         const PresenceDot = ({ userId, name, status, className = 'w-2.5 h-2.5' }) => {
             const [online, setOnline] = useState(false);
             useEffect(() => fitPresenceSubscribe(users => {
-                setOnline(Boolean(users[String(userId || '')] || users[String(name || '')]));
+                const keys = [userId, name].flatMap(k => { const r = String(k || '').trim(); const d = r.replace(/\D/g, ''); return [r, r.toLowerCase(), d, d.slice(-11)]; });
+                setOnline(keys.some(k => k && users[k]));
             }), [userId, name]);
             if (/(dropout|dropped|expelled|reject|blocked|banned)/i.test(String(status || ''))) return null;
             return (
-                <span title={online ? 'Active now' : ''}
-                    className={`absolute bottom-0 right-0 ${className} bg-green-500 border-2 border-white dark:border-[#0b141a] rounded-full ${online ? 'animate-pulse shadow-[0_0_10px_3px_rgba(34,197,94,0.85)]' : ''}`}>
+                <span title={online ? 'Active now' : ''} className={`absolute bottom-0 right-0 ${className} aspect-square shrink-0`}>
+                    {online && <span className="absolute inset-0 rounded-full bg-green-400/70 animate-ping" style={{ animationDuration: '1.8s' }}></span>}
+                    <span className={`absolute inset-0 aspect-square rounded-full bg-[#31a24c] border-2 border-white dark:border-[#0b141a] box-border ${online ? 'shadow-[0_0_8px_2px_rgba(49,162,76,0.75)]' : ''}`}></span>
                 </span>
             );
         };
