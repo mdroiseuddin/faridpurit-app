@@ -82,6 +82,44 @@
             }, function (err) { console.warn('FIT realtime listen', err); });
         }
 
+        async function fitPresenceStart(auth) {
+            try {
+                const db = await fitFirebaseDb(); if (!db || !auth) return function () {};
+                const fs = FIT_FIREBASE._fs;
+                const ref = fs.doc(db, 'presence', FIT_FIREBASE.clientId);
+                const beat = function () {
+                    fs.setDoc(ref, {
+                        userId: String(auth.userId || auth.username || '').slice(0, 79),
+                        name: String(auth.name || auth.username || '').slice(0, 79),
+                        role: String(auth.role || '').slice(0, 39),
+                        clientId: FIT_FIREBASE.clientId,
+                        lastSeen: Date.now()
+                    }).catch(function () {});
+                };
+                beat();
+                const iv = setInterval(function () { if (!document.hidden) beat(); }, 15000);
+                const onVis = function () { if (!document.hidden) beat(); };
+                document.addEventListener('visibilitychange', onVis);
+                return function () { clearInterval(iv); document.removeEventListener('visibilitychange', onVis); fs.deleteDoc(ref).catch(function () {}); };
+            } catch (e) { return function () {}; }
+        }
+
+        async function fitPresenceListen(onUsers) {
+            const db = await fitFirebaseDb(); if (!db) return function () {};
+            const fs = FIT_FIREBASE._fs;
+            return fs.onSnapshot(fs.collection(db, 'presence'), function (snap) {
+                const now = Date.now(); const users = {};
+                snap.forEach(function (d) {
+                    const v = d.data();
+                    if (v && v.lastSeen && now - v.lastSeen < 45000) {
+                        if (v.userId) users[String(v.userId)] = true;
+                        if (v.name) users[String(v.name)] = true;
+                    }
+                });
+                onUsers(users);
+            }, function (err) { console.warn('FIT presence listen', err); });
+        }
+
         // ⚙️ GLOBAL CURRENCY SETTINGS
         const CURRENCY_SYMBOL = "৳";
 
@@ -2756,6 +2794,10 @@
                   if (chatEndRef.current) chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
               }, [chatMessages, isChatOpen]);
 
+              useEffect(() => {
+                  if (isChatOpen) { try { fetch(API_URL, { method: 'GET', mode: 'no-cors' }).catch(() => {}); } catch (e) {} }
+              }, [isChatOpen]);
+
              const handlePublicChatSubmit = async (e) => {
                   e.preventDefault();
                   if (!chatInput.trim() || isSpamBlocked) return;
@@ -2777,7 +2819,7 @@
                           body: JSON.stringify({
                               action: 'public_ai_chat',
                               message: userMsg,
-                              history: chatMessages.slice(1),
+                              history: chatMessages.slice(-6),
                               sessionId: sessionId,
                               userContext: userContext,
                               appContext: scanLiveAppContext({ route: 'home', totalGigs: publicGigs.length })
@@ -25488,6 +25530,8 @@ const SmartPhoneAction = ({ phone }) => {
             const [lightboxImg, setLightboxImg] = useState(null);
             const [typedWelcome, setTypedWelcome] = useState('');
             const [showScrollBottomBtn, setShowScrollBottomBtn] = useState(false);
+            const [onlineUsers, setOnlineUsers] = useState({});
+            const [confirmDeleteId, setConfirmDeleteId] = useState(null);
             const [unreadBelowCount, setUnreadBelowCount] = useState(0);
             const chatFeedRef = useRef(null);
             const isNearBottomRef = useRef(true);
@@ -25613,6 +25657,13 @@ const SmartPhoneAction = ({ phone }) => {
                 isFetchingRef.current = false;
                 setIsLoading(false);
             };
+
+            useEffect(() => {
+                let unsubP = null; let cancelledP = false;
+                fitPresenceListen(setOnlineUsers).then(u => { if (cancelledP) u(); else unsubP = u; });
+                const tickP = setInterval(() => setOnlineUsers(prev => ({ ...prev })), 20000);
+                return () => { cancelledP = true; clearInterval(tickP); if (unsubP) unsubP(); };
+            }, []);
 
             useEffect(() => {
                 fetchMessages();
@@ -25956,12 +26007,22 @@ const SmartPhoneAction = ({ phone }) => {
             };
 
             const deleteMessage = async (id) => {
-                if(!window.confirm("Permanently delete this message?")) return;
                 playAudio('cancel');
+                setConfirmDeleteId(null);
                 deletedIdsRef.current.set(id, Date.now());
                 pendingLocalMsgsRef.current.delete(id);
-                setMessages(prev => prev.filter(m => m.id !== id));
-                try { await executeAPI({ action: 'delete_community_chat', id }); } catch(e) {}
+                const backup = messages;
+                setMessages(prev => {
+                    const next = prev.filter(m => m.id !== id);
+                    try { localStorage.setItem(CACHE_KEY, JSON.stringify(next.slice(-50))); } catch (e) {}
+                    return next;
+                });
+                try {
+                    const res = await executeAPI({ action: 'delete_community_chat', id });
+                    const data = await res.json();
+                    if (data && data.success) { addToast('মেসেজ ডিলিট হয়েছে', 'success'); fetchMessages(); }
+                    else { deletedIdsRef.current.delete(id); setMessages(backup); addToast((data && data.message) || 'ডিলিট হয়নি, আবার চেষ্টা করুন', 'error'); }
+                } catch(e) { deletedIdsRef.current.delete(id); setMessages(backup); addToast('ডিলিট হয়নি, আবার চেষ্টা করুন', 'error'); }
             };
 
             // 🟢 WhatsApp Style Image Iframe Preview & Responsive File Card
@@ -26183,7 +26244,9 @@ const SmartPhoneAction = ({ phone }) => {
                                                         className="w-7 h-7 sm:w-9 sm:h-9 rounded-full object-cover bg-white border border-gray-200 dark:border-white/10"
                                                         alt="Avatar"
                                                     />
-                                                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white dark:border-[#0b141a] rounded-full"></span>
+                                                    {(onlineUsers[String(msg.senderId)] || onlineUsers[String(msg.senderName)]) && (
+                                                        <span title="Active now" className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white dark:border-[#0b141a] rounded-full"></span>
+                                                    )}
                                                 </div>
                                             </div>
                                             
@@ -26270,11 +26333,16 @@ const SmartPhoneAction = ({ phone }) => {
                                                                 <Icon name="corner-up-left" className="w-3.5 h-3.5"/>
                                                             </button>
                                                         )}
-                                                        {isAdmin && (
-                                                            <button onClick={() => deleteMessage(msg.id)} className="p-1.5 text-gray-500 hover:text-white bg-white/90 dark:bg-[#202c33] hover:bg-red-500 transition-colors rounded-md border border-gray-200/60 dark:border-white/10" title="Delete">
-                                                                <Icon name="trash-2" className="w-3.5 h-3.5"/>
+                                                        {isAdmin && (confirmDeleteId === msg.id ? (
+                                                            <span className="flex items-center gap-1 bg-white dark:bg-[#202c33] border border-red-300 rounded-md px-1.5 py-1">
+                                                                <button type="button" onClick={() => deleteMessage(msg.id)} className="text-[10px] font-bold bg-red-500 text-white px-2 py-1 rounded">Delete</button>
+                                                                <button type="button" onClick={() => setConfirmDeleteId(null)} className="text-[10px] font-bold bg-gray-200 dark:bg-white/10 px-2 py-1 rounded">না</button>
+                                                            </span>
+                                                        ) : (
+                                                            <button type="button" onClick={() => setConfirmDeleteId(msg.id)} className="p-2 text-gray-500 hover:text-white bg-white/90 dark:bg-[#202c33] hover:bg-red-500 transition-colors rounded-md border border-gray-200/60 dark:border-white/10" title="Delete">
+                                                                <Icon name="trash-2" className="w-4 h-4"/>
                                                             </button>
-                                                        )}
+                                                        ))}
                                                     </div>
                                                 </div>
                                             </div>
@@ -36889,6 +36957,22 @@ const handleAISubmit = async (e) => {
             };
 
             const executeAPI = async (payload) => {
+                const isWrite = payload.action && !/^(get_|login|logout|verify_|public_|global_|ai_|step)/.test(payload.action);
+                if (isWrite) {
+                    if (!FIT_FIREBASE._inflight) FIT_FIREBASE._inflight = {};
+                    const dupKey = payload.action + ':' + JSON.stringify(payload);
+                    if (FIT_FIREBASE._inflight[dupKey]) {
+                        const prevRes = await FIT_FIREBASE._inflight[dupKey];
+                        return prevRes.clone();
+                    }
+                    FIT_FIREBASE._inflight[dupKey] = executeAPIInner(payload);
+                    try { return await FIT_FIREBASE._inflight[dupKey]; }
+                    finally { setTimeout(() => { delete FIT_FIREBASE._inflight[dupKey]; }, 1500); }
+                }
+                return executeAPIInner(payload);
+            };
+
+            const executeAPIInner = async (payload) => {
                 let currentAuth = auth;
                 try { if (!currentAuth) currentAuth = JSON.parse(localStorage.getItem('faridpurit_auth')); } catch (e) {}
                 const securePayload = {
@@ -37597,8 +37681,15 @@ const [courseModules, setCourseModules] = useState([]);
             useEffect(() => {
                 if (!auth) return;
                 let unsub = null; let cancelled = false; let timer = null;
-                fitRealtimeListen(() => { if (cancelled) return; clearTimeout(timer); timer = setTimeout(() => { if (!document.hidden) fetchOrders(true); }, 300); }).then(u => { unsub = u; });
+                fitRealtimeListen(() => { if (cancelled) return; clearTimeout(timer); timer = setTimeout(() => { if (!document.hidden) fetchOrders(true); }, 50); }).then(u => { unsub = u; });
                 return () => { cancelled = true; clearTimeout(timer); if (unsub) unsub(); };
+            }, [auth?.userId]);
+
+            useEffect(() => {
+                if (!auth) return;
+                let stop = null; let cancelled = false;
+                fitPresenceStart(auth).then(fn => { if (cancelled) fn(); else stop = fn; });
+                return () => { cancelled = true; if (stop) stop(); };
             }, [auth?.userId]);
 
             // 🔴 AUTO LIVE BADGE ENGINE: কোনো সেকশনে না ঢুকলেও সাথে সাথে ও প্রতি ২০ সেকেন্ডে সব ব্যাজ অটো আপডেট হবে
