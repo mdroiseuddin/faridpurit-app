@@ -16,6 +16,73 @@
         // ==========================================
         const API_URL = "https://script.google.com/macros/s/AKfycbxysqx7gymV_FY0gWBKN7YybASYXnHaLqiceZq7Mfbq1uOdzynRyaZt13fjNtCiZRZM/exec";
         const SHOP_URL = "https://faridpurit.com/";
+
+        // ==========================================
+        // FIREBASE REALTIME ADAPTER (merged in app.jsx, disabled by default)
+        // Live path remains Apps Script until each module passes parity +
+        // two-device realtime tests. No function is removed or shortened.
+        // ==========================================
+        const FIT_FIREBASE = {
+            enabled: false,
+            projectId: 'faridpur-it-app',
+            // Web config is filled from Firebase console at cutover time.
+            // Protection comes from Firebase Auth + Firestore Security Rules.
+            config: null,
+            collections: {
+                communityChat: 'communityChat',
+                transactions: 'transactions',
+                expenses: 'expenses',
+                incomes: 'incomes',
+                orders: 'orders',
+                studentsMaster: 'studentsMaster',
+                clientLeads: 'clientLeads',
+                dailyTasks: 'dailyTasks',
+                projects: 'projects',
+                marketplaceGigs: 'marketplaceGigs',
+                jobs: 'jobs',
+                cityListings: 'cityListings'
+            },
+            listeners: {}
+        };
+
+        async function fitFirebaseDb() {
+            if (!FIT_FIREBASE.enabled || !FIT_FIREBASE.config) return null;
+            if (FIT_FIREBASE._db) return FIT_FIREBASE._db;
+            const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+            const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+            const authMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+            const app = appMod.initializeApp(FIT_FIREBASE.config);
+            FIT_FIREBASE._fs = fsMod;
+            FIT_FIREBASE._auth = authMod.getAuth(app);
+            FIT_FIREBASE._db = fsMod.getFirestore(app);
+            return FIT_FIREBASE._db;
+        }
+
+        // Realtime listener replacing polling:
+        // chat 3s, dashboard 30s, badges 20s, affiliate clicks 15s.
+        async function fitListen(collectionName, onRows, options) {
+            const db = await fitFirebaseDb();
+            if (!db) return function () {};
+            const fs = FIT_FIREBASE._fs;
+            const opts = options || {};
+            let q = fs.collection(db, collectionName);
+            if (opts.orderBy) q = fs.query(q, fs.orderBy(opts.orderBy, opts.direction || 'asc'));
+            if (opts.limit) q = fs.query(q, fs.limit(opts.limit));
+            const unsub = fs.onSnapshot(q, function (snap) {
+                const rows = [];
+                snap.forEach(function (doc) { rows.push(Object.assign({ id: doc.id }, doc.data())); });
+                onRows(rows);
+            }, function (err) { console.warn('FIT Firebase listener', collectionName, err); });
+            FIT_FIREBASE.listeners[collectionName] = unsub;
+            return unsub;
+        }
+
+        function fitStopListeners() {
+            Object.keys(FIT_FIREBASE.listeners).forEach(function (k) {
+                try { FIT_FIREBASE.listeners[k](); } catch (e) {}
+            });
+            FIT_FIREBASE.listeners = {};
+        }
         
         // ⚙️ GLOBAL CURRENCY SETTINGS
         const CURRENCY_SYMBOL = "৳";
