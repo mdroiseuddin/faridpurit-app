@@ -82,6 +82,9 @@
             }, function (err) { console.warn('FIT realtime listen', err); });
         }
 
+        // ⚙️ GLOBAL CURRENCY SETTINGS
+        const CURRENCY_SYMBOL = "৳";
+
         // 🔗 Extract 4-Digit Short Portfolio Slug from Student ID
         function getShortPortfolioId(stId, phone, fallbackName) {
             const idDigits = String(stId || '').replace(/[^0-9]/g, '');
