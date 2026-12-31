@@ -1,205 +1,27 @@
 rules_version = '2';
-
-// Faridpur IT App — Firestore Security Rules (integration foundation)
-// Default-deny. Do not deploy until role test accounts pass.
-// Roles are expected as Firebase Auth custom claims: admin, manager, trainer, team, student.
-// Public data must live in public* projection collections with only publishable fields.
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function role() {
-      return signedIn() && 'role' in request.auth.token
-        ? request.auth.token.role
-        : '';
-    }
-
-    function isAdmin() {
-      return role() == 'admin';
-    }
-
-    function isManager() {
-      return role() == 'manager';
-    }
-
-    function isStaff() {
-      return role() in ['admin', 'manager', 'trainer', 'team'];
-    }
-
-    function isSelf(userId) {
-      return signedIn() && request.auth.uid == userId;
-    }
-
-    function owns(data) {
-      return signedIn() && (
-        ('ownerUid' in data && data.ownerUid == request.auth.uid) ||
-        ('uid' in data && data.uid == request.auth.uid) ||
-        ('userId' in data && data.userId == request.auth.uid)
-      );
-    }
-
-    function published(data) {
-      return ('published' in data && data.published == true) ||
-             ('status' in data && data.status in ['published', 'active', 'approved']);
-    }
-
-    // Public projections only. Never put phone, finance, password, private notes here.
-    match /publicNotices/{id} {
-      allow read: if published(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /publicMarketplace/{id} {
-      allow read: if published(resource.data);
-      allow write: if isAdmin() || isManager() || owns(resource.data);
-    }
-    match /publicJobs/{id} {
-      allow read: if published(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /publicHub/{id} {
-      allow read: if published(resource.data);
-      allow write: if isAdmin() || isManager() || owns(resource.data);
-    }
-    match /publicCourses/{id} {
-      allow read: if published(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /publicPortfolios/{id} {
-      allow read: if published(resource.data);
-      allow write: if isAdmin() || isManager() || owns(resource.data);
-    }
-    match /publicGigs/{id} {
-      allow read: if published(resource.data);
-      allow write: if isAdmin() || isManager() || owns(resource.data);
-    }
-
-    // User profile documents keyed by Firebase Auth UID.
-    match /users/{userId} {
-      allow read: if isSelf(userId) || isAdmin() || isManager();
-      allow create: if isAdmin();
-      allow update: if isAdmin() || (isSelf(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid']));
-      allow delete: if isAdmin();
-    }
-
-    // Operational collections: staff read, admin/manager write unless narrower below.
-    match /students/{id} {
-      allow read: if isStaff() || owns(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /studentsMaster/{id} {
-      allow read: if isAdmin() || isManager();
-      allow write: if isAdmin() || isManager();
-    }
-    match /leads/{id} {
-      allow read: if isStaff();
-      allow write: if isAdmin() || isManager() || isStaff();
-    }
-    match /clients/{id} {
-      allow read: if isStaff();
-      allow write: if isAdmin() || isManager();
-    }
-    match /staff/{id} {
-      allow read: if isAdmin() || isManager() || owns(resource.data);
-      allow write: if isAdmin();
-    }
-    match /courses/{id} {
-      allow read: if isStaff() || published(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /classes/{id} {
-      allow read: if isStaff() || owns(resource.data);
-      allow write: if isAdmin() || isManager() || role() == 'trainer';
-    }
-    match /attendance/{id} {
-      allow read: if isStaff() || owns(resource.data);
-      allow write: if isAdmin() || isManager() || role() == 'trainer';
-    }
-
-    // Finance: admin/manager only. Students may read only their own receipts/invoices.
-    match /transactions/{id} {
-      allow read: if isAdmin() || isManager() || owns(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /expenses/{id} {
-      allow read: if isAdmin() || isManager();
-      allow write: if isAdmin() || isManager();
-    }
-    match /receipts/{id} {
-      allow read: if isAdmin() || isManager() || owns(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /invoices/{id} {
-      allow read: if isAdmin() || isManager() || owns(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /wallets/{id} {
-      allow read: if isAdmin() || isManager() || owns(resource.data);
-      allow write: if isAdmin();
-    }
-    match /withdrawals/{id} {
-      allow read: if isAdmin() || isManager() || owns(resource.data);
-      allow create: if signedIn() && owns(request.resource.data);
-      allow update, delete: if isAdmin() || isManager();
-    }
-
-    // Marketplace / jobs / hub / portfolio / gigs private records.
-    match /marketplaceItems/{id} {
-      allow read: if isStaff() || owns(resource.data) || published(resource.data);
-      allow write: if isAdmin() || isManager() || owns(resource.data);
-    }
-    match /marketplaceOrders/{id} {
-      allow read: if isAdmin() || isManager() || owns(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /jobs/{id} {
-      allow read: if isStaff() || published(resource.data);
-      allow write: if isAdmin() || isManager();
-    }
-    match /jobApplications/{id} {
-      allow read: if isAdmin() || isManager() || owns(resource.data);
-      allow create: if true;
-      allow update, delete: if isAdmin() || isManager();
-    }
-    match /hubPosts/{id} {
-      allow read: if isStaff() || owns(resource.data) || published(resource.data);
-      allow write: if isAdmin() || isManager() || owns(resource.data);
-    }
-    match /portfolios/{id} {
-      allow read: if isStaff() || owns(resource.data) || published(resource.data);
-      allow write: if isAdmin() || isManager() || owns(resource.data);
-    }
-    match /gigs/{id} {
-      allow read: if isStaff() || owns(resource.data) || published(resource.data);
-      allow write: if isAdmin() || isManager() || owns(resource.data);
-    }
-
-    // System collections: admin only, except audit append by staff.
-    match /settings/{id} {
-      allow read: if isStaff();
-      allow write: if isAdmin();
-    }
-    match /systemConfig/{id} {
-      allow read, write: if isAdmin();
-    }
-    match /auditLogs/{id} {
-      allow read: if isAdmin();
-      allow create: if isStaff();
+    match /realtimeEvents/{eventId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['action','at','by','clientId'])
+        && request.resource.data.action is string && request.resource.data.action.size() < 80
+        && request.resource.data.by is string && request.resource.data.by.size() < 80
+        && request.resource.data.clientId is string && request.resource.data.clientId.size() < 80
+        && request.resource.data.at is int;
       allow update, delete: if false;
     }
-    match /trash/{id} {
-      allow read, write: if isAdmin();
+    match /presence/{clientId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['userId','name','role','clientId','lastSeen'])
+        && request.resource.data.userId is string && request.resource.data.userId.size() < 80
+        && request.resource.data.name is string && request.resource.data.name.size() < 80
+        && request.resource.data.role is string && request.resource.data.role.size() < 40
+        && request.resource.data.clientId == clientId
+        && request.resource.data.lastSeen is int;
+      allow delete: if request.auth != null;
     }
-    match /backups/{id} {
-      allow read, write: if isAdmin();
-    }
-    match /emailQueue/{id} {
-      allow read, write: if isAdmin() || isManager();
-    }
-
-    // Everything else denied until explicitly mapped and tested.
     match /{document=**} {
       allow read, write: if false;
     }
