@@ -116,7 +116,6 @@ Phase 7: Firestore -> Sheets reporting sync; retire Apps Script write actions gr
 2. Sheets report/backup only, or must staff keep editing Sheets directly?
 3. Username-only users: synthetic email domain for Firebase Auth, or require real email?
 4. Approve Gemini key rotation and forced password reset during Auth migration?
-
 # FIT App — Extracted Action & Sheet Map
 
 - app.jsx action strings: 119 unique backend actions (step markers excluded)
@@ -290,3 +289,14 @@ Phase 7: Firestore -> Sheets reporting sync; retire Apps Script write actions gr
 - Batches: ~17 rows; headers: ID, Name, Days, StartTime, EndTime, Timestamp
 - ClientLeads: ~203 rows; headers: ID, Name, Info, Email, Phone, Description, InterestedIn, Status, Contacted, StartDate, NextContact, Paid, Due, Timestamp
 - Projects: ~26 rows; headers: ID, Name, Client, ClientPhone, ClientEmail, Description, Status, Priority, Progress, Deadline, Revenue, Paid, Team, DeliveryStatus, Timestamp
+
+## Database.gs dispatch extraction (2027-01-01)
+- 143 `action ===` comparisons stepped; 125 unique names; 18 duplicate comparisons.
+- Backend-only vs app.jsx: edit_pending_user, add_user, update_user, request_network_join, update_network_status, step1, step2.
+- App-only: get_clicks_data (called by affiliate clicks polling; no matching Database.gs comparison found — parity flag, do not remove).
+- PUBLIC_ACTIONS (18): login, register_user, register_public_user, step1, step2, public_ai_chat, book_free_consultation, get_all_dashboard_data, get_public_portfolio, get_public_gig, get_public_marketplace, place_marketplace_order, submit_pre_admission, get_public_course, get_public_city_hub, get_public_hub_item, get_public_jobs, get_public_job_detail.
+- strictAdminOnly (19): add_user, update_user, delete_user, add_expense, delete_expense, add_income, delete_income, save_finance_config, process_payout, update_network_status, delete_transaction, save_transaction, record_installment, bulk_update_status, restore_trash_item, permanent_delete_trash, empty_trash, save_routine_task, delete_routine_task.
+- adminManager (40): approve_user, reject_user, edit_pending_user, approve_pre_admission, reject_pre_admission, delete_pre_admission, save_payment_config, save_pre_course, delete_pre_course, moderate_city_listing, update_hub_inquiry_status, edit_hub_inquiry, delete_hub_inquiry, moderate_job, delete_job, update_job_application_status, edit_job_application, delete_job_application, admin_edit_assignment, delete_assignment, save_courses_list, save_services_list, ai_assistant_chat, set_community_msg_limit, update_chat_status, delete_community_chat, get_email_targets, send_selected_emails, archive_students, sync_groups, save_seat_config, save_batch, delete_batch, save_booking, delete_booking, delete_client_lead, delete_student_lead, delete_project, save_workspace_link, delete_workspace_link.
+- academyStaff (13): save_video, delete_video, save_module, delete_module, grade_assignment, bulk_grade_assignments, save_course_assignment, delete_course_assignment, save_resource, delete_resource, save_student_panel, save_student_review, save_student_attendance.
+- teamStaff (2): save_daily_task, delete_daily_task.
+- All other authenticated actions default-allow today; Firestore rules must explicitly map every action, not copy default-allow.
