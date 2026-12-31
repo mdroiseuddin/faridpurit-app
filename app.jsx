@@ -120,6 +120,31 @@
             }, function (err) { console.warn('FIT presence listen', err); });
         }
 
+        const FIT_PRESENCE_CACHE = { users: {}, subs: new Set(), started: false };
+        function fitPresenceSubscribe(cb) {
+            FIT_PRESENCE_CACHE.subs.add(cb); cb(FIT_PRESENCE_CACHE.users);
+            if (!FIT_PRESENCE_CACHE.started) {
+                FIT_PRESENCE_CACHE.started = true;
+                fitPresenceListen(function (users) {
+                    FIT_PRESENCE_CACHE.users = users;
+                    FIT_PRESENCE_CACHE.subs.forEach(function (fn) { fn(users); });
+                });
+            }
+            return function () { FIT_PRESENCE_CACHE.subs.delete(cb); };
+        }
+        const PresenceDot = ({ userId, name, status, className = 'w-2.5 h-2.5' }) => {
+            const [online, setOnline] = useState(false);
+            useEffect(() => fitPresenceSubscribe(users => {
+                setOnline(Boolean(users[String(userId || '')] || users[String(name || '')]));
+            }), [userId, name]);
+            if (/(dropout|dropped|expelled|reject|blocked|banned)/i.test(String(status || ''))) return null;
+            return (
+                <span title={online ? 'Active now' : ''}
+                    className={`absolute bottom-0 right-0 ${className} bg-green-500 border-2 border-white dark:border-[#0b141a] rounded-full ${online ? 'animate-pulse shadow-[0_0_10px_3px_rgba(34,197,94,0.85)]' : ''}`}>
+                </span>
+            );
+        };
+
         // ⚙️ GLOBAL CURRENCY SETTINGS
         const CURRENCY_SYMBOL = "৳";
 
@@ -9890,7 +9915,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                                         
                                         <td className="px-4 py-3 align-middle w-[180px] max-w-[220px]">
                                             <div className="flex items-center gap-3 w-full">
-                                                <img src={`https://api.dicebear.com/9.x/micah/svg?seed=${lead.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm shrink-0" />
+                                                <span className="relative shrink-0 inline-flex"><img src={`https://api.dicebear.com/9.x/micah/svg?seed=${lead.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm shrink-0" /><PresenceDot userId={lead.phone} name={lead.name} status={lead.status} /></span>
                                                 <div className="flex-1 min-w-0 flex flex-col justify-center">
                                                     <div className="flex items-center gap-1.5 flex-wrap">
                                                         <p className="font-bold text-sm text-gray-900 dark:text-white truncate" title={lead.name}>{lead.name}</p>
@@ -13921,7 +13946,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         {/* 1. Student Details (Reduced width & Truncated) */}
                                         <td className="px-4 py-3 align-middle w-[180px] max-w-[220px]">
                                             <div className="flex items-center gap-3 w-full">
-                                                <img src={`https://api.dicebear.com/9.x/micah/svg?seed=${lead.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm shrink-0" />
+                                                <span className="relative shrink-0 inline-flex"><img src={`https://api.dicebear.com/9.x/micah/svg?seed=${lead.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm shrink-0" /><PresenceDot userId={lead.phone} name={lead.name} status={lead.status} /></span>
                                                 <div className="flex-1 min-w-0 flex flex-col justify-center">
                                                     <div className="flex items-center gap-1.5 flex-wrap">
                                                         <p className="font-bold text-sm text-gray-900 dark:text-white truncate" title={lead.name}>{lead.name}</p>
@@ -15416,7 +15441,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                                 
                                                 {/* Profile Column (Similar to ClientsView) */}
                                                 <td className="px-6 py-4 flex items-center gap-3 border-b-0">
-                                                    <img src={`https://api.dicebear.com/9.x/micah/svg?seed=${st.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm" />
+                                                    <span className="relative shrink-0 inline-flex"><img src={`https://api.dicebear.com/9.x/micah/svg?seed=${st.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm" /><PresenceDot userId={st.phone} name={st.name} status={st.status} /></span>
                                                     <div>
                                                         <div className="flex items-center gap-2">
                                                             <p className="font-semibold text-gray-900 dark:text-white">{st.name}</p>
@@ -22027,7 +22052,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             <div className="flex items-center gap-3 mb-4">
                                 <div className="relative shrink-0 mt-1">
                                     <img src={`https://api.dicebear.com/9.x/micah/svg?seed=${st.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover shadow-sm" />
-                                    <div className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-[#1a1a1a] ${st.status === 'Active' ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                                    <PresenceDot userId={st.phone} name={st.name} status={st.status} className="w-3.5 h-3.5" />
                                 </div>
                                 <div className="flex-1 min-w-0 pr-4">
                                     <h3 className="font-bold text-gray-900 dark:text-white text-sm md:text-base truncate group-hover:text-[#005fb8] transition-colors">{st.name}</h3>
@@ -26244,9 +26269,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         className="w-7 h-7 sm:w-9 sm:h-9 rounded-full object-cover bg-white border border-gray-200 dark:border-white/10"
                                                         alt="Avatar"
                                                     />
-                                                    {(onlineUsers[String(msg.senderId)] || onlineUsers[String(msg.senderName)]) && (
-                                                        <span title="Active now" className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white dark:border-[#0b141a] rounded-full"></span>
-                                                    )}
+                                                    <PresenceDot userId={msg.senderId} name={msg.senderName} status={msg.senderStatus} />
                                                 </div>
                                             </div>
                                             
@@ -36629,7 +36652,16 @@ const SmartPhoneAction = ({ phone }) => {
             const [showAIChat, setShowAIChat] = useState(false);
 const [isChatFullscreen, setIsChatFullscreen] = useState(false); // 🟢 Fullscreen State
 // 🟢 FIX: isInitial: true যুক্ত করা হলো যেন বারবার টাইপিং ইফেক্ট না হয়
-const [aiMessages, setAiMessages] = useState([{ role: 'model', content: 'হ্যালো! Faridpur IT Agency & Academy-তে আপনাকে স্বাগতম। আমি FIT AI অ্যাসিস্ট্যান্ট। আপনাকে কীভাবে সাহায্য করতে পারি?', status: 'seen', isInitial: true }]);
+const [aiMessages, setAiMessages] = useState(() => {
+    try {
+        const saved = JSON.parse(localStorage.getItem('fit_samira_memory_v1'));
+        if (Array.isArray(saved) && saved.length) return saved.slice(-60);
+    } catch (e) {}
+    return [{ role: 'model', content: 'হ্যালো! Faridpur IT Agency & Academy-তে আপনাকে স্বাগতম। আমি FIT AI অ্যাসিস্ট্যান্ট। আপনাকে কীভাবে সাহায্য করতে পারি?', status: 'seen', isInitial: true }];
+});
+useEffect(() => {
+    try { localStorage.setItem('fit_samira_memory_v1', JSON.stringify(aiMessages.slice(-60))); } catch (e) {}
+}, [aiMessages]);
 
 // 🟢 FIX: Auto Popup Logic for WhatsApp Greeting (Resets on every page load)
 const [samiraPopup, setSamiraPopup] = useState({ show: false, text: '' });
@@ -36844,13 +36876,8 @@ const handleAISubmit = async (e) => {
     // 1. Initially Sent (1 Gray Tick)
     setAiMessages(prev => [...prev, { id: msgId, role: 'user', content: userMsg, status: 'sent', time: new Date() }]);
 
-    // 2. Delivered (2 Gray Ticks) after 800ms
-    setTimeout(() => {
-        setAiMessages(prev => prev.map(m => m.id === msgId ? { ...m, status: 'delivered' } : m));
-    }, 800);
-
-    // 3. Seen (2 Blue Ticks) after 1600ms, then start Typing effect
-    setTimeout(async () => {
+    setAiMessages(prev => prev.map(m => m.id === msgId ? { ...m, status: 'seen' } : m));
+    (async () => {
         setAiMessages(prev => prev.map(m => m.id === msgId ? { ...m, status: 'seen' } : m));
         setAiLoading(true); // Show "typing..." animation
 
@@ -36859,7 +36886,23 @@ const handleAISubmit = async (e) => {
             const userContext = auth ? { name: auth.name || auth.username, phone: auth.userId, role: auth.role, course: auth.course } : { name: 'Visitor', phone: 'Unknown', role: 'Public', course: '' };
             
             // Clean history for API
-            const cleanHistory = aiMessages.map(m => ({ role: m.role, content: m.content }));
+            const cleanHistory = [...aiMessages, { role: 'user', content: userMsg }].slice(-20).map(m => ({ role: m.role, content: m.content }));
+            const isAdminAi = ['Admin', 'Manager'].includes(auth?.role);
+            const monthKey = moment().format('YYYY-MM');
+            const sumMonth = (arr) => (arr || []).filter(x => String(x.date || x.timestamp || '').startsWith(monthKey)).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+            const statusCount = {};
+            (studentsPanel || []).forEach(st => { const k = String(st.status || 'Unknown'); statusCount[k] = (statusCount[k] || 0) + 1; });
+            const liveSummary = isAdminAi ? [
+                'LIVE APP DATA SUMMARY (use only these real numbers, never invent):',
+                'Date: ' + moment().format('DD MMMM YYYY'),
+                'Students total: ' + (studentsPanel || []).length + ', by status: ' + JSON.stringify(statusCount),
+                'Student leads: ' + (studentLeads || []).length + ', Client leads: ' + (clientLeads || []).length,
+                'Orders/projects records: ' + (orders || []).length,
+                'This month income total: ' + sumMonth(incomes) + ', expense total: ' + sumMonth(expenses)
+            ].join('\n') : '';
+            const brainInstruction = isAdminAi
+                ? '[SAMIRA ADVANCED BRAIN] You are the professional operations assistant of Faridpur IT Institute. Remember and use the conversation history. NEVER give a short placeholder like checking/processing and stop; always finish the work in this same reply with a complete, detailed, professional Bengali answer using headings/bullets where useful. For update/report questions, analyse the LIVE APP DATA SUMMARY and give: summary, key numbers, problems/risks, and next actions. If data is missing, say exactly what is missing. Do not invent numbers.\n\nBoss message: '
+                : '[SAMIRA ADVANCED BRAIN] Remember conversation history and give a complete, helpful, professional detailed answer in the user language. Never stop at a placeholder.\n\nUser message: ';
 
             const myStForAi = studentsPanel.find(s =>
                 String(s.phone || '').replace(/^'/, '') === String(auth?.userId || '') ||
@@ -36870,10 +36913,10 @@ const handleAISubmit = async (e) => {
                 action: actionType,
                 auth: auth,
                 userContext: userContext,
-                message: userMsg,
+                message: brainInstruction + userMsg,
                 history: cleanHistory,
                 language: 'Bangla',
-                appContext: scanLiveAppContext({ route: currentRoute, totalGigs: marketplaceGigs.length, portfolioUrl: myShortPfUrl })
+                appContext: scanLiveAppContext({ route: currentRoute, totalGigs: marketplaceGigs.length, portfolioUrl: myShortPfUrl }) + '\n' + liveSummary
             });
             const data = await res.json();
             
@@ -36884,7 +36927,15 @@ const handleAISubmit = async (e) => {
                     setAiMessages(prev => [...prev, { role: 'model', content: blockMsg, time: new Date() }]);
                     if(typeof window.playSound === 'function') window.playSound('cancel');
                 } else {
-                    setAiMessages(prev => [...prev, { role: 'model', content: data.reply, time: new Date() }]);
+                    let finalReply = String(data.reply || '');
+                    if (finalReply.length < 120 && /(check|processing|দেখছি|চেক করছি|অপেক্ষা|wait)/i.test(finalReply)) {
+                        try {
+                            const res2 = await executeAPI({ action: actionType, auth, userContext, message: brainInstruction + userMsg + '\n\n[Follow-up: আগের উত্তরটি অসম্পূর্ণ ছিল। এখনই সম্পূর্ণ final update/report দাও, placeholder নয়।]', history: [...cleanHistory, { role: 'model', content: finalReply }], language: 'Bangla', appContext: liveSummary });
+                            const data2 = await res2.json();
+                            if (data2 && data2.success && data2.reply && String(data2.reply).length > finalReply.length) finalReply = String(data2.reply);
+                        } catch (e) {}
+                    }
+                    setAiMessages(prev => [...prev, { role: 'model', content: finalReply, time: new Date() }]);
                     if (data.needsRefresh) {
                         if(typeof window.playSound === 'function') window.playSound('success');
                         addToast("ডাটাবেস সফলভাবে আপডেট হয়েছে!", "success");
@@ -36900,7 +36951,7 @@ const handleAISubmit = async (e) => {
             addToast("AI Connection Failed", "error");
         }
         setAiLoading(false); // Stop typing indicator
-    }, 1600);
+    })();
 };
 
             // 🟢 CORE HELPER FUNCTIONS RECOVERED
