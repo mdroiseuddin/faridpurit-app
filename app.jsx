@@ -16,7 +16,72 @@
         // ==========================================
         const API_URL = "https://script.google.com/macros/s/AKfycbxysqx7gymV_FY0gWBKN7YybASYXnHaLqiceZq7Mfbq1uOdzynRyaZt13fjNtCiZRZM/exec";
         const SHOP_URL = "https://faridpurit.com/";
-        
+
+        // ==========================================
+        // FIREBASE REALTIME SIGNAL (merged in app.jsx)
+        // Existing Sheet/Apps Script remains source of truth and every
+        // function stays same. Firebase only sends an instant "data changed"
+        // signal so other logged-in devices refresh immediately instead of
+        // waiting for polling. No password reset, no key rotation.
+        // ==========================================
+        const FIT_FIREBASE = {
+            enabled: true,
+            projectId: 'faridpur-it-app',
+            config: { apiKey: 'AIzaSyDHnHTyHPe4_uhrlzlSpe5ULWnZwmK94o8', authDomain: 'faridpur-it-app.firebaseapp.com', projectId: 'faridpur-it-app', storageBucket: 'faridpur-it-app.firebasestorage.app', messagingSenderId: '123647819451', appId: '1:123647819451:web:07c54ea625cf60a917339e' },
+            clientId: Math.random().toString(36).slice(2) + Date.now().toString(36),
+            _startedAt: Date.now()
+        };
+
+        async function fitFirebaseDb() {
+            if (!FIT_FIREBASE.enabled || !FIT_FIREBASE.config) return null;
+            if (FIT_FIREBASE._db) return FIT_FIREBASE._db;
+            if (FIT_FIREBASE._loading) return FIT_FIREBASE._loading;
+            FIT_FIREBASE._loading = (async function () {
+                const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+                const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+                const authMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+                const app = appMod.initializeApp(FIT_FIREBASE.config);
+                const auth = authMod.getAuth(app);
+                if (!auth.currentUser) await authMod.signInAnonymously(auth);
+                FIT_FIREBASE._fs = fsMod;
+                FIT_FIREBASE._db = fsMod.getFirestore(app);
+                return FIT_FIREBASE._db;
+            })().catch(function (e) { console.warn('FIT Firebase init', e); return null; });
+            return FIT_FIREBASE._loading;
+        }
+
+        async function fitRealtimePublish(action, auth) {
+            try {
+                const db = await fitFirebaseDb();
+                if (!db) return;
+                const fs = FIT_FIREBASE._fs;
+                await fs.addDoc(fs.collection(db, 'realtimeEvents'), {
+                    action: String(action || '').slice(0, 79),
+                    at: Date.now(),
+                    by: String((auth && (auth.userId || auth.username)) || '').slice(0, 79),
+                    clientId: FIT_FIREBASE.clientId
+                });
+            } catch (e) { console.warn('FIT realtime publish', e); }
+        }
+
+        async function fitRealtimeListen(onEvent) {
+            const db = await fitFirebaseDb();
+            if (!db) return function () {};
+            const fs = FIT_FIREBASE._fs;
+            const q = fs.query(fs.collection(db, 'realtimeEvents'), fs.orderBy('at', 'desc'), fs.limit(1));
+            let first = true;
+            return fs.onSnapshot(q, function (snap) {
+                if (first) { first = false; return; }
+                snap.docChanges().forEach(function (change) {
+                    if (change.type !== 'added') return;
+                    const data = change.doc.data();
+                    if (!data || data.clientId === FIT_FIREBASE.clientId) return;
+                    if (data.at && data.at < FIT_FIREBASE._startedAt - 5000) return;
+                    onEvent(data);
+                });
+            }, function (err) { console.warn('FIT realtime listen', err); });
+        }
+
         // ⚙️ GLOBAL CURRENCY SETTINGS
         const CURRENCY_SYMBOL = "৳";
 
@@ -25552,7 +25617,9 @@ const SmartPhoneAction = ({ phone }) => {
             useEffect(() => {
                 fetchMessages();
                 const interval = setInterval(fetchMessages, 3000);
-                return () => clearInterval(interval);
+                let unsub = null; let cancelled = false;
+                fitRealtimeListen(() => { if (!cancelled) fetchMessages(); }).then(u => { unsub = u; });
+                return () => { cancelled = true; clearInterval(interval); if (unsub) unsub(); };
             }, []);
 
             // 🟢 কড়াকড়ি লক: প্যারেন্ট মেসেজ Approved না হলে কোনো রিপ্লাই (অ্যাডমিনের হলেও) উন্মুক্ত হবে না
@@ -36836,6 +36903,7 @@ const handleAISubmit = async (e) => {
                 });
                 // 🔒 সার্ভার সেশন টোকেন বাতিল বা পাসওয়ার্ড বদলালে সাথে সাথে অটো লগআউট ও ডাটা ওয়াইপ
                 res.clone().json().then(d => {
+                    if (d && d.success && payload.action && !/^(get_|login|logout|verify_|public_|global_|ai_|step)/.test(payload.action)) fitRealtimePublish(payload.action, currentAuth);
                     if (d && d.sessionExpired && !sessionLogoutLockRef.current) {
                         sessionLogoutLockRef.current = true;
                         addToast(d.message || 'নিরাপত্তার জন্য আপনার সেশন বাতিল করা হয়েছে। পুনরায় লগইন করুন।', 'error');
@@ -37525,6 +37593,13 @@ const [courseModules, setCourseModules] = useState([]);
                     document.removeEventListener('visibilitychange', handleVisibilityReturn);
                 };
             }, [autoSync, auth]);
+
+            useEffect(() => {
+                if (!auth) return;
+                let unsub = null; let cancelled = false; let timer = null;
+                fitRealtimeListen(() => { if (cancelled) return; clearTimeout(timer); timer = setTimeout(() => { if (!document.hidden) fetchOrders(true); }, 300); }).then(u => { unsub = u; });
+                return () => { cancelled = true; clearTimeout(timer); if (unsub) unsub(); };
+            }, [auth?.userId]);
 
             // 🔴 AUTO LIVE BADGE ENGINE: কোনো সেকশনে না ঢুকলেও সাথে সাথে ও প্রতি ২০ সেকেন্ডে সব ব্যাজ অটো আপডেট হবে
             useEffect(() => {
