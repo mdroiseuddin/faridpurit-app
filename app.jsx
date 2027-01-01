@@ -9900,7 +9900,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                 </div>
             )}
 
-            <div className="flex flex-col xl:flex-row gap-5 items-start">
+            <div className="flex flex-col 2xl:flex-row gap-5 items-start">
                 <div className="flex-1 bg-white dark:bg-[#1f1f1f] rounded-3xl shadow-sm border border-gray-100/50 dark:border-white/5 w-full overflow-hidden pb-4 relative z-0">
                     <div className="flex flex-col gap-3 px-4 md:px-6 py-4 border-b border-gray-100 dark:border-white/5">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -10104,7 +10104,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                     </div>
                 </div>
 
-                <div className="w-full xl:w-[320px] flex flex-col gap-5 shrink-0">
+                <div className="w-full 2xl:w-[320px] flex flex-col gap-5 shrink-0">
                     <div className="bg-[#1f1f1f] rounded-3xl p-5 shadow-sm border border-gray-100 dark:border-white/5 text-white">
                         <h3 className="font-bold mb-1 flex items-center gap-2 text-sm"><Icon name="filter" className="w-4 h-4 text-[#facc15]" /> Lead Funnel</h3>
                         <p className="text-[11px] text-gray-400 mb-5">Conversion tracking summary</p>
@@ -13927,7 +13927,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                 </div>
             )}
 
-            <div className="flex flex-col xl:flex-row gap-5 items-start">
+            <div className="flex flex-col 2xl:flex-row gap-5 items-start">
                 <div className="flex-1 bg-white dark:bg-[#1f1f1f] rounded-3xl shadow-sm border border-gray-100/50 dark:border-white/5 w-full overflow-hidden pb-4 relative z-0">
                     <div className="flex flex-col gap-3 px-4 md:px-6 py-4 border-b border-gray-100 dark:border-white/5">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -14127,7 +14127,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     </div>
                 </div>
 
-                <div className="w-full xl:w-[320px] flex flex-col gap-5 shrink-0">
+                <div className="w-full 2xl:w-[320px] flex flex-col gap-5 shrink-0">
                     <div className="bg-[#1f1f1f] rounded-3xl p-5 shadow-sm border border-gray-100 dark:border-white/5 text-white">
                         <h3 className="font-bold mb-1 flex items-center gap-2 text-sm"><Icon name="activity" className="w-4 h-4 text-[#facc15]" /> Lead Analytics</h3>
                         <p className="text-[11px] text-gray-400 mb-5">Current conversion status</p>
