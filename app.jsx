@@ -37,6 +37,10 @@ if (typeof document !== 'undefined' && !document.getElementById('fit-8point-grid
 .mt-1,.mt-2{margin-top:8px!important}.mt-3,.mt-4{margin-top:16px!important}.mt-5,.mt-6{margin-top:24px!important}.mt-8{margin-top:32px!important}
 .mb-1,.mb-2{margin-bottom:8px!important}.mb-3,.mb-4{margin-bottom:16px!important}.mb-5,.mb-6{margin-bottom:24px!important}.mb-8{margin-bottom:32px!important}
 .space-y-1>*+*,.space-y-2>*+*{margin-top:8px!important}.space-y-3>*+*,.space-y-4>*+*{margin-top:16px!important}.space-y-5>*+*,.space-y-6>*+*{margin-top:24px!important}.space-y-8>*+*{margin-top:32px!important}
+html,body{overflow-x:hidden!important;max-width:100%}
+img,video{max-width:100%;height:auto}
+@media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
+
 `;
     document.head.appendChild(st);
 }
