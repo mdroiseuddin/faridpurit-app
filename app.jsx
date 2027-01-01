@@ -26429,7 +26429,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                     </span>
                                                 )}
 
-                                                <div className={`flex items-end gap-1 sm:gap-1.5 min-w-0 max-w-full group/msg ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
+                                                <div className={`flex items-end gap-1 sm:gap-1.5 min-w-0 max-w-full group/msg relative ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
                                                     <div
                                                         style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}
                                                         className={`relative px-3 sm:px-3.5 pt-2 pb-5 min-w-[90px] max-w-full overflow-hidden text-[14px] leading-relaxed shadow-[0_1px_1px_rgba(0,0,0,0.12)] whitespace-normal
