@@ -137,6 +137,12 @@ button,a{transition:filter .15s,transform .1s}
 button:hover,a:hover{filter:brightness(1.06)}
 button:active,a:active{filter:brightness(1.18);transform:scale(.98)}
 .group\/msg:hover .fit-msg-actions,.group\/msg:active .fit-msg-actions,.group\/msg:focus-within .fit-msg-actions{opacity:1!important}
+
+/* 375 final batch */
+.fit-msg-actions{opacity:1!important}
+.overflow-x-auto{overflow-x:auto!important;flex-wrap:nowrap!important}
+.fixed .animate-in{animation:none!important;border-radius:12px!important;font-size:12px!important;white-space:nowrap}
+@media (max-width:768px){.group\/msg{padding-left:8px;padding-right:8px}}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
