@@ -35,7 +35,7 @@ button:active,a:active{filter:brightness(1.18);transform:scale(.98)}
 .glass-panel,aside,header,nav{background:rgba(255,255,255,.55)!important;backdrop-filter:blur(16px) saturate(1.4)!important;-webkit-backdrop-filter:blur(16px) saturate(1.4)!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:none!important}
 .dark .glass-panel,.dark aside,.dark header,.dark nav{background:rgba(30,41,59,.55)!important;border-color:rgba(255,255,255,.15)!important}
 .fit-msg-actions{position:absolute!important;bottom:-20px!important;left:50%!important;transform:translateX(-50%)!important;z-index:30;background:#fff;border-radius:10px;padding:2px}
-table{display:table;width:100%;overflow-x:auto;max-width:100%}.glass-panel .text-gray-300{color:#374151!important}.order-first>*{display:flex;flex-direction:column}.order-first>*>*{flex:1}.order-first>*:nth-child(2){max-height:340px;overflow-y:auto}
+table{display:table;width:100%;overflow-x:auto;max-width:100%}.glass-panel .text-gray-300{color:#374151!important}.order-first>*{display:flex;flex-direction:column;height:340px}.order-first>*>*{flex:1}.order-first>*:nth-child(2){height:340px;max-height:340px;overflow-y:auto}
 table{font-size:11px!important}th,td{padding:10px 14px!important;white-space:nowrap}
 @media (max-width:1400px){.xl\:flex-row{flex-direction:column!important}.xl\:w-\[320px\]{width:100%!important}}
 
@@ -10114,7 +10114,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                                 const percent = totalLeadsCount > 0 ? Math.round((item.count / totalLeadsCount) * 100) : 0;
                                 return (
                                     <div key={i}>
-                                        <div className="flex justify-between text-[11px] mb-1.5 text-gray-200 font-bold">
+                                        <div className="flex justify-between text-[11px] mb-1.5 text-gray-800 dark:text-gray-100 font-bold">
                                             <span>{item.name}</span>
                                             <span className="text-gray-400">{item.count} ({percent}%)</span>
                                         </div>
@@ -10132,7 +10132,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                             <Icon name="bell" className="w-4 h-4 text-orange-500" /> Upcoming Follow-ups
                         </h3>
                         <div className="space-y-2.5">
-                            {leads.filter(l=> l.nextContact && !['Active', 'Completed', 'Not Interested', 'Dropped'].includes(l.status)).sort((a,b) => new Date(a.nextContact) - new Date(b.nextContact)).slice(0,5).map((lead, i) => (
+                            {leads.filter(l=> l.nextContact && !['Active', 'Completed', 'Not Interested', 'Dropped'].includes(l.status)).sort((a,b) => new Date(a.nextContact) - new Date(b.nextContact)).map((lead, i) => (
                                 <div key={i} onClick={() => editLead(lead)} className="flex items-center justify-between bg-white dark:bg-dark-800 p-3 rounded-2xl border border-gray-100 dark:border-dark-600 shadow-sm cursor-pointer hover:border-[#005fb8] dark:hover:border-[#60cdff] transition-colors win-button group">
                                     <div className="flex items-center gap-3 min-w-0 pr-2">
                                         <UserAvatar name={lead.name} size="md" showOnline={true} />
@@ -10288,7 +10288,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
 
                     {/* Responsive Footer Buttons */}
                     <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
-                        <button type="button" onClick={() => { playSound('cancel'); setShowAddModal(false); }} className="w-full sm:w-auto px-5 py-2.5 bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm rounded-xl win-button">Cancel</button>
+                        <button type="button" onClick={() => { playSound('cancel'); setShowAddModal(false); }} className="w-full sm:w-auto px-5 py-2.5 bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-800 dark:text-gray-100 font-bold text-xs sm:text-sm rounded-xl win-button">Cancel</button>
                         <button type="submit" disabled={isSaving} className="w-full sm:w-auto bg-[#005fb8] hover:bg-[#004a94] text-white px-7 py-2.5 rounded-xl font-bold shadow-sm flex items-center justify-center gap-2 text-xs sm:text-sm win-button disabled:opacity-50">
                             {isSaving ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : <Icon name="save" className="w-4 h-4" />}
                             <span>{isSaving ? 'Saving...' : 'Save Client'}</span>
@@ -14137,7 +14137,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                 const percent = totalLeadsCount > 0 ? Math.round((item.count / totalLeadsCount) * 100) : 0;
                                 return (
                                     <div key={i}>
-                                        <div className="flex justify-between text-[11px] mb-1.5 text-gray-200 font-bold">
+                                        <div className="flex justify-between text-[11px] mb-1.5 text-gray-800 dark:text-gray-100 font-bold">
                                             <span>{item.name}</span>
                                             <span className="text-gray-400">{item.count} ({percent}%)</span>
                                         </div>
@@ -14155,7 +14155,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                             <Icon name="bell" className="w-4 h-4 text-orange-500" /> Upcoming Follow-ups
                         </h3>
                         <div className="space-y-2.5">
-                            {leads.filter(l=> l.nextContact && l.status !== 'Admitted' && l.status !== 'Not Interested' && l.status !== 'Dropped' && l.status !== 'Completed').sort((a,b) => new Date(a.nextContact) - new Date(b.nextContact)).slice(0,5).map((lead, i) => (
+                            {leads.filter(l=> l.nextContact && l.status !== 'Admitted' && l.status !== 'Not Interested' && l.status !== 'Dropped' && l.status !== 'Completed').sort((a,b) => new Date(a.nextContact) - new Date(b.nextContact)).map((lead, i) => (
                                 <div key={i} onClick={() => editLead(lead)} className="flex items-center justify-between bg-white dark:bg-dark-800 p-3 rounded-2xl border border-gray-100 dark:border-dark-600 shadow-sm cursor-pointer hover:border-[#005fb8] dark:hover:border-[#60cdff] transition-colors win-button group">
                                     <div className="flex items-center gap-3 min-w-0 pr-2">
                                         <UserAvatar name={lead.name} size="md" showOnline={true} />
@@ -14306,7 +14306,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                     {/* Responsive Footer Buttons */}
                     <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-gray-200/60 dark:border-white/10">
-                        <button type="button" onClick={() => { playSound('cancel'); setShowAddModal(false); }} className="w-full sm:w-auto px-5 py-2.5 bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm rounded-xl win-button">Cancel</button>
+                        <button type="button" onClick={() => { playSound('cancel'); setShowAddModal(false); }} className="w-full sm:w-auto px-5 py-2.5 bg-gray-100 dark:bg-dark-700 text-gray-700 dark:text-gray-800 dark:text-gray-100 font-bold text-xs sm:text-sm rounded-xl win-button">Cancel</button>
                         <button type="submit" disabled={isSaving} className="w-full sm:w-auto bg-[#005fb8] hover:bg-[#004a94] text-white px-7 py-2.5 rounded-xl font-bold shadow-sm flex items-center justify-center gap-2 text-xs sm:text-sm win-button disabled:opacity-50">
                             {isSaving ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : <Icon name="save" className="w-4 h-4" />}
                             <span>{isSaving ? 'Saving...' : 'Save Student'}</span>
