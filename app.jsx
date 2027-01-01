@@ -107,6 +107,16 @@ aside .text-gray-400,aside .text-gray-500,nav .text-gray-400{color:#475569!impor
 @media (max-width:768px){
 .group\/msg>div{max-width:94%!important}
 }
+
+/* Rash-free clean final */
+*{box-shadow:none!important}
+.dark aside *,.dark nav *{color:#f1f5f9!important}
+.dark aside a,.dark aside button{background:transparent!important}
+@media (max-width:768px){
+header button,header a{padding:4px 6px!important;font-size:11px!important;min-height:32px!important;white-space:nowrap!important}
+.group\/msg{width:100%!important}.group\/msg>div{max-width:96%!important;width:96%!important}
+textarea,input{max-height:38px!important}
+}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
