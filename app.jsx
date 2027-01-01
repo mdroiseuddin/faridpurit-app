@@ -50,6 +50,14 @@ h1,h2,.text-4xl,.text-5xl,.text-6xl{font-size:clamp(20px,6vw,32px)!important;whi
 .text-2xl,.text-3xl{font-size:clamp(16px,5vw,24px)!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
 button{white-space:nowrap!important}
 }
+
+/* FIT Layered Glass - reversible CSS only */
+body{background:linear-gradient(135deg,#dbeafe 0%,#fce7f3 45%,#fef3c7 100%) fixed!important}
+.dark body,body.dark{background:linear-gradient(135deg,#0f172a,#1e1b4b 55%,#111827) fixed!important}
+.glass-panel,aside,header,nav{background:rgba(255,255,255,.55)!important;backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);border:1px solid rgba(255,255,255,.65)!important;box-shadow:0 8px 32px rgba(31,38,135,.12)!important}
+.dark .glass-panel,.dark aside,.dark header,.dark nav{background:rgba(15,23,42,.55)!important;border-color:rgba(255,255,255,.14)!important}
+@media (max-width:640px){.glass-panel,aside,header,nav{backdrop-filter:blur(8px) saturate(140%);-webkit-backdrop-filter:blur(8px) saturate(140%)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
