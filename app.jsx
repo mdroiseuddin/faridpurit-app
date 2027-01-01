@@ -39,6 +39,17 @@ if (typeof document !== 'undefined' && !document.getElementById('fit-8point-grid
 .space-y-1>*+*,.space-y-2>*+*{margin-top:8px!important}.space-y-3>*+*,.space-y-4>*+*{margin-top:16px!important}.space-y-5>*+*,.space-y-6>*+*{margin-top:24px!important}.space-y-8>*+*{margin-top:32px!important}
 html,body{overflow-x:hidden!important;max-width:100%}
 img,video{max-width:100%;height:auto}
+
+.text-4xl,.text-5xl,.text-6xl{font-size:32px!important;line-height:1.2!important}
+.text-2xl,.text-3xl{font-size:24px!important;line-height:1.25!important}
+.text-base,.text-lg,.text-xl{font-size:16px!important;line-height:1.5!important}
+.text-xs,.text-sm{font-size:12px!important;line-height:1.4!important}
+h1{font-size:32px!important}h2{font-size:24px!important}body{font-size:16px}
+@media (max-width:640px){
+h1,h2,.text-4xl,.text-5xl,.text-6xl{font-size:clamp(20px,6vw,32px)!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+.text-2xl,.text-3xl{font-size:clamp(16px,5vw,24px)!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+button{white-space:nowrap!important}
+}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
