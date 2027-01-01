@@ -19616,6 +19616,8 @@ ${currentBody || '(empty)'}`;
             const weekDaysList = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
             const [selectedBatchId, setSelectedBatchId] = useState('All');
+            const [optimisticBookings, setOptimisticBookings] = useState(null);
+            const bookingsView = optimisticBookings || bookings;
             const [isSaving, setIsSaving] = useState(false);
             const [showConfigModal, setShowConfigModal] = useState(false);
             const [showBookModal, setShowBookModal] = useState({ isOpen: false, seatId: null });
@@ -19653,9 +19655,9 @@ ${currentBody || '(empty)'}`;
             
             // Computations for Analytics
             const totalCapacity = config.totalSeats * batches.length;
-            const totalStudents = bookings.length;
+            const totalStudents = bookingsView.length;
             const totalAvailable = totalCapacity - totalStudents;
-            const currentBatchBookings = selectedBatchId === 'All' ? [] : bookings.filter(b => b.batchId === selectedBatchId);
+            const currentBatchBookings = selectedBatchId === 'All' ? [] : bookingsView.filter(b => b.batchId === selectedBatchId);
 
             // 🟢 ADVANCED SMART BATCHING ALGORITHM (Multi-Course & 3 Months Logic)
             // 🟢 ADVANCED SMART BATCHING & DB GROUPS LOGIC (Toggleable)
@@ -19837,33 +19839,32 @@ ${currentBody || '(empty)'}`;
             const handleBookSeat = async (e) => {
                 e.preventDefault();
                 if(typeof window.playSound === 'function') window.playSound('action');
-                setIsSaving(true);
                 const bookData = { batchId: selectedBatchId, seatId: showBookModal.seatId, studentName: studentForm.name, phone: studentForm.phone };
+                setOptimisticBookings([...bookingsView.filter(b => !(b.batchId === bookData.batchId && String(b.seatId) === String(bookData.seatId))), bookData]);
+                setShowBookModal({ isOpen: false, seatId: null });
+                addToast(`Seat ${bookData.seatId} booked for ${bookData.studentName}!`, 'success');
                 try {
                     const res = await executeAPI({ action: 'save_booking', booking: bookData });
                     const data = await res.json();
                     if(data.success) {
                         if(typeof window.playSound === 'function') window.playSound('success');
-                        addToast(`Seat ${showBookModal.seatId} booked successfully for ${studentForm.name}!`, 'success');
-                        fetchOrders(true);
-                        setShowBookModal({ isOpen: false, seatId: null });
                         setStudentForm({ name: '', phone: '' });
-                    } else addToast(data.message, "error");
-                } catch(e) { addToast("Failed to book seat.", "error"); }
-                setIsSaving(false);
+                        fetchOrders(true);
+                    } else { setOptimisticBookings(null); addToast(data.message, "error"); }
+                } catch(e) { setOptimisticBookings(null); addToast("Failed to book seat.", "error"); }
             };
 
             const handleCancelBooking = async (seatId) => {
                 if(window.confirm(`Are you sure you want to cancel the booking for Seat ${seatId}?`)) {
                     if(typeof window.playSound === 'function') window.playSound('cancel');
+                    setOptimisticBookings(bookingsView.filter(b => !(b.batchId === selectedBatchId && String(b.seatId) === String(seatId))));
+                    addToast(`Seat ${seatId} released.`, 'info');
                     try {
                         const res = await executeAPI({ action: 'delete_booking', batchId: selectedBatchId, seatId: seatId });
                         const data = await res.json();
-                        if(data.success) {
-                            addToast(`Booking for Seat ${seatId} cancelled.`, 'info');
-                            fetchOrders(true);
-                        }
-                    } catch(e) { addToast("Failed to cancel booking.", "error"); }
+                        if(data.success) { fetchOrders(true); }
+                        else { setOptimisticBookings(null); addToast(data.message || "Failed to cancel booking.", "error"); }
+                    } catch(e) { setOptimisticBookings(null); addToast("Failed to cancel booking.", "error"); }
                 }
             };
 
@@ -20045,7 +20046,7 @@ ${currentBody || '(empty)'}`;
             };
 
             if (auth?.role === 'Student') {
-                const mySeat = bookings.find(b => 
+                const mySeat = bookingsView.find(b => 
                     String(b.studentName).trim().toLowerCase() === String(auth?.name || auth?.username).trim().toLowerCase() || 
                     String(b.phone).replace(/^'/, '').trim() === String(auth?.userId).replace(/^'/, '').trim()
                 );
@@ -37038,7 +37039,7 @@ const handleAISubmit = async (e) => {
                             const data2 = await res2.json();
                             if (data2 && data2.success && data2.reply && String(data2.reply).length > finalReply.length) finalReply = String(data2.reply);
                             if (finalReply.length < 250 && /(আপডেট|update|report|রিপোর্ট|অবস্থা)/i.test(userMsg))
-                                finalReply = 'Boss, এই মুহূর্তের সম্পূর্ণ আপডেট:\n\n' + liveSummary.replace('LIVE APP DATA SUMMARY (use only these real numbers, never invent):','📊 Live Data Summary') + '\n\n✅ করণীয়: Active student ও pending lead follow-up, due payment check, আর আজকের class/task ঠিক আছে কিনা দেখে নিন। কোনো নির্দিষ্ট অংশের বিস্তারিত চাইলে বলুন, আমি সেটাই সাজিয়ে দিচ্ছি।';
+                                finalReply = 'Boss, এই মুহূর্তের সম্পূর্ণ আপডেট:\n\n' + liveSummary.split('\n').slice(1).join('\n') + '\n\n✅ করণীয়: Active student ও pending lead follow-up, due payment check, আর আজকের class/task ঠিক আছে কিনা দেখে নিন। কোনো নির্দিষ্ট অংশের বিস্তারিত চাইলে বলুন, আমি সেটাই সাজিয়ে দিচ্ছি।';
                         } catch (e) {}
                     }
                     setAiMessages(prev => [...prev, { role: 'model', content: finalReply, time: new Date() }]);
