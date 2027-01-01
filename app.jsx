@@ -35,7 +35,7 @@ button:active,a:active{filter:brightness(1.18);transform:scale(.98)}
 .glass-panel,aside,header,nav{background:rgba(255,255,255,.55)!important;backdrop-filter:blur(16px) saturate(1.4)!important;-webkit-backdrop-filter:blur(16px) saturate(1.4)!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:none!important}
 .dark .glass-panel,.dark aside,.dark header,.dark nav{background:rgba(30,41,59,.55)!important;border-color:rgba(255,255,255,.15)!important}
 .fit-msg-actions{position:absolute!important;bottom:-20px!important;left:50%!important;transform:translateX(-50%)!important;z-index:30;background:#fff;border-radius:10px;padding:2px}
-table{display:block;overflow-x:auto;max-width:100%}
+table{display:block;overflow-x:auto;max-width:100%}.glass-panel .text-gray-300{color:#374151!important}.order-first>*{display:flex;flex-direction:column}.order-first>*>*{flex:1}
 table{font-size:11px!important}th,td{padding:6px!important;white-space:nowrap}
 @media (max-width:1400px){.xl\:flex-row{flex-direction:column!important}.xl\:w-\[320px\]{width:100%!important}}
 
@@ -9739,9 +9739,9 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
 
             const q = (search || '').toLowerCase().trim();
             const matchSearch = q === '' ||
-                (l.name || '').toLowerCase().includes(q) ||
+                String(l.name || '').toLowerCase().includes(q) ||
                 String(l.phone || '').includes(q) ||
-                (l.email || '').toLowerCase().includes(q);
+                String(l.email || '').toLowerCase().includes(q);
 
             const matchService = filterService === 'All' || String(l.interestedIn || l.course || l.Course || '').toLowerCase().includes(filterService.toLowerCase());
             if (!matchSearch || !matchService) return false;
@@ -13766,9 +13766,9 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
             const q = (search || '').toLowerCase().trim();
             const matchSearch = q === '' ||
-                (l.name || '').toLowerCase().includes(q) ||
+                String(l.name || '').toLowerCase().includes(q) ||
                 String(l.phone || '').includes(q) ||
-                (l.email || '').toLowerCase().includes(q);
+                String(l.email || '').toLowerCase().includes(q);
 
             const matchCourse = filterCourse === 'All' || String(l.interestedIn || l.course || l.Course || '').toLowerCase().includes(filterCourse.toLowerCase());
             if (!matchSearch || !matchCourse) return false;
