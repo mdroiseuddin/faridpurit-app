@@ -66,6 +66,17 @@ main,#root>div{background:transparent!important}
 .rounded,.rounded-md,.rounded-lg,.rounded-xl,.rounded-2xl{border-radius:16px!important}
 button{position:relative;overflow:hidden;background-image:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 48%,transparent 62%)!important;background-size:220% 100%!important;background-position:120% 0!important;transition:background-position .6s ease!important}
 button:hover{background-position:-20% 0!important}
+
+/* Shadowless + light colorful nav */
+*{box-shadow:none!important;text-shadow:none!important}
+aside,nav{background:linear-gradient(180deg,rgba(219,234,254,.92),rgba(252,231,243,.92) 55%,rgba(254,243,199,.92))!important;color:#1e293b!important}
+aside a,aside button,nav a,nav button{color:#1e293b!important;font-weight:600}
+@media (max-width:768px){
+nav{position:relative;background:linear-gradient(90deg,#dbeafe,#fce7f3,#fef3c7)!important;color:#111827!important;border-top:1px solid rgba(255,255,255,.8)!important}
+nav a,nav button{color:#111827!important}
+aside{background:linear-gradient(180deg,#eff6ff,#fdf2f8,#fffbeb)!important;color:#111827!important}
+aside a,aside button{color:#111827!important}
+}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
@@ -207,7 +218,7 @@ const FIT_FIREBASE = {
             }), [userId, altId, name]);
             const excluded = /(dropout|dropped|expelled|reject|blocked|banned)/i.test(String(status || ''));
             return (
-                <span className={`relative inline-flex shrink-0 ${className}`} style={{ borderRadius: '50%', boxShadow: online && !excluded ? '0 0 0 2px #31a24c' : 'none', transition: 'box-shadow .4s ease' }}>
+                <span className={`relative inline-flex shrink-0 ${className}`} style={{ borderRadius: '50%', outline: online && !excluded ? '2px solid #31a24c' : 'none', outlineOffset: '1px' }}>
                     {children}
                 </span>
             );
