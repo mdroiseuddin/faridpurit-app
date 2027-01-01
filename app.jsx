@@ -58,6 +58,14 @@ body{background:linear-gradient(135deg,#93c5fd 0%,#f9a8d4 45%,#fcd34d 100%) fixe
 .dark .glass-panel,.dark aside,.dark header,.dark nav{background:rgba(15,23,42,.55)!important;border-color:rgba(255,255,255,.14)!important}
 @media (max-width:640px){.glass-panel,aside,header,nav{backdrop-filter:blur(8px) saturate(140%);-webkit-backdrop-filter:blur(8px) saturate(140%)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Ambient + shimmer + soft radius */
+body{background:radial-gradient(600px 400px at 15% 10%,rgba(147,197,253,.75),transparent 60%),radial-gradient(600px 400px at 85% 20%,rgba(249,168,212,.65),transparent 60%),radial-gradient(700px 500px at 50% 90%,rgba(252,211,77,.55),transparent 60%),linear-gradient(135deg,#dbeafe,#fce7f3 50%,#fef3c7)!important;background-attachment:fixed!important}
+main,#root>div{background:transparent!important}
+.glass-panel{border-radius:16px!important;box-shadow:8px 8px 24px rgba(31,38,135,.12),-8px -8px 24px rgba(255,255,255,.55),inset 0 1px 0 rgba(255,255,255,.75)!important}
+.rounded,.rounded-md,.rounded-lg,.rounded-xl,.rounded-2xl{border-radius:16px!important}
+button{position:relative;overflow:hidden;background-image:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 48%,transparent 62%)!important;background-size:220% 100%!important;background-position:120% 0!important;transition:background-position .6s ease!important}
+button:hover{background-position:-20% 0!important}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
