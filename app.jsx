@@ -77,6 +77,26 @@ nav a,nav button{color:#111827!important}
 aside{background:linear-gradient(180deg,#eff6ff,#fdf2f8,#fffbeb)!important;color:#111827!important}
 aside a,aside button{color:#111827!important}
 }
+
+/* UX fix: soft radius, readable, dark friendly */
+*{box-shadow:0 2px 10px rgba(15,23,42,.06)!important}
+.glass-panel{border-radius:14px!important}
+.rounded,.rounded-md,.rounded-lg{border-radius:10px!important}
+.rounded-xl,.rounded-2xl{border-radius:14px!important}
+button{overflow:visible!important;border-radius:10px!important;min-height:36px}
+button svg{flex-shrink:0!important;opacity:1!important}
+header{background:linear-gradient(90deg,rgba(219,234,254,.94),rgba(252,231,243,.94),rgba(254,243,199,.94))!important;color:#111827!important}
+.dark body{background:linear-gradient(135deg,#1e293b,#312e81 55%,#334155)!important;color:#f8fafc!important}
+.dark .glass-panel,.dark aside,.dark nav,.dark header{background:rgba(51,65,85,.88)!important;color:#f8fafc!important;border-color:rgba(255,255,255,.18)!important}
+.dark aside a,.dark aside button,.dark nav a,.dark nav button,.dark header *{color:#f8fafc!important}
+@media (max-width:768px){
+button{min-height:34px!important;font-size:12px!important;padding:6px 10px!important;white-space:nowrap!important}
+.glass-panel{border-radius:12px!important}
+input,textarea{max-height:44px!important}
+textarea{min-height:36px!important;height:40px!important}
+p,div{overflow-wrap:break-word}
+table{font-size:12px!important}
+}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
