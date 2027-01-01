@@ -9937,7 +9937,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                                         
                                         <td className="px-4 py-3 align-middle w-[180px] max-w-[220px]">
                                             <div className="flex items-center gap-3 w-full">
-                                                <span className="relative shrink-0 inline-flex"><img src={`https://api.dicebear.com/9.x/micah/svg?seed=${lead.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm shrink-0" /><PresenceDot userId={lead.phone} name={lead.name} status={lead.status} /></span>
+                                                <PresenceAvatarFrame userId={lead.phone} altId={lead.id} name={lead.name} status={lead.status}><img src={`https://api.dicebear.com/9.x/micah/svg?seed=${lead.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm shrink-0" /><PresenceDot userId={lead.phone} name={lead.name} status={lead.status} /></PresenceAvatarFrame>
                                                 <div className="flex-1 min-w-0 flex flex-col justify-center">
                                                     <div className="flex items-center gap-1.5 flex-wrap">
                                                         <p className="font-bold text-sm text-gray-900 dark:text-white truncate" title={lead.name}>{lead.name}</p>
@@ -13968,7 +13968,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                         {/* 1. Student Details (Reduced width & Truncated) */}
                                         <td className="px-4 py-3 align-middle w-[180px] max-w-[220px]">
                                             <div className="flex items-center gap-3 w-full">
-                                                <span className="relative shrink-0 inline-flex"><img src={`https://api.dicebear.com/9.x/micah/svg?seed=${lead.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm shrink-0" /><PresenceDot userId={lead.phone} name={lead.name} status={lead.status} /></span>
+                                                <PresenceAvatarFrame userId={lead.phone} altId={lead.id} name={lead.name} status={lead.status}><img src={`https://api.dicebear.com/9.x/micah/svg?seed=${lead.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm shrink-0" /><PresenceDot userId={lead.phone} name={lead.name} status={lead.status} /></PresenceAvatarFrame>
                                                 <div className="flex-1 min-w-0 flex flex-col justify-center">
                                                     <div className="flex items-center gap-1.5 flex-wrap">
                                                         <p className="font-bold text-sm text-gray-900 dark:text-white truncate" title={lead.name}>{lead.name}</p>
@@ -15463,7 +15463,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                                 
                                                 {/* Profile Column (Similar to ClientsView) */}
                                                 <td className="px-6 py-4 flex items-center gap-3 border-b-0">
-                                                    <span className="relative shrink-0 inline-flex"><img src={`https://api.dicebear.com/9.x/micah/svg?seed=${st.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm" /><PresenceDot userId={st.phone} name={st.name} status={st.status} /></span>
+                                                    <PresenceAvatarFrame userId={st.phone} altId={st.id} name={st.name} status={st.status}><img src={`https://api.dicebear.com/9.x/micah/svg?seed=${st.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-9 h-9 rounded-full object-cover shadow-sm" /><PresenceDot userId={st.phone} name={st.name} status={st.status} /></PresenceAvatarFrame>
                                                     <div>
                                                         <div className="flex items-center gap-2">
                                                             <p className="font-semibold text-gray-900 dark:text-white">{st.name}</p>
@@ -24955,13 +24955,14 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
 
         // 🔒 XSS Protection Helper for Chat Messages
         const formatSafeChatHtml = (text) => {
-            return String(text || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;')
-                .replace(/\n/g, '<br/>');
+            let h = String(text || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            h = h.replace(/^#{1,4}\s+(.+)$/gm, '<div style="font-weight:700;font-size:15px;margin:8px 0 4px">$1</div>');
+            h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            h = h.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+            h = h.replace(/\*\*/g, '').replace(/^\s*[-•]\s+/gm, '• ');
+            return h.replace(/\n/g, '<br/>');
         };
 
         // 🔗 XSS-Safe Auto-Hyperlink Component (Supports https://, www., .com, .com.bd, .org, .ai, emails, etc.)
@@ -25071,7 +25072,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                 }, 25); // 🟢 টাইপিং স্পিড
                 return () => clearInterval(timer);
             }, [content]);
-            return <div dangerouslySetInnerHTML={{ __html: displayed.replace(/\n/g, '<br/>') }} />;
+            return <div dangerouslySetInnerHTML={{ __html: formatSafeChatHtml(displayed) }} />;
         };
 
 // ==========================================
@@ -26284,7 +26285,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             
                                             {/* Avatar with Active Green Dot */}
                                             <div className="shrink-0 mb-0.5">
-                                                <div className="relative">
+                                                <PresenceAvatarFrame userId={msg.senderId} name={msg.senderName} status={msg.senderStatus}>
                                                     <img
                                                         src={`https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(msg.senderName)}&backgroundColor=e2e8f0`}
                                                         loading="lazy"
@@ -26292,7 +26293,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         alt="Avatar"
                                                     />
                                                     <PresenceDot userId={msg.senderId} name={msg.senderName} status={msg.senderStatus} />
-                                                </div>
+                                                </PresenceAvatarFrame>
                                             </div>
                                             
                                             {/* Message Content Area */}
@@ -36914,16 +36915,23 @@ const handleAISubmit = async (e) => {
             const sumMonth = (arr) => (arr || []).filter(x => String(x.date || x.timestamp || '').startsWith(monthKey)).reduce((t, x) => t + (Number(x.amount) || 0), 0);
             const statusCount = {};
             (studentsPanel || []).forEach(st => { const k = String(st.status || 'Unknown'); statusCount[k] = (statusCount[k] || 0) + 1; });
+            const lastMonthKey = moment().subtract(1, 'month').format('YYYY-MM');
+            const sumMonthKey = (arr, key) => (arr || []).filter(x => String(x.date || x.timestamp || '').startsWith(key)).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+            const admittedIn = (key) => (studentLeads || []).filter(l => ['admitted','active'].includes(String(l.status||'').toLowerCase()) && moment(parseCustomDate(l.admissionDate || l.timestamp)).format('YYYY-MM') === key);
+            const courseBreak = (list) => { const c = {}; list.forEach(l => { const k = l.interestedIn || l.course || 'Unknown'; c[k] = (c[k]||0)+1; }); return JSON.stringify(c); };
             const liveSummary = isAdminAi ? [
-                'LIVE APP DATA SUMMARY (use only these real numbers, never invent):',
-                'Date: ' + moment().format('DD MMMM YYYY'),
+                'LIVE APP DATA SUMMARY (use only these real numbers, never invent; answer the exact period asked - গত মাস means LAST month figures only, never substitute this month):',
+                'Today: ' + moment().format('DD MMMM YYYY') + ' | This month: ' + moment().format('MMMM YYYY') + ' | Last month (গত মাস): ' + moment().subtract(1,'month').format('MMMM YYYY'),
+                'Admissions LAST month: ' + admittedIn(lastMonthKey).length + ' students, by course: ' + courseBreak(admittedIn(lastMonthKey)),
+                'Admissions THIS month: ' + admittedIn(monthKey).length + ' students, by course: ' + courseBreak(admittedIn(monthKey)),
                 'Students total: ' + (studentsPanel || []).length + ', by status: ' + JSON.stringify(statusCount),
-                'Student leads: ' + (studentLeads || []).length + ', Client leads: ' + (clientLeads || []).length,
+                'Student leads: ' + (studentLeads || []).length + ' (pending/interested: ' + (studentLeads||[]).filter(l=>['pending','interested'].includes(String(l.status||'').toLowerCase())).length + '), Client leads: ' + (clientLeads || []).length,
                 'Orders/projects records: ' + (orders || []).length,
-                'This month income total: ' + sumMonth(incomes) + ', expense total: ' + sumMonth(expenses)
+                'Income LAST month: ' + sumMonthKey(incomes, lastMonthKey) + ', expense LAST month: ' + sumMonthKey(expenses, lastMonthKey),
+                'Income THIS month: ' + sumMonth(incomes) + ', expense THIS month: ' + sumMonth(expenses)
             ].join('\n') : '';
             const brainInstruction = isAdminAi
-                ? '[SAMIRA ADVANCED BRAIN] You are the professional operations assistant of Faridpur IT Institute. Remember and use the conversation history. NEVER give a short placeholder like checking/processing and stop; always finish the work in this same reply with a complete, detailed, professional Bengali answer using headings/bullets where useful. For update/report questions, analyse the LIVE APP DATA SUMMARY and give: summary, key numbers, problems/risks, and next actions. If data is missing, say exactly what is missing. Do not invent numbers.\n\nBoss message: '
+                ? '[SAMIRA ADVANCED BRAIN] You are the professional operations assistant of Faridpur IT Institute. Remember and use the conversation history. NEVER give a short placeholder like checking/processing and stop; always finish the work in this same reply with a complete, detailed, professional Bengali answer using clean headings/bullets. NEVER output markdown stars (**), raw JSON or English labels; write like a real professional admin assistant in natural Bengali. For update/report questions, analyse the LIVE APP DATA SUMMARY and give: summary, key numbers, problems/risks, and next actions. If data is missing, say exactly what is missing. Do not invent numbers.\n\nBoss message: '
                 : '[SAMIRA ADVANCED BRAIN] Remember conversation history and give a complete, helpful, professional detailed answer in the user language. Never stop at a placeholder.\n\nUser message: ';
 
             const myStForAi = studentsPanel.find(s =>
@@ -39540,7 +39548,7 @@ const [courseModules, setCourseModules] = useState([]);
                                 )}
 
                                 <a href="#settings" onClick={() => playSound('click')} className="hidden md:flex h-8 md:h-9 items-center gap-2 px-2.5 bg-white/80 dark:bg-[#202020] text-gray-900 dark:text-white font-bold text-xs rounded-lg border border-gray-200/50 dark:border-white/5 shrink-0 whitespace-nowrap hover:bg-gray-100 dark:hover:bg-[#333] transition-colors font-sans">
-                                    <UserAvatar name={auth?.name || auth?.userId || 'Admin'} size="xs" showOnline={true} />
+                                    <PresenceAvatarFrame userId={auth?.userId} altId={auth?.username} name={auth?.name}><UserAvatar name={auth?.name || auth?.userId || 'Admin'} size="xs" showOnline={true} /></PresenceAvatarFrame>
                                     <span className="max-w-[110px] truncate">{auth?.name || auth?.userId || 'Admin'}</span>
                                 </a>
 
