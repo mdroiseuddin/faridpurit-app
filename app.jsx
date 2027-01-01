@@ -45,6 +45,8 @@ table{display:table;width:100%;overflow-x:auto;max-width:100%}.glass-panel .text
 .dark .glass-panel:nth-of-type(4n+3){background:rgba(20,83,45,.55)!important}
 .dark .glass-panel:nth-of-type(4n){background:rgba(113,63,18,.55)!important}
 *{box-shadow:none!important}
+.dark body,.dark main{background:linear-gradient(135deg,#172554,#4a044e,#052e16)!important}.dark .bg-white{background:rgba(30,41,59,.75)!important}
+
 
 table{font-size:11px!important}th,td{padding:10px 14px!important;white-space:nowrap}
 @media (max-width:1400px){.xl\:flex-row{flex-direction:column!important}.xl\:w-\[320px\]{width:100%!important}}
