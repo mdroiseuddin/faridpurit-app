@@ -55,6 +55,9 @@ nav{background:rgba(255,255,255,.82)!important;backdrop-filter:blur(24px) satura
 .dark nav{background:rgba(15,23,42,.85)!important;backdrop-filter:blur(24px) saturate(1.6)!important}
 .dark body{background:linear-gradient(160deg,#1e3a5f,#0f172a 55%,#312e81)!important}
 button{background-image:linear-gradient(115deg,rgba(255,255,255,.28),rgba(255,255,255,0) 45%)!important}
+
+.glass-panel,aside,header,nav,.bg-white{background-image:linear-gradient(135deg,rgba(255,255,255,.92),rgba(219,234,254,.78),rgba(252,231,243,.78))!important;backdrop-filter:blur(28px) saturate(1.7)!important;-webkit-backdrop-filter:blur(28px) saturate(1.7)!important}
+.dark .glass-panel,.dark aside,.dark header,.dark nav,.dark .bg-white{background-image:linear-gradient(135deg,rgba(51,65,85,.94),rgba(30,41,59,.92),rgba(49,46,129,.88))!important;backdrop-filter:blur(28px) saturate(1.7)!important}
 .dark body,.dark main{background:linear-gradient(180deg,#1e293b,#0f172a)!important}.dark .bg-white{background:rgba(30,41,59,.75)!important}
 
 
