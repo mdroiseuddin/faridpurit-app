@@ -28,7 +28,7 @@
 if (typeof document !== 'undefined' && !document.getElementById('fit-8point-grid')) {
     const st = document.createElement('style'); st.id = 'fit-8point-grid';
     st.textContent = `
-body{background:radial-gradient(600px 400px at 15% 10%,rgba(59,130,246,.18),transparent 60%),radial-gradient(600px 400px at 85% 15%,rgba(236,72,153,.14),transparent 60%),radial-gradient(500px 350px at 50% 90%,rgba(250,204,21,.12),transparent 60%),linear-gradient(135deg,#eff6ff,#fdf2f8,#fefce8)!important;background-attachment:fixed!important}
+body{background:radial-gradient(600px 400px at 15% 10%,rgba(59,130,246,.35),transparent 60%),radial-gradient(600px 400px at 85% 15%,rgba(236,72,153,.30),transparent 60%),radial-gradient(500px 350px at 50% 90%,rgba(250,204,21,.12),transparent 60%),linear-gradient(135deg,#eff6ff,#fdf2f8,#fefce8)!important;background-attachment:fixed!important}
 button,a{transition:filter .15s,transform .1s}
 button:hover,a:hover{filter:brightness(1.06)}
 button:active,a:active{filter:brightness(1.18);transform:scale(.98)}
@@ -10104,7 +10104,7 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                     </div>
                 </div>
 
-                <div className="w-full flex flex-col gap-5 shrink-0">
+                <div className="w-full flex flex-col gap-5 shrink-0 order-first">
                     <div className="bg-[#1f1f1f] rounded-3xl p-5 shadow-sm border border-gray-100 dark:border-white/5 text-white">
                         <h3 className="font-bold mb-1 flex items-center gap-2 text-sm"><Icon name="filter" className="w-4 h-4 text-[#facc15]" /> Lead Funnel</h3>
                         <p className="text-[11px] text-gray-400 mb-5">Conversion tracking summary</p>
@@ -14127,7 +14127,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     </div>
                 </div>
 
-                <div className="w-full flex flex-col gap-5 shrink-0">
+                <div className="w-full flex flex-col gap-5 shrink-0 order-first">
                     <div className="bg-[#1f1f1f] rounded-3xl p-5 shadow-sm border border-gray-100 dark:border-white/5 text-white">
                         <h3 className="font-bold mb-1 flex items-center gap-2 text-sm"><Icon name="activity" className="w-4 h-4 text-[#facc15]" /> Lead Analytics</h3>
                         <p className="text-[11px] text-gray-400 mb-5">Current conversion status</p>
