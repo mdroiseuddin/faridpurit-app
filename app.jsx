@@ -35,7 +35,7 @@ button:active,a:active{filter:brightness(1.18);transform:scale(.98)}
 .glass-panel,aside,header,nav{background:rgba(255,255,255,.55)!important;backdrop-filter:blur(16px) saturate(1.4)!important;-webkit-backdrop-filter:blur(16px) saturate(1.4)!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:none!important}
 .dark .glass-panel,.dark aside,.dark header,.dark nav{background:rgba(30,41,59,.55)!important;border-color:rgba(255,255,255,.15)!important}
 .fit-msg-actions{position:absolute!important;bottom:-20px!important;left:50%!important;transform:translateX(-50%)!important;z-index:30;background:#fff;border-radius:10px;padding:2px}
-table{display:table;width:100%;overflow-x:auto;max-width:100%}.glass-panel .text-gray-300{color:#374151!important}.order-first>*{display:flex;flex-direction:column;height:340px}.order-first>*>*{flex:1}.order-first>*:nth-child(2){height:340px;max-height:340px;overflow-y:auto}
+table{display:table;width:100%;overflow-x:auto;max-width:100%}.glass-panel .text-gray-300{color:#374151!important}.order-first>*{display:flex;flex-direction:column;height:260px}.order-first>*>*{flex:1}.order-first>*:nth-child(2){height:260px;max-height:260px;overflow-y:auto}
 table{font-size:11px!important}th,td{padding:10px 14px!important;white-space:nowrap}
 @media (max-width:1400px){.xl\:flex-row{flex-direction:column!important}.xl\:w-\[320px\]{width:100%!important}}
 
@@ -34705,7 +34705,7 @@ const SmartPhoneAction = ({ phone }) => {
             return ReactDOM.createPortal(
                 <div className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-[2px] flex items-end sm:items-stretch sm:justify-end" onClick={onClose}>
                     <div
-                        className="w-full sm:w-[340px] max-h-[82dvh] sm:max-h-[100dvh] sm:h-full bg-white dark:bg-[#141417] border-t sm:border-t-0 sm:border-l border-gray-200/80 dark:border-white/10 rounded-t-2xl sm:rounded-none shadow-2xl flex flex-col overflow-hidden"
+                        className="w-full sm:w-[260px] max-h-[82dvh] sm:max-h-[100dvh] sm:h-full bg-white dark:bg-[#141417] border-t sm:border-t-0 sm:border-l border-gray-200/80 dark:border-white/10 rounded-t-2xl sm:rounded-none shadow-2xl flex flex-col overflow-hidden"
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="px-4 py-3.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
