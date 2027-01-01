@@ -117,6 +117,18 @@ header button,header a{padding:4px 6px!important;font-size:11px!important;min-he
 .group\/msg{width:100%!important}.group\/msg>div{max-width:96%!important;width:96%!important}
 textarea,input{max-height:38px!important}
 }
+
+/* Overlay actions white chat no-scroll buttons */
+.group\/msg{position:relative}
+.group\/msg .opacity-0{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;background:#fff;border-radius:10px;padding:4px}
+.group\/msg>div{background:#fff!important}
+.dark .group\/msg>div{background:#1e293b!important}
+.fixed{opacity:1!important}
+@media (max-width:768px){
+.flex{flex-wrap:nowrap}
+button{flex-shrink:1;min-width:0;font-size:clamp(10px,3vw,12px)!important}
+.glass-panel{padding:8px!important}
+}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
