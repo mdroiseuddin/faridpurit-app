@@ -24,7 +24,23 @@
         // signal so other logged-in devices refresh immediately instead of
         // waiting for polling. No password reset, no key rotation.
         // ==========================================
-        const FIT_FIREBASE = {
+        
+if (typeof document !== 'undefined' && !document.getElementById('fit-8point-grid')) {
+    const st = document.createElement('style'); st.id = 'fit-8point-grid';
+    st.textContent = `
+:root{--space-1:8px;--space-2:16px;--space-3:24px;--space-4:32px}
+.gap-1,.gap-2{gap:8px!important}.gap-3,.gap-4{gap:16px!important}.gap-5,.gap-6{gap:24px!important}.gap-8{gap:32px!important}
+.p-1,.p-2{padding:8px!important}.p-3,.p-4{padding:16px!important}.p-5,.p-6{padding:24px!important}.p-8{padding:32px!important}
+.px-1,.px-2{padding-left:8px!important;padding-right:8px!important}.px-3,.px-4{padding-left:16px!important;padding-right:16px!important}.px-5,.px-6{padding-left:24px!important;padding-right:24px!important}.px-8{padding-left:32px!important;padding-right:32px!important}
+.py-1,.py-2{padding-top:8px!important;padding-bottom:8px!important}.py-3,.py-4{padding-top:16px!important;padding-bottom:16px!important}.py-5,.py-6{padding-top:24px!important;padding-bottom:24px!important}.py-8{padding-top:32px!important;padding-bottom:32px!important}
+.m-1,.m-2{margin:8px!important}.m-3,.m-4{margin:16px!important}.m-5,.m-6{margin:24px!important}.m-8{margin:32px!important}
+.mt-1,.mt-2{margin-top:8px!important}.mt-3,.mt-4{margin-top:16px!important}.mt-5,.mt-6{margin-top:24px!important}.mt-8{margin-top:32px!important}
+.mb-1,.mb-2{margin-bottom:8px!important}.mb-3,.mb-4{margin-bottom:16px!important}.mb-5,.mb-6{margin-bottom:24px!important}.mb-8{margin-bottom:32px!important}
+.space-y-1>*+*,.space-y-2>*+*{margin-top:8px!important}.space-y-3>*+*,.space-y-4>*+*{margin-top:16px!important}.space-y-5>*+*,.space-y-6>*+*{margin-top:24px!important}.space-y-8>*+*{margin-top:32px!important}
+`;
+    document.head.appendChild(st);
+}
+const FIT_FIREBASE = {
             enabled: true,
             projectId: 'faridpur-it-app',
             config: { apiKey: 'AIzaSyDHnHTyHPe4_uhrlzlSpe5ULWnZwmK94o8', authDomain: 'faridpur-it-app.firebaseapp.com', projectId: 'faridpur-it-app', storageBucket: 'faridpur-it-app.firebasestorage.app', messagingSenderId: '123647819451', appId: '1:123647819451:web:07c54ea625cf60a917339e' },
