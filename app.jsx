@@ -36,6 +36,16 @@ button:active,a:active{filter:brightness(1.18);transform:scale(.98)}
 .dark .glass-panel,.dark aside,.dark header,.dark nav{background:rgba(30,41,59,.55)!important;border-color:rgba(255,255,255,.15)!important}
 .fit-msg-actions{position:absolute!important;bottom:-20px!important;left:50%!important;transform:translateX(-50%)!important;z-index:30;background:#fff;border-radius:10px;padding:2px}
 table{display:table;width:100%;overflow-x:auto;max-width:100%}.glass-panel .text-gray-300{color:#374151!important}.order-first>*{display:flex;flex-direction:column;height:260px}.order-first>*>*{flex:1}.order-first>*:nth-child(2){height:260px;max-height:260px;overflow-y:auto}
+.glass-panel:nth-of-type(4n+1){background:rgba(219,234,254,.75)!important}
+.glass-panel:nth-of-type(4n+2){background:rgba(252,231,243,.75)!important}
+.glass-panel:nth-of-type(4n+3){background:rgba(220,252,231,.75)!important}
+.glass-panel:nth-of-type(4n){background:rgba(254,249,195,.75)!important}
+.dark .glass-panel:nth-of-type(4n+1){background:rgba(30,58,138,.55)!important}
+.dark .glass-panel:nth-of-type(4n+2){background:rgba(131,24,67,.55)!important}
+.dark .glass-panel:nth-of-type(4n+3){background:rgba(20,83,45,.55)!important}
+.dark .glass-panel:nth-of-type(4n){background:rgba(113,63,18,.55)!important}
+*{box-shadow:none!important}
+
 table{font-size:11px!important}th,td{padding:10px 14px!important;white-space:nowrap}
 @media (max-width:1400px){.xl\:flex-row{flex-direction:column!important}.xl\:w-\[320px\]{width:100%!important}}
 
