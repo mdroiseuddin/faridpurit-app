@@ -161,7 +161,7 @@
             }), [userId, altId, name]);
             const excluded = /(dropout|dropped|expelled|reject|blocked|banned)/i.test(String(status || ''));
             return (
-                <span className={`relative inline-flex shrink-0 ${className}`} style={{ borderRadius: '50%', boxShadow: online && !excluded ? '0 0 0 2px #31a24c, 0 0 12px 2px rgba(49,162,76,0.55)' : 'none', transition: 'box-shadow .4s ease' }}>
+                <span className={`relative inline-flex shrink-0 ${className}`} style={{ borderRadius: '50%', boxShadow: online && !excluded ? '0 0 0 2px #ffffff, 0 0 0 4px #31a24c, 0 0 14px 3px rgba(49,162,76,0.65)' : 'none', transition: 'box-shadow .4s ease' }}>
                     {children}
                 </span>
             );
