@@ -147,8 +147,22 @@
             if (/(dropout|dropped|expelled|reject|blocked|banned)/i.test(String(status || ''))) return null;
             return (
                 <span title={online ? 'Active now' : ''} className={`absolute bottom-0 right-0 ${className} aspect-square shrink-0`}>
-                    {online && <span className="absolute inset-0 rounded-full bg-green-400/70 animate-ping" style={{ animationDuration: '1.8s' }}></span>}
-                    <span className={`absolute inset-0 aspect-square rounded-full bg-[#31a24c] border-2 border-white dark:border-[#0b141a] box-border ${online ? 'shadow-[0_0_8px_2px_rgba(49,162,76,0.75)]' : ''}`}></span>
+                    {online && <span className="absolute inset-0 bg-green-400/70 animate-ping" style={{ animationDuration: '1.8s', borderRadius: '50%' }}></span>}
+                    <span className="absolute inset-0 bg-[#31a24c] border-2 border-white dark:border-[#0b141a] box-border" style={{ borderRadius: '50%', boxShadow: online ? '0 0 8px 2px rgba(49,162,76,0.8)' : 'none' }}></span>
+                </span>
+            );
+        };
+
+        const PresenceAvatarFrame = ({ userId, altId, name, status, children, className = '' }) => {
+            const [online, setOnline] = useState(false);
+            useEffect(() => fitPresenceSubscribe(users => {
+                const keys = [userId, altId, name].flatMap(k => { const r = String(k || '').trim(); const d = r.replace(/\D/g, ''); return [r, r.toLowerCase(), d, d.slice(-11)]; });
+                setOnline(keys.some(k => k && users[k]));
+            }), [userId, altId, name]);
+            const excluded = /(dropout|dropped|expelled|reject|blocked|banned)/i.test(String(status || ''));
+            return (
+                <span className={`relative inline-flex shrink-0 ${className}`} style={{ borderRadius: '50%', boxShadow: online && !excluded ? '0 0 0 2px #31a24c, 0 0 12px 2px rgba(49,162,76,0.55)' : 'none', transition: 'box-shadow .4s ease' }}>
+                    {children}
                 </span>
             );
         };
@@ -22058,10 +22072,10 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             )}
 
                             <div className="flex items-center gap-3 mb-4">
-                                <div className="relative shrink-0 mt-1">
+                                <PresenceAvatarFrame userId={st.phone} altId={st.id} name={st.name} status={st.status} className="mt-1">
                                     <img src={`https://api.dicebear.com/9.x/micah/svg?seed=${st.name}&backgroundColor=bbf7d0,bfdbfe,fef08a,fbcfe8,e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="" className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover shadow-sm" />
-                                    <PresenceDot userId={st.phone} name={st.name} status={st.status} className="w-3.5 h-3.5" />
-                                </div>
+                                    <PresenceDot userId={st.phone || st.id} name={st.name} status={st.status} className="w-3.5 h-3.5" />
+                                </PresenceAvatarFrame>
                                 <div className="flex-1 min-w-0 pr-4">
                                     <h3 className="font-bold text-gray-900 dark:text-white text-sm md:text-base truncate group-hover:text-[#005fb8] transition-colors">{st.name}</h3>
                                     <div className="flex items-center gap-1.5 mt-0.5">
