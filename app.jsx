@@ -40457,7 +40457,7 @@ const [courseModules, setCourseModules] = useState([]);
                 <div className="w-full text-center p-3 text-[13px] text-red-600 bg-red-50 dark:bg-red-900/30 rounded-2xl font-bold border border-red-200 dark:border-red-800 shadow-sm mb-1">
                     সেশনটি ব্লক করা হয়েছে। দয়া করে WhatsApp-এ যোগাযোগ করুন।
                 </div>
-            ) : (
+            ) : (<>
                 {aiReplyTo && (
                     <div className="mx-2 mb-1 px-3 py-2 rounded-lg bg-white dark:bg-[#202c33] border-l-4 border-[#00a884] text-xs flex justify-between gap-2">
                         <span className="truncate"><strong>Reply:</strong> {String(aiReplyTo.content || '').slice(0, 120)}</span>
@@ -40493,6 +40493,7 @@ const [courseModules, setCourseModules] = useState([]);
                     <Icon name={aiLoading ? "loader" : "send"} className={`w-5 h-5 ${aiLoading ? 'animate-spin' : 'ml-0.5'}`} />
                 </button>
             </form>
+            </>
             )}
             <p className="text-center text-[10px] text-gray-400 mt-1.5 font-medium">Made By Roise Uddin Sir</p>
         </div>
