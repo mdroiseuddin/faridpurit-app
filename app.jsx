@@ -29785,15 +29785,17 @@ const SmartPhoneAction = ({ phone }) => {
 
                     <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden">
                         <div className="px-4 py-3 border-b border-gray-100 dark:border-white/5 bg-gray-50/60 dark:bg-white/[0.02]">
-                            <span className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Final Exam • 100 Marks • 60 Minutes</span>
+                            <span className="text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-400">🏆 Final Exam • 100 Marks • 60 Minutes • 7 দিন পর পর</span>
                         </div>
                         <div className="divide-y divide-gray-100 dark:divide-white/5">
-                            {[...new Set(allCourseModules.map(m => m.course).filter(Boolean))].map(course => {
+                            {[...new Set(allCourseModules.map(m => m.course).filter(Boolean))].filter(c => activeCourseFilter === 'All' || norm(c) === norm(activeCourseFilter)).map(course => {
                                 const courseMods = allCourseModules.filter(m => norm(m.course) === norm(course));
-                                const allPassed = courseMods.length > 0 && courseMods.every(m => myExamMap[String(m.id).trim()]?.passed);
+                                const allPassed = isStaff || (courseMods.length > 0 && courseMods.every(m => myExamMap[String(m.id).trim()]?.passed));
                                 const finalRec = myExamMap['FINAL-' + course] || null;
+                                const finalWaitDays = (!isStaff && finalRec?.lastAttemptAt) ? Math.ceil((new Date(finalRec.lastAttemptAt).getTime() + 7*24*3600000 - Date.now()) / 86400000) : 0;
+                                const finalLocked7 = finalWaitDays > 0;
                                 return (
-                                    <div key={course} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div key={course} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-red-500/[0.05] hover:bg-red-500/[0.08] transition-colors">
                                         <div className="min-w-0">
                                             <h3 className="text-sm font-bold truncate">{course} — Final Exam</h3>
                                             <p className="text-[11px] text-gray-500">সব module মিলে • 50 questions × 2 = 100 marks • 60 minutes{finalRec ? ' • Best: ' + finalRec.bestScore + '/100' : ''}</p>
@@ -29801,14 +29803,14 @@ const SmartPhoneAction = ({ phone }) => {
                                         <div className="flex items-center gap-1.5 shrink-0">
                                             {finalRec?.passed && (
                                                 <button type="button" onClick={() => handlePrintCertificate(course)} className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
-                                                    <Icon name="award" className="w-3.5 h-3.5" /> Certificate
+                                                    <Icon name="award" className="w-3.5 h-3.5" /> Certificate PDF
                                                 </button>
                                             )}
-                                            <button type="button" disabled={!allPassed || !!startingModId}
+                                            <button type="button" disabled={!allPassed || finalLocked7 || !!startingModId}
                                                 onClick={() => handleStartExam({ id: 'FINAL-' + course, course, title: course + ' Final Exam', serial: 0 })}
-                                                className="h-8 px-3.5 rounded-lg bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5">
+                                                className="h-8 px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5">
                                                 <Icon name={allPassed ? 'play' : 'lock'} className="w-3.5 h-3.5" />
-                                                {allPassed ? (finalRec ? 'Retake Final' : 'Start Final Exam') : 'সব module pass করুন'}
+                                                {finalLocked7 ? (finalWaitDays + ' দিন পর আবার') : allPassed ? (finalRec ? 'Retake Final' : 'Start Final Exam') : 'সব module pass করুন'}
                                             </button>
                                         </div>
                                     </div>
@@ -36732,6 +36734,7 @@ const SmartPhoneAction = ({ phone }) => {
             const [showTemplateModal, setShowTemplateModal] = useState(false);
             const [templates, setTemplates] = useState(() => { try { return JSON.parse(localStorage.getItem('faridpurit_templates')) || { whatsapp: "হ্যালো [Name],\n\nআপনার [Product]-এর বিস্তারিত জানতে নিচে ক্লিক করুন:\n[Product Link]\n\nধন্যবাদ!" }; } catch(e) { return { whatsapp: "" }; } });
             const [showAIChat, setShowAIChat] = useState(false);
+useEffect(() => { if (showAIChat) { const t = setTimeout(() => { const el = document.getElementById('samira-chat-end'); if (el) el.scrollIntoView({ behavior: 'auto', block: 'end' }); }, 90); return () => clearTimeout(t); } }, [showAIChat]);
 const [isChatFullscreen, setIsChatFullscreen] = useState(false); // 🟢 Fullscreen State
 // 🟢 FIX: isInitial: true যুক্ত করা হলো যেন বারবার টাইপিং ইফেক্ট না হয়
 const [aiMessages, setAiMessages] = useState(() => {
@@ -37039,6 +37042,11 @@ const handleAISubmit = async (e) => {
                         } catch (e) {}
                     }
                     setAiMessages(prev => [...prev, { role: 'model', content: finalReply, time: new Date() }]);
+                    if (isAdminAi && /(আপডেট|update|report|রিপোর্ট|অবস্থা)/i.test(userMsg)) {
+                        setTimeout(() => {
+                            setAiMessages(prev => [...prev, { role: 'model', time: new Date(), content: 'Boss, follow-up হিসেবে করণীয়গুলো সাজিয়ে দিলাম:\n\n• Pending student lead-দের আজই follow-up করুন\n• Due payment আছে এমন student-দের reminder দিন\n• আজকের class/batch ঠিকমতো চলছে কিনা check করুন\n• কোনো নির্দিষ্ট অংশের বিস্তারিত চাইলে বলুন, আমি data দেখে সাজিয়ে দিচ্ছি।' }]);
+                        }, 2500);
+                    }
                     if (data.needsRefresh) {
                         if(typeof window.playSound === 'function') window.playSound('success');
                         addToast("ডাটাবেস সফলভাবে আপডেট হয়েছে!", "success");
@@ -40448,7 +40456,7 @@ const [courseModules, setCourseModules] = useState([]);
                     </div>
                 </div>
             )}
-            <div ref={chatEndRef} />
+            <div ref={chatEndRef} id="samira-chat-end" />
         </div>
 
         {/* Chat Input - WhatsApp Style UI */}
