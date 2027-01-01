@@ -97,6 +97,16 @@ textarea{min-height:36px!important;height:40px!important}
 p,div{overflow-wrap:break-word}
 table{font-size:12px!important}
 }
+
+/* Final simple borderless */
+aside *,nav *,header *,.glass-panel{border:none!important}
+aside a,aside button,nav a,nav button{background:transparent!important}
+table{display:block;overflow-x:auto;max-width:100%}
+a[href*="wa.me"],a[href*="whatsapp"]{background:#25d366!important;color:#fff!important;border-radius:999px!important}
+aside .text-gray-400,aside .text-gray-500,nav .text-gray-400{color:#475569!important}
+@media (max-width:768px){
+.group\/msg>div{max-width:94%!important}
+}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
@@ -26437,7 +26447,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                     </div>
 
                                                     {/* Inline Action Buttons (1-Click Copy + Reply + Delete) */}
-                                                    <div className="flex items-center gap-1 opacity-100 md:opacity-0 group-hover/msg:opacity-100 transition-opacity shrink-0 mb-0.5">
+                                                    <div className="flex items-center gap-1 opacity-0 group-active/msg:opacity-100 group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 transition-opacity shrink-0 mb-0.5">
                                                         {!String(msg.text || '').startsWith('[FILE_ATTACHMENT]') && (
                                                             <button
                                                                 type="button"
