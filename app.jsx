@@ -37,6 +37,7 @@ button:active,a:active{filter:brightness(1.18);transform:scale(.98)}
 .fit-msg-actions{position:absolute!important;bottom:-20px!important;left:50%!important;transform:translateX(-50%)!important;z-index:30;background:#fff;border-radius:10px;padding:2px}
 table{display:block;overflow-x:auto;max-width:100%}
 table{font-size:11px!important}th,td{padding:6px!important;white-space:nowrap}
+@media (max-width:1400px){main .grid{grid-template-columns:1fr!important}}
 
 @media (max-width:768px){.glass-panel{backdrop-filter:blur(8px)!important}main{overflow-x:hidden}}
 
