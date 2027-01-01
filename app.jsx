@@ -32,6 +32,12 @@ body{background:radial-gradient(600px 400px at 15% 10%,rgba(59,130,246,.18),tran
 button,a{transition:filter .15s,transform .1s}
 button:hover,a:hover{filter:brightness(1.06)}
 button:active,a:active{filter:brightness(1.18);transform:scale(.98)}
+.glass-panel,aside,header,nav{background:rgba(255,255,255,.55)!important;backdrop-filter:blur(16px) saturate(1.4)!important;-webkit-backdrop-filter:blur(16px) saturate(1.4)!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:none!important}
+.dark .glass-panel,.dark aside,.dark header,.dark nav{background:rgba(30,41,59,.55)!important;border-color:rgba(255,255,255,.15)!important}
+.fit-msg-actions{position:absolute!important;bottom:-20px!important;left:50%!important;transform:translateX(-50%)!important;z-index:30;background:#fff;border-radius:10px;padding:2px}
+table{display:block;overflow-x:auto;max-width:100%}
+@media (max-width:768px){.glass-panel{backdrop-filter:blur(8px)!important}main{overflow-x:hidden}}
+
 `;
 
     document.head.appendChild(st);
