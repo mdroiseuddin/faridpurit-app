@@ -37039,7 +37039,7 @@ const handleAISubmit = async (e) => {
                             const data2 = await res2.json();
                             if (data2 && data2.success && data2.reply && String(data2.reply).length > finalReply.length) finalReply = String(data2.reply);
                             if (finalReply.length < 250 && /(আপডেট|update|report|রিপোর্ট|অবস্থা)/i.test(userMsg))
-                                finalReply = 'Boss, এই মুহূর্তের সম্পূর্ণ আপডেট:\n\n' + liveSummary.split('\n').slice(1).join('\n') + '\n\n✅ করণীয়: Active student ও pending lead follow-up, due payment check, আর আজকের class/task ঠিক আছে কিনা দেখে নিন। কোনো নির্দিষ্ট অংশের বিস্তারিত চাইলে বলুন, আমি সেটাই সাজিয়ে দিচ্ছি।';
+                                finalReply = 'Boss, এই মুহূর্তের সম্পূর্ণ আপডেট:\n\n' + ('📊 সারসংক্ষেপ (' + moment().format('MMMM YYYY') + ')\n• মোট student: ' + (studentsPanel||[]).length + ' জন\n• এই মাসে ভর্তি: ' + admittedIn(monthKey).length + ' জন\n• গত মাসে ভর্তি: ' + admittedIn(lastMonthKey).length + ' জন\n• Student lead: ' + (studentLeads||[]).length + 'টি\n• Client lead: ' + (clientLeads||[]).length + 'টি\n• এই মাসে আয়: ৳' + sumMonth(incomes) + '\n• এই মাসে খরচ: ৳' + sumMonth(expenses)) + '\n\n✅ করণীয়: Active student ও pending lead follow-up, due payment check, আর আজকের class/task ঠিক আছে কিনা দেখে নিন। কোনো নির্দিষ্ট অংশের বিস্তারিত চাইলে বলুন, আমি সেটাই সাজিয়ে দিচ্ছি।';
                         } catch (e) {}
                     }
                     setAiMessages(prev => [...prev, { role: 'model', content: finalReply, time: new Date() }]);
