@@ -10104,8 +10104,8 @@ const ClientsView = ({ addToast, executeAPI, leads = [], orders = [], fetchOrder
                     </div>
                 </div>
 
-                <div className="w-full flex flex-col lg:flex-row gap-5 shrink-0 order-first [&>*]:flex-1 [&>*]:w-full">
-                    <div className="bg-[#1f1f1f] rounded-3xl p-5 shadow-sm border border-gray-100 dark:border-white/5 text-white">
+                <div className="w-full flex flex-col lg:flex-row gap-5 shrink-0 order-first [&>*]:flex-1 [&>*]:w-full items-stretch">
+                    <div className="glass-panel rounded-3xl p-5 border border-white/60 text-gray-900 dark:text-white h-full">
                         <h3 className="font-bold mb-1 flex items-center gap-2 text-sm"><Icon name="filter" className="w-4 h-4 text-[#facc15]" /> Lead Funnel</h3>
                         <p className="text-[11px] text-gray-400 mb-5">Conversion tracking summary</p>
                         
@@ -14127,8 +14127,8 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     </div>
                 </div>
 
-                <div className="w-full flex flex-col lg:flex-row gap-5 shrink-0 order-first [&>*]:flex-1 [&>*]:w-full">
-                    <div className="bg-[#1f1f1f] rounded-3xl p-5 shadow-sm border border-gray-100 dark:border-white/5 text-white">
+                <div className="w-full flex flex-col lg:flex-row gap-5 shrink-0 order-first [&>*]:flex-1 [&>*]:w-full items-stretch">
+                    <div className="glass-panel rounded-3xl p-5 border border-white/60 text-gray-900 dark:text-white h-full">
                         <h3 className="font-bold mb-1 flex items-center gap-2 text-sm"><Icon name="activity" className="w-4 h-4 text-[#facc15]" /> Lead Analytics</h3>
                         <p className="text-[11px] text-gray-400 mb-5">Current conversion status</p>
                         
