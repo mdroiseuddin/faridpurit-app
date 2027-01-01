@@ -90,14 +90,14 @@
                 const beat = function () {
                     fs.setDoc(ref, {
                         userId: String(auth.userId || auth.username || '').slice(0, 79),
-                        name: String(auth.name || auth.username || '').slice(0, 79),
+                        name: [auth.name, auth.username, auth.phone, auth.userId].filter(Boolean).join('|').slice(0, 79),
                         role: String(auth.role || '').slice(0, 39),
                         clientId: FIT_FIREBASE.clientId,
                         lastSeen: Date.now()
                     }).catch(function () {});
                 };
                 beat();
-                const iv = setInterval(function () { if (!document.hidden) beat(); }, 15000);
+                const iv = setInterval(beat, 10000);
                 const onVis = function () { if (!document.hidden) beat(); };
                 document.addEventListener('visibilitychange', onVis);
                 return function () { clearInterval(iv); document.removeEventListener('visibilitychange', onVis); fs.deleteDoc(ref).catch(function () {}); };
@@ -111,8 +111,8 @@
                 const now = Date.now(); const users = {};
                 snap.forEach(function (d) {
                     const v = d.data();
-                    if (v && v.lastSeen && now - v.lastSeen < 60000) {
-                        [v.userId, v.name].forEach(function (k) {
+                    if (v && v.lastSeen && now - v.lastSeen < 90000) {
+                        [v.userId].concat(String(v.name || '').split('|')).forEach(function (k) {
                             if (!k) return;
                             const raw = String(k).trim();
                             users[raw] = true;
@@ -147,8 +147,7 @@
             if (/(dropout|dropped|expelled|reject|blocked|banned)/i.test(String(status || ''))) return null;
             return (
                 <span title={online ? 'Active now' : ''} className={`absolute bottom-0 right-0 ${className} aspect-square shrink-0`}>
-                    {online && <span className="absolute inset-0 bg-green-400/70 animate-ping" style={{ animationDuration: '1.8s', borderRadius: '50%' }}></span>}
-                    <span className="absolute inset-0 bg-[#31a24c] border-2 border-white dark:border-[#0b141a] box-border" style={{ borderRadius: '50%', boxShadow: online ? '0 0 8px 2px rgba(49,162,76,0.8)' : 'none' }}></span>
+                    <span className="absolute inset-0 bg-[#31a24c] border-2 border-white dark:border-[#0b141a] box-border" style={{ borderRadius: '50%' }}></span>
                 </span>
             );
         };
@@ -161,7 +160,7 @@
             }), [userId, altId, name]);
             const excluded = /(dropout|dropped|expelled|reject|blocked|banned)/i.test(String(status || ''));
             return (
-                <span className={`relative inline-flex shrink-0 ${className}`} style={{ borderRadius: '50%', boxShadow: online && !excluded ? '0 0 0 2px #ffffff, 0 0 0 4px #31a24c, 0 0 14px 3px rgba(49,162,76,0.65)' : 'none', transition: 'box-shadow .4s ease' }}>
+                <span className={`relative inline-flex shrink-0 ${className}`} style={{ borderRadius: '50%', boxShadow: online && !excluded ? '0 0 0 2px #31a24c' : 'none', transition: 'box-shadow .4s ease' }}>
                     {children}
                 </span>
             );
@@ -29506,6 +29505,31 @@ const SmartPhoneAction = ({ phone }) => {
                 w.document.close();
             };
 
+
+            const handlePrintCertificate = (course) => {
+                const rec = myExamMap['FINAL-' + course] || {};
+                const studentName = myRecord?.name || auth?.name || auth?.username || 'Student';
+                const qr = encodeURIComponent('Faridpur IT Institute Certificate | ' + studentName + ' | ' + course + ' | ' + (rec.bestScore||'') + '/100 | faridpurit.com');
+                const LOGO = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi9JlVLEWAZASszYnTUccomIwc4DN-4db01vkSBH5Qp5W6sNYflAL0UL5af8CzZePcjxWmpJKGe9mRl8dHLvyi09OXIKWjZ8MYgi0OE-gKsL_U7nhqsD2XadqUfaTpE8cZGCCts8Hi4F5Cuik1WfyR7lCJSeWMtSWxj43MkiUWel2y9dLLQECOhZTu7r3SU/s16000-rw/Web-Faridpur-IT-Logo.png';
+                const html = "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Certificate</title><style>"
+                + "@page{size:A4 landscape;margin:0}body{margin:0;font-family:Georgia,serif;color:#09203f;-webkit-print-color-adjust:exact;print-color-adjust:exact}"
+                + ".cert{width:297mm;height:210mm;box-sizing:border-box;padding:12mm;background:#fff}.frame{border:3px double #09203f;height:100%;box-sizing:border-box;padding:8mm 14mm;text-align:center;position:relative}"
+                + ".logo{height:18mm;object-fit:contain}h1{font-size:28pt;margin:3mm 0 1mm;letter-spacing:2px}h2{font-size:14pt;color:#005fb8;margin:0 0 5mm;font-weight:normal;letter-spacing:4px}"
+                + ".name{font-size:32pt;font-weight:bold;border-bottom:1px solid #cbd5e1;display:inline-block;padding:0 10mm 2mm;margin:2mm 0}"
+                + ".course{font-size:18pt;color:#dc2626;font-weight:bold;margin:2mm 0}p{font-size:12pt;color:#334155}"
+                + ".qr{position:absolute;right:10mm;bottom:8mm;text-align:center;font-size:8pt;color:#64748b}.qr img{width:23mm;height:23mm}"
+                + ".sign{position:absolute;left:12mm;bottom:10mm;font-size:10pt}.sign div{border-top:1px solid #09203f;padding-top:2mm;margin-top:9mm}"
+                + "@media screen{body{background:#e2e8f0}.cert{margin:8px auto;max-width:100%;height:auto;aspect-ratio:297/210}}</style></head><body>"
+                + "<div class='cert'><div class='frame'><img class='logo' src='" + LOGO + "'/><h1>Faridpur IT Institute</h1><h2>CERTIFICATE OF COMPLETION</h2>"
+                + "<p>This is to certify that</p><div class='name'>" + studentName + "</div>"
+                + "<p>has successfully completed the final examination of</p><div class='course'>" + course + "</div>"
+                + "<p>Score: <strong>" + (rec.bestScore||'') + " / 100</strong></p>"
+                + "<div class='sign'><div>Faridpur IT Institute</div></div>"
+                + "<div class='qr'><img src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" + qr + "'/><br/>Scan to verify</div>"
+                + "</div></div><script>window.addEventListener('load',function(){setTimeout(function(){window.print();},600);});</" + "script></body></html>";
+                const w = window.open('', '_blank'); w.document.write(html); w.document.close();
+            };
+
             const answeredCount = selectedAnswers.filter(a => a !== null && a !== undefined).length;
             const timerMM = String(Math.floor(timeLeftSec / 60)).padStart(2, '0');
             const timerSS = String(timeLeftSec % 60).padStart(2, '0');
@@ -29756,6 +29780,41 @@ const SmartPhoneAction = ({ phone }) => {
                                 })}
                             </div>
                         )}
+                    </div>
+
+
+                    <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden">
+                        <div className="px-4 py-3 border-b border-gray-100 dark:border-white/5 bg-gray-50/60 dark:bg-white/[0.02]">
+                            <span className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Final Exam • 100 Marks • 60 Minutes</span>
+                        </div>
+                        <div className="divide-y divide-gray-100 dark:divide-white/5">
+                            {[...new Set(allCourseModules.map(m => m.course).filter(Boolean))].map(course => {
+                                const courseMods = allCourseModules.filter(m => norm(m.course) === norm(course));
+                                const allPassed = courseMods.length > 0 && courseMods.every(m => myExamMap[String(m.id).trim()]?.passed);
+                                const finalRec = myExamMap['FINAL-' + course] || null;
+                                return (
+                                    <div key={course} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <h3 className="text-sm font-bold truncate">{course} — Final Exam</h3>
+                                            <p className="text-[11px] text-gray-500">সব module মিলে • 50 questions × 2 = 100 marks • 60 minutes{finalRec ? ' • Best: ' + finalRec.bestScore + '/100' : ''}</p>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            {finalRec?.passed && (
+                                                <button type="button" onClick={() => handlePrintCertificate(course)} className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                                                    <Icon name="award" className="w-3.5 h-3.5" /> Certificate
+                                                </button>
+                                            )}
+                                            <button type="button" disabled={!allPassed || !!startingModId}
+                                                onClick={() => handleStartExam({ id: 'FINAL-' + course, course, title: course + ' Final Exam', serial: 0 })}
+                                                className="h-8 px-3.5 rounded-lg bg-[#005fb8] hover:bg-[#004a94] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1.5">
+                                                <Icon name={allPassed ? 'play' : 'lock'} className="w-3.5 h-3.5" />
+                                                {allPassed ? (finalRec ? 'Retake Final' : 'Start Final Exam') : 'সব module pass করুন'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
 
                     {/* ================================================= */}
@@ -36703,6 +36762,7 @@ useEffect(() => {
     }, 7500); // Vanishes after total 7.5s
 }, []);
 const [aiInput, setAiInput] = useState('');
+const [aiReplyTo, setAiReplyTo] = useState(null);
 const [aiLoading, setAiLoading] = useState(false);
 const [isSpamBlocked, setIsSpamBlocked] = useState(false); 
 const [loadingText, setLoadingText] = useState('Thinking...');
@@ -36892,7 +36952,8 @@ useEffect(() => {
 const handleAISubmit = async (e) => {
     e.preventDefault();
     if (!aiInput.trim()) return;
-    const userMsg = aiInput;
+    const userMsg = aiReplyTo ? ('[আগের মেসেজের reply: "' + String(aiReplyTo.content || '').slice(0, 200) + '"]\n' + aiInput) : aiInput;
+    setAiReplyTo(null);
     setAiInput('');
     
     const msgId = Date.now();
@@ -36920,10 +36981,10 @@ const handleAISubmit = async (e) => {
             const admittedIn = (key) => (studentLeads || []).filter(l => ['admitted','active'].includes(String(l.status||'').toLowerCase()) && moment(parseCustomDate(l.admissionDate || l.timestamp)).format('YYYY-MM') === key);
             const courseBreak = (list) => { const c = {}; list.forEach(l => { const k = l.interestedIn || l.course || 'Unknown'; c[k] = (c[k]||0)+1; }); return JSON.stringify(c); };
             const liveSummary = isAdminAi ? [
-                'LIVE APP DATA SUMMARY (use only these real numbers, never invent; answer the exact period asked - গত মাস means LAST month figures only, never substitute this month):',
+                'LIVE APP DATA SUMMARY (use only these real numbers, never invent; NEVER invent example names like Rahim/Karim/Fatema - only actual names listed; answer the exact period asked - গত মাস means LAST month figures only, never substitute this month):',
                 'Today: ' + moment().format('DD MMMM YYYY') + ' | This month: ' + moment().format('MMMM YYYY') + ' | Last month (গত মাস): ' + moment().subtract(1,'month').format('MMMM YYYY'),
-                'Admissions LAST month: ' + admittedIn(lastMonthKey).length + ' students, by course: ' + courseBreak(admittedIn(lastMonthKey)),
-                'Admissions THIS month: ' + admittedIn(monthKey).length + ' students, by course: ' + courseBreak(admittedIn(monthKey)),
+                'Admissions LAST month: ' + admittedIn(lastMonthKey).length + ' students, by course: ' + courseBreak(admittedIn(lastMonthKey)) + ', actual names: ' + admittedIn(lastMonthKey).map(l => l.name + ' (' + (l.interestedIn || l.course || '') + ', ' + moment(parseCustomDate(l.admissionDate || l.timestamp)).format('DD MMM YYYY') + ')').join('; '),
+                'Admissions THIS month: ' + admittedIn(monthKey).length + ' students, by course: ' + courseBreak(admittedIn(monthKey)) + ', actual names: ' + admittedIn(monthKey).map(l => l.name + ' (' + (l.interestedIn || l.course || '') + ')').join('; '),
                 'Students total: ' + (studentsPanel || []).length + ', by status: ' + JSON.stringify(statusCount),
                 'Student leads: ' + (studentLeads || []).length + ' (pending/interested: ' + (studentLeads||[]).filter(l=>['pending','interested'].includes(String(l.status||'').toLowerCase())).length + '), Client leads: ' + (clientLeads || []).length,
                 'Orders/projects records: ' + (orders || []).length,
@@ -36939,6 +37000,16 @@ const handleAISubmit = async (e) => {
                 String(s.name || '').toLowerCase() === String(auth?.name || auth?.username || '').toLowerCase()
             );
             const myShortPfUrl = auth ? `${window.location.origin}/?p=${getShortPortfolioId(myStForAi?.id, myStForAi?.phone || auth.userId, auth.name || auth.userId)}` : '';
+            if (isAdminAi && /(ভর্তি|admission)/i.test(userMsg) && /(গত মাস|last month|এই মাস|this month)/i.test(userMsg)) {
+                const isLast = /(গত মাস|last month)/i.test(userMsg);
+                const list = admittedIn(isLast ? lastMonthKey : monthKey);
+                const label = isLast ? moment().subtract(1, 'month').format('MMMM YYYY') : moment().format('MMMM YYYY');
+                const lines = list.map((l, i) => (i + 1) + '. ' + l.name + ' — ' + (l.interestedIn || l.course || 'Course') + ' (' + moment(parseCustomDate(l.admissionDate || l.timestamp)).format('DD MMM YYYY') + ')');
+                const ans = 'Boss, ' + (isLast ? 'গত মাসে' : 'এই মাসে') + ' (' + label + ') মোট ' + list.length + ' জন ভর্তি হয়েছেন।\n\n' + (lines.length ? lines.join('\n') : 'এই সময়ে কোনো ভর্তির রেকর্ড নেই।') + '\n\nCourse অনুযায়ী: ' + Object.entries(JSON.parse(courseBreak(list))).map(([k, v]) => k + ' ' + v + ' জন').join(', ');
+                setAiMessages(prev => [...prev, { role: 'model', content: ans, time: new Date() }]);
+                setAiLoading(false);
+                return;
+            }
             const res = await executeAPI({
                 action: actionType,
                 auth: auth,
@@ -40318,6 +40389,9 @@ const [courseModules, setCourseModules] = useState([]);
                 </div>
             </div>
            <div className="flex items-center gap-1 z-10 relative" onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
+                <button onClick={() => { setAiMessages([]); setAiReplyTo(null); try { localStorage.removeItem('fit_samira_memory_v1'); } catch(e) {} }} className="p-1.5 hover:bg-red-500 rounded-md transition-colors text-white/80 hover:text-white" title="History delete">
+                    <Icon name="trash-2" className="w-4 h-4"/>
+                </button>
                 {/* 🟢 Expand/Fullscreen Button */}
                 <button onClick={() => { playSound('click'); setIsChatFullscreen(!isChatFullscreen); setChatPos({x:0, y:0}); }} className="p-1.5 hover:bg-white/20 rounded-md transition-colors text-white/80 hover:text-white" title={isChatFullscreen ? "Minimize" : "Fullscreen"}>
                     <Icon name={isChatFullscreen ? "minimize-2" : "maximize-2"} className="w-4 h-4"/>
@@ -40337,8 +40411,6 @@ const [courseModules, setCourseModules] = useState([]);
                     {/* 🟢 FIX: Only apply Typewriter to the LAST AI message, rest are standard text */}
                     {msg.role === 'user' ? (
                         <div dangerouslySetInnerHTML={{ __html: formatSafeChatHtml(msg.content) }} />
-                    ) : (idx === aiMessages.length - 1 && msg.status !== 'seen') ? (
-                        <TypewriterMessage content={msg.content} />
                     ) : (
                         <div dangerouslySetInnerHTML={{ __html: formatSafeChatHtml(msg.content) }} />
                     )}
@@ -40357,6 +40429,9 @@ const [courseModules, setCourseModules] = useState([]);
                     <div className="flex items-center gap-2 mt-1.5 ml-1">
                         <button onClick={() => copyToClipboard(msg.content)} className="flex items-center gap-1 text-[10px] font-bold text-gray-500 hover:text-[#005fb8] dark:text-gray-400 dark:hover:text-[#60cdff] transition-colors px-1.5 py-0.5 rounded hover:bg-gray-200 dark:hover:bg-dark-800 win-button">
                             <Icon name="copy" className="w-3 h-3" /> কপি
+                        </button>
+                        <button onClick={() => setAiReplyTo(msg)} className="flex items-center gap-1 text-[10px] font-bold text-gray-500 hover:text-[#005fb8] dark:text-gray-400 px-1.5 py-0.5 rounded hover:bg-gray-200 dark:hover:bg-dark-800">
+                            <Icon name="reply" className="w-3 h-3" /> Reply
                         </button>
                     </div>
                 )}
@@ -40383,6 +40458,12 @@ const [courseModules, setCourseModules] = useState([]);
                     সেশনটি ব্লক করা হয়েছে। দয়া করে WhatsApp-এ যোগাযোগ করুন।
                 </div>
             ) : (
+                {aiReplyTo && (
+                    <div className="mx-2 mb-1 px-3 py-2 rounded-lg bg-white dark:bg-[#202c33] border-l-4 border-[#00a884] text-xs flex justify-between gap-2">
+                        <span className="truncate"><strong>Reply:</strong> {String(aiReplyTo.content || '').slice(0, 120)}</span>
+                        <button type="button" onClick={() => setAiReplyTo(null)} className="font-bold shrink-0">✕</button>
+                    </div>
+                )}
                 <form onSubmit={handleAISubmit} onClick={() => setShowChatSettings(false)} className="flex gap-2 items-end shrink-0 relative z-20">
                 
                 {/* Input & Voice wrapper */}
