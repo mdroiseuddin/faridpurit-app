@@ -129,6 +129,13 @@ textarea,input{max-height:38px!important}
 button{flex-shrink:1;min-width:0;font-size:clamp(10px,3vw,12px)!important}
 .glass-panel{padding:8px!important}
 }
+
+/* Centre overlay + clear WhatsApp + ripple */
+.fit-msg-actions{position:absolute!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;z-index:30;background:#fff;border-radius:10px;padding:4px}
+.fixed button[title="Support"]{background:#25d366!important;color:#fff!important;opacity:1!important}
+button,a{transition:filter .15s,transform .1s}
+button:hover,a:hover{filter:brightness(1.06)}
+button:active,a:active{filter:brightness(1.18);transform:scale(.98)}
 @media (max-width:640px){.p-5,.p-6,.p-8{padding:16px!important}.px-5,.px-6,.px-8{padding-left:16px!important;padding-right:16px!important}.py-5,.py-6,.py-8{padding-top:16px!important;padding-bottom:16px!important}.gap-5,.gap-6,.gap-8{gap:16px!important}button{min-height:40px}input,select,textarea{font-size:16px!important}}
 
 `;
@@ -26469,7 +26476,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                     </div>
 
                                                     {/* Inline Action Buttons (1-Click Copy + Reply + Delete) */}
-                                                    <div className="flex items-center gap-1 opacity-0 group-active/msg:opacity-100 group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 transition-opacity shrink-0 mb-0.5">
+                                                    <div className="fit-msg-actions flex items-center gap-1 opacity-0 group-active/msg:opacity-100 group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 transition-opacity shrink-0 mb-0.5">
                                                         {!String(msg.text || '').startsWith('[FILE_ATTACHMENT]') && (
                                                             <button
                                                                 type="button"
