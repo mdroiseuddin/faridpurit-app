@@ -92,7 +92,7 @@ const FIT_FIREBASE = {
                 FIT_FIREBASE._fs = fsMod;
                 FIT_FIREBASE._db = fsMod.getFirestore(app);
                 return FIT_FIREBASE._db;
-            })().catch(function (e) { console.warn('FIT Firebase init', e); return null; });
+            })().catch(function (e) { console.warn('FIT init', e); return null; });
             return FIT_FIREBASE._loading;
         }
 
