@@ -36848,10 +36848,10 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="flex justify-between gap-3 items-center"><span className="text-gray-600">অবস্থা</span>{statusBadge(receipt.status)}</div>
                         </div>
                         <div className="rounded-2xl bg-amber-500/10 border border-amber-400/50 p-3 text-center text-sm font-bold text-amber-800 dark:text-amber-200">দ্রুত approval পেতে এই রশিদটি download করে অফিসের official WhatsApp 01642890942 অথবা info@faridpurit.com email-এ send করুন।</div>
-                        <button onClick={() => downloadReceipt(receipt)} className="w-full py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600">রশিদ Download করুন (PNG)</button>
+                        <button onClick={() => downloadReceipt(receipt)} className="w-full py-2.5 rounded-xl font-extrabold text-white " style={{background:'linear-gradient(90deg,#10b981,#0d9488)',color:'#fff'}}>রশিদ Download করুন (PNG)</button>
                         <div className="grid grid-cols-2 gap-2">
-                            <a href={'https://wa.me/8801642890942?text=' + receiptShareText(receipt)} target="_blank" rel="noreferrer" className="py-2.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-[#25D366] to-[#128C7E]">WhatsApp-এ পাঠান</a>
-                            <a href={'mailto:info@faridpurit.com?subject=' + encodeURIComponent('ই-পেমেন্ট রশিদ - ' + (receipt.receiptId || '')) + '&body=' + receiptShareText(receipt)} className="py-2.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">Email-এ পাঠান</a>
+                            <a href={'https://wa.me/8801642890942?text=' + receiptShareText(receipt)} target="_blank" rel="noreferrer" className="py-2.5 rounded-xl font-bold text-center text-white " style={{background:'linear-gradient(90deg,#25D366,#128C7E)',color:'#fff'}}>WhatsApp-এ পাঠান</a>
+                            <a href={'mailto:info@faridpurit.com?subject=' + encodeURIComponent('ই-পেমেন্ট রশিদ - ' + (receipt.receiptId || '')) + '&body=' + receiptShareText(receipt)} className="py-2.5 rounded-xl font-bold text-center text-white " style={{background:'linear-gradient(90deg,#005fb8,#7c3aed)',color:'#fff'}}>Email-এ পাঠান</a>
                         </div>
                         <button onClick={() => setReceipt(null)} className="w-full py-2.5 rounded-xl font-bold border border-gray-200 dark:border-white/20 text-gray-800 dark:text-gray-100">বন্ধ করুন</button>
                     </div>
@@ -36877,7 +36877,7 @@ const SmartPhoneAction = ({ phone }) => {
                             locked ? (
                                 <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-6 text-center space-y-3">
                                     <p className="font-bold text-gray-700 dark:text-gray-200">আপনার ফি-এর তথ্য লোড হচ্ছে…</p>
-                                    <button onClick={load} className="px-5 py-2.5 rounded-xl font-bold text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">আবার চেষ্টা করুন</button>
+                                    <button onClick={load} className="px-5 py-2.5 rounded-xl font-bold text-white " style={{background:'linear-gradient(90deg,#005fb8,#7c3aed)',color:'#fff'}}>আবার চেষ্টা করুন</button>
                                 </div>
                             ) : (
                                 <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-6 text-center text-emerald-700 dark:text-emerald-300 font-bold">আপনার কোনো বকেয়া ফি নেই। ধন্যবাদ!</div>
@@ -36910,9 +36910,9 @@ const SmartPhoneAction = ({ phone }) => {
                                             </div>
                                             <div className="rounded-2xl bg-amber-500/10 border border-amber-400/50 p-3 text-sm font-bold text-amber-800">দ্রুত approval পেতে রশিদ download করে official WhatsApp 01642890942 অথবা info@faridpurit.com email-এ send করুন।</div>
                                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                                <button onClick={() => downloadReceipt(t)} className="py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600">রশিদ Download</button>
-                                                <a href={'https://wa.me/8801642890942?text=' + receiptShareText(t)} target="_blank" rel="noreferrer" className="py-2.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-[#25D366] to-[#128C7E]">WhatsApp-এ পাঠান</a>
-                                                <a href={'mailto:info@faridpurit.com?subject=' + encodeURIComponent('ই-পেমেন্ট রশিদ - ' + (t.receiptId || '')) + '&body=' + receiptShareText(t)} className="py-2.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">Email-এ পাঠান</a>
+                                                <button onClick={() => downloadReceipt(t)} className="py-2.5 rounded-xl font-extrabold text-white " style={{background:'linear-gradient(90deg,#10b981,#0d9488)',color:'#fff'}}>রশিদ Download</button>
+                                                <a href={'https://wa.me/8801642890942?text=' + receiptShareText(t)} target="_blank" rel="noreferrer" className="py-2.5 rounded-xl font-bold text-center text-white " style={{background:'linear-gradient(90deg,#25D366,#128C7E)',color:'#fff'}}>WhatsApp-এ পাঠান</a>
+                                                <a href={'mailto:info@faridpurit.com?subject=' + encodeURIComponent('ই-পেমেন্ট রশিদ - ' + (t.receiptId || '')) + '&body=' + receiptShareText(t)} className="py-2.5 rounded-xl font-bold text-center text-white " style={{background:'linear-gradient(90deg,#005fb8,#7c3aed)',color:'#fff'}}>Email-এ পাঠান</a>
                                             </div>
                                             <button onClick={() => setReceipt(t)} className="w-full py-2.5 rounded-xl font-bold border border-gray-200 text-gray-800">রশিদ দেখুন</button>
                                         </div>
@@ -36986,14 +36986,14 @@ const SmartPhoneAction = ({ phone }) => {
                                     <option value="">সব Course</option>
                                     {courseOptions.map(c => <option key={c} value={c}>{c}</option>)}
                                 </select>
-                                <button onClick={() => setForm(prev => ({ ...prev, userIds: [...new Set([...prev.userIds, ...filteredUsers.map(u => u.userId)])] }))} className="px-3 py-2.5 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">দেখানো সবাইকে Select ({filteredUsers.length})</button>
+                                <button onClick={() => setForm(prev => ({ ...prev, userIds: [...new Set([...prev.userIds, ...filteredUsers.map(u => u.userId)])] }))} className="px-3 py-2.5 rounded-xl text-sm font-extrabold text-white " style={{background:'linear-gradient(90deg,#005fb8,#7c3aed)',color:'#fff'}}>দেখানো সবাইকে Select ({filteredUsers.length})</button>
                                 <span className="text-sm font-bold text-gray-700">{form.userIds.length} জন selected</span>
                                 {form.userIds.length > 0 && <button onClick={() => setForm(prev => ({ ...prev, userIds: [] }))} className="text-sm font-bold text-rose-600">সব বাদ দিন</button>}
                             </div>
                             {form.userIds.length > 0 && (
                                 <div className="flex flex-wrap gap-1.5">
                                     {form.userIds.map(id => (
-                                        <button key={id} onClick={() => toggleUser(id)} className="px-2.5 py-1 rounded-full text-xs font-bold text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">{id} ✕</button>
+                                        <button key={id} onClick={() => toggleUser(id)} className="px-2.5 py-1 rounded-full text-xs font-bold text-white " style={{background:'linear-gradient(90deg,#005fb8,#7c3aed)',color:'#fff'}}>{id} ✕</button>
                                     ))}
                                 </div>
                             )}
@@ -37011,7 +37011,7 @@ const SmartPhoneAction = ({ phone }) => {
                             </div>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                            <button disabled={saving} onClick={saveCampaign} className="px-6 py-3 rounded-xl font-extrabold text-white bg-gradient-to-r from-[#005fb8] via-[#2563eb] to-[#7c3aed] disabled:opacity-60">
+                            <button disabled={saving} onClick={saveCampaign} className="px-6 py-3 rounded-xl font-extrabold text-white  disabled:opacity-60" style={{background:'linear-gradient(90deg,#005fb8,#2563eb,#7c3aed)',color:'#fff'}}>
                                 {saving ? 'Save হচ্ছে…' : form.campaignId ? 'Campaign Update করুন' : 'Campaign তৈরি করুন'}
                             </button>
                             {form.campaignId && <button onClick={resetForm} className="px-5 py-3 rounded-xl font-bold border border-white/60 dark:border-white/20 text-gray-800 dark:text-gray-100">নতুন Campaign</button>}
@@ -37058,9 +37058,9 @@ const SmartPhoneAction = ({ phone }) => {
                                 </label>
                                 <span className="text-sm font-bold text-[#005fb8]">{bulkIds.length} জন selected</span>
                                 <input value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder="Bulk reject-এর কারণ" className="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm outline-none" />
-                                <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('approved')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600 disabled:opacity-50">Bulk Approve</button>
-                                <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('rejected')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-rose-500 to-red-600 disabled:opacity-50">Bulk Reject</button>
-                                <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('pending')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 disabled:opacity-50">Bulk Pending</button>
+                                <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('approved')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white  disabled:opacity-50" style={{background:'linear-gradient(90deg,#10b981,#0d9488)',color:'#fff'}}>Bulk Approve</button>
+                                <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('rejected')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white  disabled:opacity-50" style={{background:'linear-gradient(90deg,#f43f5e,#dc2626)',color:'#fff'}}>Bulk Reject</button>
+                                <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('pending')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white  disabled:opacity-50" style={{background:'linear-gradient(90deg,#f59e0b,#ea580c)',color:'#fff'}}>Bulk Pending</button>
                             </div>
                         )}
                         {visibleTargets.length === 0 && <p className="text-sm text-gray-600">এই অবস্থায় কোনো পেমেন্ট নেই।</p>}
@@ -37079,9 +37079,9 @@ const SmartPhoneAction = ({ phone }) => {
                                         {t.trxId && <button onClick={() => setReceipt(t)} className="px-3 py-1.5 rounded-full text-xs font-bold border border-white/60 dark:border-white/20 text-gray-800 dark:text-gray-100">রশিদ</button>}
                                         {(t.status === 'submitted' || t.status === 'pending' || t.status === 'rejected') && (
                                             <>
-                                                <button disabled={reviewingId === t.id} onClick={() => review(t, 'approved')} className="px-4 py-1.5 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600 disabled:opacity-60">Approve</button>
-                                                <button disabled={reviewingId === t.id} onClick={() => review(t, 'rejected')} className="px-4 py-1.5 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-rose-500 to-red-600 disabled:opacity-60">Reject</button>
-                                                <button disabled={reviewingId === t.id} onClick={() => bulkReviewOne(t)} className="px-4 py-1.5 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 disabled:opacity-60">Pending</button>
+                                                <button disabled={reviewingId === t.id} onClick={() => review(t, 'approved')} className="px-4 py-1.5 rounded-full text-xs font-extrabold text-white  disabled:opacity-60" style={{background:'linear-gradient(90deg,#10b981,#0d9488)',color:'#fff'}}>Approve</button>
+                                                <button disabled={reviewingId === t.id} onClick={() => review(t, 'rejected')} className="px-4 py-1.5 rounded-full text-xs font-extrabold text-white  disabled:opacity-60" style={{background:'linear-gradient(90deg,#f43f5e,#dc2626)',color:'#fff'}}>Reject</button>
+                                                <button disabled={reviewingId === t.id} onClick={() => bulkReviewOne(t)} className="px-4 py-1.5 rounded-full text-xs font-extrabold text-white  disabled:opacity-60" style={{background:'linear-gradient(90deg,#f59e0b,#ea580c)',color:'#fff'}}>Pending</button>
                                             </>
                                         )}
                                     </div>
@@ -37098,7 +37098,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)} rows={3} className="w-full input-style px-3 py-2.5 text-sm" />
                                 <div className="flex gap-2 justify-end">
                                     <button onClick={() => setRejectTarget(null)} className="px-4 py-2 rounded-xl text-sm font-bold bg-white/60 dark:bg-white/10 border border-gray-200 dark:border-white/10">বাতিল</button>
-                                    <button disabled={!rejectReason.trim() || reviewingId === rejectTarget.id} onClick={async () => { const t = rejectTarget; setRejectTarget(null); await review(t, 'rejected', rejectReason.trim()); }} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-rose-500 to-red-600 disabled:opacity-60">Reject করুন</button>
+                                    <button disabled={!rejectReason.trim() || reviewingId === rejectTarget.id} onClick={async () => { const t = rejectTarget; setRejectTarget(null); await review(t, 'rejected', rejectReason.trim()); }} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white  disabled:opacity-60" style={{background:'linear-gradient(90deg,#f43f5e,#dc2626)',color:'#fff'}}>Reject করুন</button>
                                 </div>
                             </div>
                         </div>
@@ -37110,7 +37110,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 <p className="text-sm text-gray-700">"{deleteTarget.title}" delete করলে pending student-রা সবাই release পেয়ে যাবে।</p>
                                 <div className="flex gap-2 justify-end">
                                     <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-xl text-sm font-bold bg-white/60 dark:bg-white/10 border border-gray-200 dark:border-white/10">বাতিল</button>
-                                    <button onClick={() => deleteCampaign(deleteTarget)} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-rose-500 to-red-600">Delete করুন</button>
+                                    <button onClick={() => deleteCampaign(deleteTarget)} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white " style={{background:'linear-gradient(90deg,#f43f5e,#dc2626)',color:'#fff'}}>Delete করুন</button>
                                 </div>
                             </div>
                         </div>
