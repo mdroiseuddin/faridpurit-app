@@ -1683,6 +1683,7 @@ const FIT_FIREBASE = {
               partialPercent = 50,
               allowQuantity = false,
               allowPromo = true,
+              keepInterface = false,
               crossSellOptions = [],
               deliveryChargeProp = undefined,
               step1Title = 'অর্ডার কনফার্মেশন',
@@ -1775,7 +1776,7 @@ const FIT_FIREBASE = {
                       st.textContent = 'body.fit-distraction-free header, body.fit-distraction-free footer, body.fit-distraction-free nav, body.fit-distraction-free #fit-static-seo-footer, body.fit-distraction-free #bot-wrapper { display: none !important; }';
                       document.head.appendChild(st);
                   }
-                  if (step === 3) document.body.classList.add('fit-distraction-free');
+                  if (step === 3 && !keepInterface) document.body.classList.add('fit-distraction-free');
                   else document.body.classList.remove('fit-distraction-free');
                   return () => document.body.classList.remove('fit-distraction-free');
               }, [step]);
@@ -2390,7 +2391,7 @@ const FIT_FIREBASE = {
 
                       {/* Back-Button Retention Popup */}
                       {showExitPopup && (
-                          <div className="fixed inset-0 z-[999999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowExitPopup(false)}>
+                          <div className="fixed inset-0 z-[999999] bg-black/45 backdrop-blur-2xl flex items-center justify-center p-4" onClick={() => setShowExitPopup(false)}>
                               <div className="w-full max-w-sm bg-white dark:bg-[#1a1a1f] rounded-2xl border-2 border-rose-500 p-6 text-center space-y-4 shadow-2xl modal-enter" onClick={e => e.stopPropagation()}>
                                   <div className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto">
                                       <Icon name="alert-triangle" className="w-6 h-6" />
@@ -17726,7 +17727,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
 
                     {/* Minimal Header */}
                     <div className="glass-panel px-4 py-3.5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 flex-nowrap">
-                        <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2 truncate">
+                        <h2 className="text-base sm:text-xl font-bold text-gray-900 flex items-center gap-2 truncate">
                             <Icon name="image" className="w-5 h-5 text-rose-600 shrink-0" />
                             <span className="truncate">Photo Card (4:3)</span>
                         </h2>
@@ -17765,7 +17766,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     <input type="file" accept="image/*" onChange={handlePersonPhotoUpload} className="hidden" />
                                 </label>
                                 {personPhoto && (
-                                    <button type="button" onClick={() => setPersonPhoto(null)} className="h-9 px-3 rounded-xl bg-gray-100 dark:bg-dark-800 text-xs font-bold text-gray-600 dark:text-gray-300">
+                                    <button type="button" onClick={() => setPersonPhoto(null)} className="h-9 px-3 rounded-xl bg-gray-100 dark:bg-dark-800 text-xs font-bold text-gray-700">
                                         Reset
                                     </button>
                                 )}
@@ -17850,8 +17851,8 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                                     </div>
                                 </div>
                             ) : (
-                                <div className="text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
-                                    <div>Name: <strong className="text-gray-900 dark:text-white">{personName}</strong></div>
+                                <div className="text-xs text-gray-600 space-y-0.5">
+                                    <div>Name: <strong className="text-gray-900">{personName}</strong></div>
                                     {personCourse && <div>Course: <strong className="text-[#005fb8] dark:text-[#60cdff]">{personCourse}</strong></div>}
                                 </div>
                             )}
@@ -18074,7 +18075,7 @@ const EnrollmentsView = ({ addToast, executeAPI, leads, orders = [], fetchOrders
                     {/* 🏆 মাসিক হ্যাশট্যাগ শেয়ার ক্যাম্পেইন ও বিজয়ী হওয়ার টিপস */}
                     <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-amber-300/60 dark:border-amber-500/25 bg-gradient-to-r from-amber-500/[0.06] via-transparent to-blue-500/[0.06] space-y-2.5">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
                                 <Icon name="award" className="w-4 h-4 text-amber-500 shrink-0" />
                                 <span>মাসিক সেরা হ্যাশট্যাগ ক্যাম্পেইন ও পুরস্কার!</span>
                             </h3>
@@ -18432,7 +18433,7 @@ ${currentBody || '(empty)'}`;
 
                     {/* Minimal Header */}
                     <div className="glass-panel px-4 py-3.5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 flex-nowrap">
-                        <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2 truncate">
+                        <h2 className="text-base sm:text-xl font-bold text-gray-900 flex items-center gap-2 truncate">
                             <Icon name="file-text" className="w-5 h-5 text-[#005fb8] shrink-0" />
                             <span className="truncate">Office Pad</span>
                         </h2>
@@ -18549,7 +18550,7 @@ ${currentBody || '(empty)'}`;
                                             key={sz.v}
                                             type="button"
                                             onClick={() => setPad(p => ({ ...p, fontSize: sz.v }))}
-                                            className={`py-1 rounded text-[10px] font-numbers font-bold ${pad.fontSize === sz.v ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}
+                                            className={`py-1 rounded text-[10px] font-numbers font-bold ${pad.fontSize === sz.v ? 'bg-[#005fb8] text-white' : 'text-gray-700'}`}
                                         >
                                             {sz.l}
                                         </button>
@@ -18561,7 +18562,7 @@ ${currentBody || '(empty)'}`;
                                             key={al.v}
                                             type="button"
                                             onClick={() => setPad(p => ({ ...p, align: al.v }))}
-                                            className={`py-1 rounded text-[10px] font-bold ${pad.align === al.v ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}
+                                            className={`py-1 rounded text-[10px] font-bold ${pad.align === al.v ? 'bg-[#005fb8] text-white' : 'text-gray-700'}`}
                                         >
                                             {al.l}
                                         </button>
@@ -19136,11 +19137,11 @@ ${currentBody || '(empty)'}`;
                     {/* Compact Responsive Section Header */}
                     <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="min-w-0">
-                            <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
+                            <h2 className="text-lg sm:text-2xl font-bold text-gray-900 flex items-center gap-2 tracking-tight">
                                 <Icon name="badge-check" className="w-5 h-5 text-[#005fb8] shrink-0" />
                                 <span className="truncate">{roleLow === 'manager' ? 'Manager ID Card' : 'Official ID Card'}</span>
                             </h2>
-                            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                            <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
                                 {isAdmin
                                     ? 'Admin Mode: যেকোনো স্টুডেন্ট/টিমের Front ও Back সাইডের প্রতিটি তথ্য এডিট করে Ultra HD PDF ডাউনলোড করুন।'
                                     : 'আপনার ছবি, ফোন নাম্বার ও জন্মতারিখ আপডেট করে Ultra HD Print-Ready PDF ডাউনলোড করুন।'}
@@ -19286,7 +19287,7 @@ ${currentBody || '(empty)'}`;
                         {/* Right Customization Panel (Full Front+Back Editor for Admin Only | Personal View for Manager/Student) */}
                         <div className="xl:col-span-5 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3.5">
                             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-white/10">
-                                <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
                                     <Icon name="sliders" className="w-4 h-4 text-[#005fb8]" />
                                     <span>{isAdmin ? 'Admin Full Card Editor' : 'Customize My Card'}</span>
                                 </h3>
@@ -19302,7 +19303,7 @@ ${currentBody || '(empty)'}`;
                                                 setCard(buildMyDefaultCard());
                                                 addToast('Default Admin ID restored.', 'info');
                                             }}
-                                            className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-dark-800 text-[10px] font-bold text-gray-600 dark:text-gray-300 hover:text-[#005fb8]"
+                                            className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-dark-800 text-[10px] font-bold text-gray-700 hover:text-[#005fb8]"
                                             title="Reset to My Card"
                                         >
                                             Reset
@@ -19317,14 +19318,14 @@ ${currentBody || '(empty)'}`;
                                     <button
                                         type="button"
                                         onClick={() => setEditTab('front')}
-                                        className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${editTab === 'front' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}
+                                        className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${editTab === 'front' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-700'}`}
                                     >
                                         Front Side
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setEditTab('back')}
-                                        className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${editTab === 'back' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}
+                                        className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${editTab === 'back' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-700'}`}
                                     >
                                         Back Side
                                     </button>
@@ -19347,7 +19348,7 @@ ${currentBody || '(empty)'}`;
                                                 <button
                                                     type="button"
                                                     onClick={() => setCard(p => ({ ...p, photo: null }))}
-                                                    className="h-9 px-3 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:text-rose-500 text-xs font-bold border border-gray-200 dark:border-white/10 shrink-0"
+                                                    className="h-9 px-3 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-700 hover:text-rose-500 text-xs font-bold border border-gray-200 dark:border-white/10 shrink-0"
                                                 >
                                                     Remove
                                                 </button>
@@ -19518,7 +19519,7 @@ ${currentBody || '(empty)'}`;
                                     <span className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] uppercase tracking-wider flex items-center gap-1.5">
                                         <Icon name="printer" className="w-3.5 h-3.5 shrink-0" /> A4 Print Layout
                                     </span>
-                                    <span className="text-[10px] font-mono-code font-bold text-gray-500 dark:text-gray-400">
+                                    <span className="text-[10px] font-mono-code font-bold text-gray-600">
                                         A4 • {printCfg.sizeKey === '54x86' ? '54×86 mm' : '54×90 mm'}
                                     </span>
                                 </div>
@@ -19555,7 +19556,7 @@ ${currentBody || '(empty)'}`;
                                             className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition-colors ${
                                                 printCfg.sets === st.val
                                                     ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-transparent'
-                                                    : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'
+                                                    : 'bg-white dark:bg-dark-800 text-gray-700 border-gray-200 dark:border-white/10'
                                             }`}
                                         >
                                             {st.label}
@@ -20103,7 +20104,7 @@ ${currentBody || '(empty)'}`;
                 return (
                     <div className="space-y-6 pb-10">
                         <div>
-                            <h2 className="text-xl md:text-3xl font-semibold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
+                            <h2 className="text-xl md:text-3xl font-semibold text-gray-900 flex items-center gap-2 tracking-tight">
                                 <Icon name="layout-grid" className="w-6 h-6 text-[#005fb8]" /> My Seat & Batch
                             </h2>
                             <p className="text-sm text-gray-500 mt-1">Details of your assigned batch and lab seat.</p>
@@ -20116,21 +20117,21 @@ ${currentBody || '(empty)'}`;
                                     </div>
                                     <div>
                                         <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Assigned Seat</p>
-                                        <p className="text-3xl text-gray-900 dark:text-white font-mono-code">{mySeat.seatId}</p>
+                                        <p className="text-3xl text-gray-900 font-mono-code">{mySeat.seatId}</p>
                                     </div>
                                 </div>
                                 <div className="space-y-3 bg-gray-50/50 dark:bg-dark-800/50 p-4 rounded-xl border border-gray-100 dark:border-white/5">
                                     <div className="flex justify-between items-center">
                                         <span className="text-xs font-medium text-gray-500">Batch Name</span>
-                                        <span className="text-sm font-bold text-gray-900 dark:text-white">{myBatch.name}</span>
+                                        <span className="text-sm font-bold text-gray-900">{myBatch.name}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-xs font-medium text-gray-500">Class Days</span>
-                                        <span className="text-sm font-bold text-gray-900 dark:text-white">{myBatch.days.join(', ')}</span>
+                                        <span className="text-sm font-bold text-gray-900">{myBatch.days.join(', ')}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-xs font-medium text-gray-500">Class Time</span>
-                                        <span className="text-sm font-bold text-gray-900 dark:text-white">{formatTime(myBatch.startTime)} - {formatTime(myBatch.endTime)}</span>
+                                        <span className="text-sm font-bold text-gray-900">{formatTime(myBatch.startTime)} - {formatTime(myBatch.endTime)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -20149,7 +20150,7 @@ ${currentBody || '(empty)'}`;
                     <div className="flex flex-row justify-between items-center gap-2 mb-4">
                         <div className="flex items-center gap-1.5 md:gap-2 min-w-0">
                             <Icon name="layout-grid" className="w-5 h-5 md:w-6 md:h-6 text-[#005fb8] shrink-0" />
-                            <h2 className="text-lg sm:text-xl md:text-3xl font-semibold text-gray-900 dark:text-white tracking-tight truncate">Seat Management</h2>
+                            <h2 className="text-lg sm:text-xl md:text-3xl font-semibold text-gray-900 tracking-tight truncate">Seat Management</h2>
                         </div>
                         
                         {['Admin', 'Manager'].includes(auth?.role) && (
@@ -20188,8 +20189,8 @@ ${currentBody || '(empty)'}`;
                     {/* Analytics Cards */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 flex flex-col justify-center">
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-bold uppercase tracking-widest">Total Batches</p>
-                            <p className="text-3xl md:text-4xl font-normal text-gray-900 dark:text-white">{batches.length}</p>
+                            <p className="text-xs text-gray-600 mb-2 font-bold uppercase tracking-widest">Total Batches</p>
+                            <p className="text-3xl md:text-4xl font-normal text-gray-900">{batches.length}</p>
                         </div>
                         <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 flex flex-col justify-center">
                             <p className="text-xs text-blue-500 dark:text-blue-400 mb-2 font-bold uppercase tracking-widest">Total Students</p>
@@ -20200,13 +20201,13 @@ ${currentBody || '(empty)'}`;
                             <p className="text-3xl md:text-4xl font-normal text-green-600 dark:text-green-400">{totalAvailable}</p>
                         </div>
                         <div className="bg-white dark:bg-[#1f1f1f] p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 flex flex-col justify-center">
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-bold uppercase tracking-widest">Total Capacity</p>
-                            <p className="text-3xl md:text-4xl font-normal text-gray-900 dark:text-white">{totalCapacity}</p>
+                            <p className="text-xs text-gray-600 mb-2 font-bold uppercase tracking-widest">Total Capacity</p>
+                            <p className="text-3xl md:text-4xl font-normal text-gray-900">{totalCapacity}</p>
                         </div>
                     </div>
 
                     {/* Main Workspace */}
-                    <div className="glass-panel rounded-3xl shadow-sm border border-gray-100/50 dark:border-white/5 w-full overflow-hidden">
+                    <div className="bg-white border border-gray-200 shadow-sm rounded-3xl shadow-sm border border-gray-100/50 dark:border-white/5 w-full overflow-hidden">
                         
                         {/* Batch Filter & Info Header */}
                         <div className="p-4 md:p-6 border-b border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-dark-900/30">
@@ -20249,7 +20250,7 @@ ${currentBody || '(empty)'}`;
                                         return (
                                             <div key={b.id} onClick={() => setSelectedBatchId(b.id)} className="cursor-pointer glass-panel p-5 rounded-2xl border border-gray-200 dark:border-white/10 hover:border-[#005fb8] dark:hover:border-[#60cdff] transition-colors hover:shadow-md group">
                                                 <div className="flex justify-between items-start mb-3">
-                                                    <h3 className="font-bold text-lg text-gray-900 dark:text-white leading-tight">{b.name}</h3>
+                                                    <h3 className="font-bold text-lg text-gray-900 leading-tight">{b.name}</h3>
                                                     {isFull && <span className="bg-red-100 text-red-600 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider shrink-0 ml-2">Full</span>}
                                                 </div>
                                                 <div className="space-y-2 mb-5 text-xs text-gray-600 dark:text-gray-400 font-medium">
@@ -20361,7 +20362,7 @@ ${currentBody || '(empty)'}`;
                             <div className="flex items-center gap-1.5 md:gap-2 shrink-0 min-w-0">
                                 <Icon name="calendar-days" className="w-5 h-5 text-[#005fb8] shrink-0" />
                                 <div className="min-w-0 pr-1">
-                                    <h3 className="font-bold text-gray-900 dark:text-white text-[13px] md:text-base leading-tight truncate">Daily Class Routine</h3>
+                                    <h3 className="font-bold text-gray-900 text-[13px] md:text-base leading-tight truncate">Daily Class Routine</h3>
                                     <p className="text-[9px] md:text-[10px] text-gray-500 font-semibold truncate">{moment(scheduleDate).format('dddd, DD MMM YYYY')}</p>
                                 </div>
                             </div>
@@ -20383,7 +20384,7 @@ ${currentBody || '(empty)'}`;
                         </div>
                         <div className="w-full overflow-x-auto hide-scrollbar bg-white dark:bg-[#141414]">
                             <table className="w-full text-left whitespace-nowrap text-sm">
-                                <thead className="text-[10px] uppercase tracking-widest text-gray-500 dark:text-gray-400 bg-gray-50/30 dark:bg-dark-900/50 border-b border-gray-100/50 dark:border-white/5">
+                                <thead className="text-[10px] uppercase tracking-widest text-gray-600 bg-gray-50/30 dark:bg-dark-900/50 border-b border-gray-100/50 dark:border-white/5">
                                     <tr>
                                         <th className="px-4 py-3 font-bold text-center w-12 border-r border-gray-100/50 dark:border-white/5">No.</th>
                                         <th className="px-4 py-3 font-bold">Batch Details</th>
@@ -20463,7 +20464,7 @@ ${currentBody || '(empty)'}`;
                                     </button>
                                     <button 
                                         onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setGroupViewMode('saved'); }} 
-                                        className={`px-3 py-1 text-[10px] font-bold rounded-md transition-colors win-button ${groupViewMode === 'saved' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'}`}
+                                        className={`px-3 py-1 text-[10px] font-bold rounded-md transition-colors win-button ${groupViewMode === 'saved' ? 'bg-white dark:bg-gray-700 text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'}`}
                                     >
                                         <Icon name="database" className="w-3 h-3 inline mr-1" /> Custom (Saved)
                                     </button>
@@ -20491,7 +20492,7 @@ ${currentBody || '(empty)'}`;
                             {/* Table - No vertical limit, expands fully */}
                             <div className="w-full overflow-x-auto hide-scrollbar bg-white dark:bg-[#141414]">
                                 <table className="w-full text-left whitespace-nowrap text-sm">
-                                    <thead className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-50/50 dark:bg-[#1a1a1a] border-b border-gray-200/50 dark:border-white/5">
+                                    <thead className="text-[10px] uppercase tracking-wider text-gray-600 bg-gray-50/50 dark:bg-[#1a1a1a] border-b border-gray-200/50 dark:border-white/5">
                                         <tr>
                                             <th className="px-4 py-3 font-bold border-r border-gray-100/50 dark:border-white/5 text-center">Group</th>
                                             <th className="px-4 py-3 font-bold">Student Name</th>
@@ -20588,7 +20589,7 @@ ${currentBody || '(empty)'}`;
                         </div>
                         <div className="overflow-x-auto hide-scrollbar max-h-[400px]">
                             <table className="w-full text-left whitespace-nowrap text-sm">
-                                <thead className="text-[11px] uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-50/30 dark:bg-dark-900/10 border-b border-gray-100/50 dark:border-white/5 sticky top-0 backdrop-blur-md z-10">
+                                <thead className="text-[11px] uppercase tracking-wider text-gray-600 bg-gray-50/30 dark:bg-dark-900/10 border-b border-gray-100/50 dark:border-white/5 sticky top-0 backdrop-blur-md z-10">
                                     <tr>
                                         <th className="px-5 py-3 font-bold">Serial No (Seat)</th>
                                         <th className="px-5 py-3 font-bold">Student Name</th>
@@ -20620,7 +20621,7 @@ ${currentBody || '(empty)'}`;
                                                 <td className="px-5 py-3">
                                                     <div className="flex items-center gap-2.5">
                                                         <UserAvatar name={bk.studentName} size="sm" />
-                                                        <span className="font-semibold text-gray-900 dark:text-white">{bk.studentName}</span>
+                                                        <span className="font-semibold text-gray-900">{bk.studentName}</span>
                                                     </div>
                                                 </td>
                                                 <td className="px-5 py-3 text-gray-600 dark:text-gray-400 text-xs">{batchTimeStr} <span className="text-[9px] bg-gray-100 dark:bg-dark-700 px-1.5 py-0.5 rounded ml-1">{btc?.name}</span></td>
@@ -20642,7 +20643,7 @@ ${currentBody || '(empty)'}`;
                         <div className="p-2 space-y-6">
                             {/* General Config */}
                             <form onSubmit={handleSaveConfig} className="bg-gray-50/50 dark:bg-dark-900/30 p-4 rounded-xl border border-gray-200/50 dark:border-white/5">
-                                <h3 className="font-bold text-gray-900 dark:text-white mb-3 flex items-center gap-2"><Icon name="monitor" className="w-4 h-4 text-[#005fb8]"/> Base Settings</h3>
+                                <h3 className="font-bold text-gray-900 mb-3 flex items-center gap-2"><Icon name="monitor" className="w-4 h-4 text-[#005fb8]"/> Base Settings</h3>
                                 <div className="flex items-end gap-3">
                                     <div className="flex-1">
                                         <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1">Total Lab Capacity (Seats)</label>
@@ -20654,7 +20655,7 @@ ${currentBody || '(empty)'}`;
 
                             {/* Add New Batch */}
                             <div className="border-t border-gray-200/50 dark:border-white/5 pt-4">
-                                <h3 className="font-bold text-gray-900 dark:text-white mb-3 flex items-center gap-2"><Icon name="plus-circle" className="w-4 h-4 text-green-500"/> Create New Batch</h3>
+                                <h3 className="font-bold text-gray-900 mb-3 flex items-center gap-2"><Icon name="plus-circle" className="w-4 h-4 text-green-500"/> Create New Batch</h3>
                                 <form onSubmit={handleAddBatch} className="space-y-4">
                                     <div>
                                         <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Batch Name / Course</label>
@@ -20709,12 +20710,12 @@ ${currentBody || '(empty)'}`;
 
                             {/* Manage Existing Batches */}
                             <div className="border-t border-gray-200/50 dark:border-white/5 pt-4">
-                                <h3 className="font-bold text-gray-900 dark:text-white mb-3">Existing Batches</h3>
+                                <h3 className="font-bold text-gray-900 mb-3">Existing Batches</h3>
                                 <div className="space-y-2 max-h-[250px] overflow-y-auto hide-scrollbar pr-2">
                                     {batches.map(b => (
                                         <div key={b.id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-gray-50 dark:bg-dark-800 p-3 rounded-xl border border-gray-200 dark:border-dark-600 gap-2">
                                             <div>
-                                                <p className="font-bold text-sm text-gray-900 dark:text-white flex items-center gap-2">
+                                                <p className="font-bold text-sm text-gray-900 flex items-center gap-2">
                                                     <span className="text-[10px] bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 px-1.5 py-0.5 rounded uppercase">{b.id}</span> {b.name}
                                                 </p>
                                                 <p className="text-xs text-gray-500 mt-1 flex items-center gap-3 font-medium">
@@ -20887,8 +20888,8 @@ ${currentBody || '(empty)'}`;
                                                                     }} />
                                                                     <div className="flex-1 min-w-0">
                                                                         <div className="flex items-center gap-2">
-                                                                            <p className="text-sm font-bold text-gray-900 dark:text-white truncate group-hover:text-[#005fb8] transition-colors">{st.name}</p>
-                                                                            <span className="text-[9px] bg-gray-200 dark:bg-dark-700 text-gray-600 dark:text-gray-300 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0">{st.batchName}</span>
+                                                                            <p className="text-sm font-bold text-gray-900 truncate group-hover:text-[#005fb8] transition-colors">{st.name}</p>
+                                                                            <span className="text-[9px] bg-gray-200 dark:bg-dark-700 text-gray-700 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0">{st.batchName}</span>
                                                                         </div>
                                                                         <p className="text-[10px] text-gray-500 font-mono-code truncate mt-0.5"><Icon name="mail" className="w-3 h-3 inline mr-1 opacity-70"/>{st.email}</p>
                                                                     </div>
@@ -20903,7 +20904,7 @@ ${currentBody || '(empty)'}`;
                                                                         <div key={st.id} className="flex items-center gap-3 p-2 opacity-50 cursor-not-allowed">
                                                                             <input type="checkbox" disabled className="w-4 h-4 shrink-0" />
                                                                             <div className="flex-1 min-w-0">
-                                                                                <p className="text-sm font-bold text-gray-900 dark:text-white truncate line-through">{st.name}</p>
+                                                                                <p className="text-sm font-bold text-gray-900 truncate line-through">{st.name}</p>
                                                                                 <p className="text-[10px] text-red-500 font-mono-code truncate mt-0.5">Missing Email • {st.batchName}</p>
                                                                             </div>
                                                                         </div>
@@ -20949,7 +20950,7 @@ ${currentBody || '(empty)'}`;
                             <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-200 dark:border-blue-800/50 flex items-center justify-between">
                                 <div>
                                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">Selected Batch</p>
-                                    <p className="font-bold text-gray-900 dark:text-white text-sm">{selectedBatch?.name}</p>
+                                    <p className="font-bold text-gray-900 text-sm">{selectedBatch?.name}</p>
                                 </div>
                                 <div className="text-right">
                                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">Seat No</p>
@@ -20958,16 +20959,16 @@ ${currentBody || '(empty)'}`;
                             </div>
 
                             <div>
-                                <label className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Student Name *</label>
+                                <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-widest mb-1.5">Student Name *</label>
                                 <AutocompleteInput value={studentForm.name} onChange={e=>setStudentForm({...studentForm, name: e.target.value})} onSelect={(c) => setStudentForm({...studentForm, name: c.name, phone: c.phone || studentForm.phone})} placeholder="e.g. Rakibul Islam (Type to search)" contacts={globalContacts} required={true} />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Phone Number *</label>
+                                <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-widest mb-1.5">Phone Number *</label>
                                 <input type="text" required value={studentForm.phone} onChange={e=>setStudentForm({...studentForm, phone: e.target.value})} className="w-full input-style px-4 py-2.5 text-sm font-mono-code focus:ring-[#005fb8]" placeholder="017XXXXXXXX" />
                             </div>
 
                             <div className="flex justify-end gap-2 pt-2 border-t border-gray-200/50 dark:border-white/10 mt-4">
-                                <button type="button" onClick={() => setShowBookModal({isOpen:false, seatId:null})} className="px-5 py-2.5 text-gray-600 dark:text-gray-300 font-semibold hover:bg-gray-100 dark:hover:bg-dark-800 rounded-xl transition-colors win-button">Cancel</button>
+                                <button type="button" onClick={() => setShowBookModal({isOpen:false, seatId:null})} className="px-5 py-2.5 text-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-dark-800 rounded-xl transition-colors win-button">Cancel</button>
                                 <button type="submit" disabled={isSaving} className="bg-[#005fb8] hover:bg-[#004a94] text-white px-8 py-2.5 rounded-xl font-bold shadow-sm flex items-center justify-center gap-2 transition-colors win-button disabled:opacity-50">
                                     {isSaving ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : <Icon name="check-circle" className="w-4 h-4" />} {isSaving ? 'Booking...' : 'Confirm Booking'}
                                 </button>
@@ -20982,14 +20983,14 @@ ${currentBody || '(empty)'}`;
                                 <div className="flex items-center gap-4 border-b border-gray-200/50 dark:border-white/10 pb-4">
                                     <UserAvatar name={studentDetailModal.student.name} size="lg" showOnline={true} />
                                     <div>
-                                        <h3 className="text-lg font-bold text-gray-900 dark:text-white">{studentDetailModal.student.name}</h3>
+                                        <h3 className="text-lg font-bold text-gray-900">{studentDetailModal.student.name}</h3>
                                         <p className="text-xs text-gray-500 font-mono-code mt-0.5">{studentDetailModal.student.phone}</p>
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="bg-gray-50 dark:bg-dark-900/30 p-3 rounded-xl border border-gray-100 dark:border-white/5">
                                         <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest mb-1">Enrolled Course</p>
-                                        <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{studentDetailModal.student.singleCourse || studentDetailModal.student.course}</p>
+                                        <p className="text-sm font-semibold text-gray-900 truncate">{studentDetailModal.student.singleCourse || studentDetailModal.student.course}</p>
                                     </div>
                                     <div className="bg-gray-50 dark:bg-dark-900/30 p-3 rounded-xl border border-gray-100 dark:border-white/5">
                                         <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest mb-1">Assigned Batch</p>
@@ -20997,7 +20998,7 @@ ${currentBody || '(empty)'}`;
                                     </div>
                                     <div className="bg-gray-50 dark:bg-dark-900/30 p-3 rounded-xl border border-gray-100 dark:border-white/5">
                                         <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest mb-1">Admission Date</p>
-                                        <p className="text-sm font-semibold text-gray-900 dark:text-white">{moment(studentDetailModal.student.startDate).format('DD MMM YYYY')}</p>
+                                        <p className="text-sm font-semibold text-gray-900">{moment(studentDetailModal.student.startDate).format('DD MMM YYYY')}</p>
                                     </div>
                                     <div className="bg-gray-50 dark:bg-dark-900/30 p-3 rounded-xl border border-gray-100 dark:border-white/5">
                                         <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest mb-1">Course End Date</p>
@@ -21030,7 +21031,7 @@ ${currentBody || '(empty)'}`;
                                 <div className="bg-gray-50 dark:bg-dark-900/30 p-3 rounded-xl border border-gray-100 dark:border-white/5 flex items-center justify-between">
                                     <div>
                                         <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1">Student</p>
-                                        <h3 className="text-sm font-bold text-gray-900 dark:text-white">{changeGroupModal.student.name}</h3>
+                                        <h3 className="text-sm font-bold text-gray-900">{changeGroupModal.student.name}</h3>
                                     </div>
                                     <div className="text-right">
                                         <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1">Course</p>
@@ -21100,7 +21101,7 @@ ${currentBody || '(empty)'}`;
                                             />
                                             <UserAvatar name={st.name} size="sm" />
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-bold text-gray-900 dark:text-white truncate">{st.name}</p>
+                                                <p className="text-sm font-bold text-gray-900 truncate">{st.name}</p>
                                                 <p className="text-[10px] text-gray-500 font-mono-code truncate">{st.id} • {st.phone}</p>
                                             </div>
                                             <div className={`px-2 py-1 rounded text-[10px] font-bold ${completeGroupModal.selectedStudentIds.includes(st.id) ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400' : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-gray-400'}`}>
@@ -21133,7 +21134,7 @@ ${currentBody || '(empty)'}`;
                                                 <div className="flex items-center gap-2.5">
                                                     <UserAvatar name={bk.studentName} size="sm" />
                                                     <div className="flex flex-col">
-                                                        <span className="text-sm font-bold text-gray-900 dark:text-white">{bk.studentName}</span>
+                                                        <span className="text-sm font-bold text-gray-900">{bk.studentName}</span>
                                                         <span className="text-[10px] text-gray-500 font-mono-code">{bk.phone}</span>
                                                     </div>
                                                 </div>
@@ -21473,7 +21474,7 @@ const ModulesView = ({ addToast, auth, modules, moduleProgress = [], executeAPI,
                     <div className="flex justify-between items-center mb-2">
                 <div className="flex items-center gap-2 min-w-0">
                     <Icon name="book-open" className="w-5 h-5 md:w-6 md:h-6 text-[#005fb8] shrink-0" />
-                    <h2 className="text-xl md:text-3xl font-semibold text-gray-900 dark:text-white tracking-tight truncate">Course Modules</h2>
+                    <h2 className="text-xl md:text-3xl font-semibold text-gray-900 tracking-tight truncate">Course Modules</h2>
                 </div>
                 {isAdmin && (
                     <div className="flex items-center gap-2 shrink-0">
@@ -21490,8 +21491,8 @@ const ModulesView = ({ addToast, auth, modules, moduleProgress = [], executeAPI,
             {/* Summary Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                 <div className="glass-panel p-4 md:p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5">
-                    <p className="text-[10px] md:text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wider">Total Modules</p>
-                    <p className="text-2xl lg:text-4xl font-semibold text-gray-900 dark:text-white">{totalModules}</p>
+                    <p className="text-[10px] md:text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Total Modules</p>
+                    <p className="text-2xl lg:text-4xl font-semibold text-gray-900">{totalModules}</p>
                 </div>
                 <div className="glass-panel p-4 md:p-5 rounded-2xl shadow-sm border border-gray-100/50 dark:border-white/5 relative overflow-hidden">
                     <p className="text-[10px] md:text-xs font-bold text-purple-500 dark:text-purple-400 mb-1.5 uppercase tracking-wider relative z-10">Avg Confidence</p>
@@ -21514,7 +21515,7 @@ const ModulesView = ({ addToast, auth, modules, moduleProgress = [], executeAPI,
                     <Icon name="filter" className="w-3 h-3"/> Filter:
                 </span>
                 {availableFilters.map(filterName => (
-                    <button key={filterName} onClick={() => { playSound('action'); setActiveFilter(filterName); }} className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors win-button border ${activeFilter === filterName ? 'bg-[#005fb8] text-white border-[#004a94] shadow-sm' : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-dark-600 hover:bg-gray-50 dark:hover:bg-dark-700'}`}>
+                    <button key={filterName} onClick={() => { playSound('action'); setActiveFilter(filterName); }} className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors win-button border ${activeFilter === filterName ? 'bg-[#005fb8] text-white border-[#004a94] shadow-sm' : 'bg-white dark:bg-dark-800 text-gray-700 border-gray-200 dark:border-dark-600 hover:bg-gray-50 dark:hover:bg-dark-700'}`}>
                         {filterName === 'All' ? 'All Courses' : filterName}
                     </button>
                 ))}
@@ -21586,8 +21587,8 @@ if (!isAdmin) {
                                                     </div>
                                                 ) : (
                                                     <>
-                                                        <h3 className="font-bold text-lg text-gray-900 dark:text-white leading-tight mb-2">{mod.title}</h3>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-4 line-clamp-3 leading-relaxed flex-1">{mod.topics}</p>
+                                                        <h3 className="font-bold text-lg text-gray-900 leading-tight mb-2">{mod.title}</h3>
+                                                        <p className="text-xs text-gray-600 mb-4 line-clamp-3 leading-relaxed flex-1">{mod.topics}</p>
                                                     </>
                                                 )}
                                                 
@@ -21653,7 +21654,7 @@ if (!isAdmin) {
                     return (
                         <form onSubmit={handleUpdateProgress} className="space-y-6 px-2 py-4">
                             <div className="text-center">
-                                <h3 className="font-bold text-xl text-gray-900 dark:text-white mb-2 leading-tight">{progressModal.module.title}</h3>
+                                <h3 className="font-bold text-xl text-gray-900 mb-2 leading-tight">{progressModal.module.title}</h3>
                                 <p className="text-sm text-gray-500">{progressModal.mode === 'view' ? 'Topics you have successfully completed.' : 'Select pending topics to mark as done.'}</p>
                             </div>
                             
@@ -21727,7 +21728,7 @@ if (!isAdmin) {
                             </div>
 
                            <div className="flex justify-end gap-3 pt-2">
-                                <button type="button" onClick={() => setProgressModal({isOpen: false, module: null, checkedTopics: [], dbSavedTopics: [], mode: 'update'})} className="px-6 py-2.5 text-gray-600 dark:text-gray-300 font-semibold hover:bg-gray-100 dark:hover:bg-dark-800 rounded-xl transition-colors win-button">{progressModal.mode === 'view' ? 'Close' : 'Cancel'}</button>
+                                <button type="button" onClick={() => setProgressModal({isOpen: false, module: null, checkedTopics: [], dbSavedTopics: [], mode: 'update'})} className="px-6 py-2.5 text-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-dark-800 rounded-xl transition-colors win-button">{progressModal.mode === 'view' ? 'Close' : 'Cancel'}</button>
                                 {progressModal.mode === 'update' && (
                                     <button type="submit" disabled={isSaving || calculatedConfidence === 0} className={`px-8 py-2.5 rounded-xl font-bold shadow-sm flex justify-center items-center gap-2 transition-colors text-white disabled:opacity-50 win-button ${calculatedConfidence === 100 ? 'bg-green-500 hover:bg-green-600' : 'bg-[#005fb8] hover:bg-[#004a94]'}`}>
                                         {isSaving ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : <Icon name={calculatedConfidence === 100 ? "check-circle" : "save"} className="w-4 h-4" />} 
@@ -21744,27 +21745,27 @@ if (!isAdmin) {
             <Modal isOpen={showAddModal} onClose={() => setShowAddModal(false)} title={form.id ? "Edit Module" : "Add New Module"}>
                 <form onSubmit={handleSaveModule} className="space-y-4 px-2 py-2">
                     <div>
-                        <label className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Module Title *</label>
+                        <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-widest mb-1.5">Module Title *</label>
                         <input type="text" required value={form.title} onChange={e=>setForm({...form, title: e.target.value})} className="w-full input-style px-3 py-2 text-sm font-semibold focus:ring-[#005fb8]" placeholder="e.g. Introduction to HTML & CSS" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Course *</label>
+                            <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-widest mb-1.5">Course *</label>
                             <select required value={form.course} onChange={e=>setForm({...form, course: e.target.value})} className="w-full input-style px-3 py-2 text-sm font-semibold focus:ring-[#005fb8]">
                                 {courseList.map(c => <option key={c} value={c}>{c}</option>)}
                             </select>
                         </div>
                         <div>
-                            <label className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Serial / Order *</label>
+                            <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-widest mb-1.5">Serial / Order *</label>
                             <input type="number" min="1" required value={form.serial} onChange={e=>setForm({...form, serial: e.target.value})} className="w-full input-style px-3 py-2 text-sm font-mono-code font-bold focus:ring-[#005fb8]" />
                         </div>
                     </div>
                     <div>
-                        <label className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Topics Covered (Comma separated) *</label>
+                        <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-widest mb-1.5">Topics Covered (Comma separated) *</label>
                         <textarea rows="3" required value={form.topics} onChange={e=>setForm({...form, topics: e.target.value})} className="w-full input-style px-3 py-2 text-sm resize-none focus:ring-[#005fb8]" placeholder="e.g. HTML Tags, Inline CSS, Flexbox..."></textarea>
                     </div>
                     <div className="flex justify-end pt-4 border-t border-gray-200/50 dark:border-white/10 mt-5 gap-2">
-                        <button type="button" onClick={() => setShowAddModal(false)} className="px-5 py-2.5 text-gray-600 dark:text-gray-300 font-semibold hover:bg-gray-100 dark:hover:bg-dark-800 rounded-lg transition-colors win-button">Cancel</button>
+                        <button type="button" onClick={() => setShowAddModal(false)} className="px-5 py-2.5 text-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-dark-800 rounded-lg transition-colors win-button">Cancel</button>
                         <button type="submit" disabled={isSaving} className="bg-[#005fb8] hover:bg-[#004a94] text-white px-8 py-2.5 rounded-lg font-bold shadow-sm flex items-center justify-center gap-2 transition-colors win-button w-full sm:w-auto disabled:opacity-50">
                             {isSaving ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : <Icon name="save" className="w-4 h-4" />} 
                             {isSaving ? 'Saving...' : 'Save Module'}
@@ -22040,7 +22041,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
             {/* Header & Stats */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4">
                 <div>
-                    <h2 className="text-xl md:text-3xl font-semibold text-gray-900 dark:text-white flex items-center gap-2 tracking-tight">
+                    <h2 className="text-xl md:text-3xl font-semibold text-gray-900 flex items-center gap-2 tracking-tight">
                         <Icon name="bar-chart" className="w-6 h-6 text-[#005fb8]" /> Student Progress Matrix
                     </h2>
                     <p className="text-sm text-gray-500 mt-1">Track comprehensive learning progress, modules, and assignment grades.</p>
@@ -22061,7 +22062,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
             <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-2 border-b border-gray-200/50 dark:border-white/10">
                 <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mr-1 shrink-0"><Icon name="filter" className="w-3 h-3 inline mb-0.5"/> Quick:</span>
                 {['All', 'Top Ranked', 'Needs Attention', 'Recently Admitted', 'Active', 'Completed', 'Dropped'].map(f => (
-                    <button key={f} onClick={() => { playSound('action'); setFilterProgStatus(f); }} className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors win-button border ${filterProgStatus === f ? 'bg-[#005fb8] text-white border-[#004a94] shadow-sm' : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-dark-600 hover:bg-gray-50 dark:hover:bg-dark-700'}`}>
+                    <button key={f} onClick={() => { playSound('action'); setFilterProgStatus(f); }} className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors win-button border ${filterProgStatus === f ? 'bg-[#005fb8] text-white border-[#004a94] shadow-sm' : 'bg-white dark:bg-dark-800 text-gray-700 border-gray-200 dark:border-dark-600 hover:bg-gray-50 dark:hover:bg-dark-700'}`}>
                         {f}
                     </button>
                 ))}
@@ -22126,7 +22127,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                     <PresenceDot userId={st.phone || st.id} name={st.name} status={st.status} className="w-3.5 h-3.5" />
                                 </PresenceAvatarFrame>
                                 <div className="flex-1 min-w-0 pr-4">
-                                    <h3 className="font-bold text-gray-900 dark:text-white text-sm md:text-base truncate group-hover:text-[#005fb8] transition-colors">{st.name}</h3>
+                                    <h3 className="font-bold text-gray-900 text-sm md:text-base truncate group-hover:text-[#005fb8] transition-colors">{st.name}</h3>
                                     <div className="flex items-center gap-1.5 mt-0.5">
                                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800/50 truncate max-w-[100px]">{st.course}</span>
                                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-300 border border-purple-200/50 dark:border-purple-800/50 truncate max-w-[80px]">{st.batchName}</span>
@@ -22139,11 +22140,11 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             <div className="grid grid-cols-2 gap-2 text-xs mt-auto">
                                 <div className="bg-gray-50 dark:bg-dark-900/30 p-2 rounded-lg border border-gray-100 dark:border-white/5 text-center">
                                     <p className="text-gray-500 mb-0.5 truncate">Modules Done</p>
-                                    <p className="font-bold text-gray-900 dark:text-white">{st.completedMods} <span className="text-[10px] text-gray-400 font-normal">/ {st.totalCourseMods}</span></p>
+                                    <p className="font-bold text-gray-900">{st.completedMods} <span className="text-[10px] text-gray-400 font-normal">/ {st.totalCourseMods}</span></p>
                                 </div>
                                 <div className="bg-gray-50 dark:bg-dark-900/30 p-2 rounded-lg border border-gray-100 dark:border-white/5 text-center">
                                     <p className="text-gray-500 mb-0.5 truncate">Assignments</p>
-                                    <p className="font-bold text-gray-900 dark:text-white">{st.totalAsn} <span className="text-[10px] text-gray-400 font-normal">(Avg: {st.avgAsnMark})</span></p>
+                                    <p className="font-bold text-gray-900">{st.totalAsn} <span className="text-[10px] text-gray-400 font-normal">(Avg: {st.avgAsnMark})</span></p>
                                 </div>
                             </div>
                         </div>
@@ -22168,7 +22169,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                     <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white dark:border-[#1a1a1a] ${selectedStudent.status === 'Active' ? 'bg-emerald-500' : 'bg-gray-400'}`} />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white truncate">{selectedStudent.name}</h2>
+                                    <h2 className="text-base sm:text-lg font-bold text-gray-900 truncate">{selectedStudent.name}</h2>
                                     <p className="text-[11px] text-gray-500 font-mono-code truncate">{selectedStudent.phone}</p>
                                     <div className="flex flex-wrap gap-1 mt-1">
                                         <span className="text-[10px] bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] px-2 py-0.5 rounded-md font-bold truncate max-w-[160px]">{selectedStudent.course}</span>
@@ -22191,25 +22192,25 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <div className="p-2.5 rounded-xl bg-blue-500/[0.07] dark:bg-blue-500/[0.11] border border-blue-200/60 dark:border-blue-500/20">
                                 <p className="text-[9px] font-bold uppercase text-[#005fb8] dark:text-[#60cdff]">Modules</p>
-                                <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
+                                <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 mt-0.5">
                                     {selectedStudent.completedMods}/{selectedStudent.totalCourseMods} <span className="text-[10px] font-normal text-gray-500">({selectedStudent.moduleRatio}%)</span>
                                 </p>
                             </div>
                             <div className="p-2.5 rounded-xl bg-purple-500/[0.07] dark:bg-purple-500/[0.11] border border-purple-200/60 dark:border-purple-500/20">
                                 <p className="text-[9px] font-bold uppercase text-purple-600 dark:text-purple-400">Assignments</p>
-                                <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
+                                <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 mt-0.5">
                                     {selectedStudent.totalAsn} <span className="text-[10px] font-normal text-gray-500">(Avg {selectedStudent.avgAsnMark})</span>
                                 </p>
                             </div>
                             <div className="p-2.5 rounded-xl bg-emerald-500/[0.07] dark:bg-emerald-500/[0.11] border border-emerald-200/60 dark:border-emerald-500/20">
                                 <p className="text-[9px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Skill Exams</p>
-                                <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
+                                <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 mt-0.5">
                                     {selectedStudent.examsPassedCount || 0}/{(selectedStudent.examRecords || []).length} <span className="text-[10px] font-normal text-gray-500">(Avg {selectedStudent.avgExamScore || 0}%)</span>
                                 </p>
                             </div>
                             <div className="p-2.5 rounded-xl bg-amber-500/[0.07] dark:bg-amber-500/[0.11] border border-amber-200/60 dark:border-amber-500/20">
                                 <p className="text-[9px] font-bold uppercase text-amber-700 dark:text-amber-400">Attend &amp; Skill</p>
-                                <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
+                                <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 mt-0.5">
                                     {selectedStudent.attRatio || 0}% <span className="text-[10px] font-normal text-gray-500">• {selectedStudent.skillRatio || 0}%</span>
                                 </p>
                             </div>
@@ -22230,12 +22231,12 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                     className={`py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                                         reportTab === tab.id
                                             ? 'bg-[#005fb8] text-white shadow-sm'
-                                            : 'text-gray-600 dark:text-gray-300 hover:bg-white/70 dark:hover:bg-dark-800'
+                                            : 'text-gray-700 hover:bg-white/70 dark:hover:bg-dark-800'
                                     }`}
                                 >
                                     <span>{tab.label}</span>
                                     {tab.count !== null && (
-                                        <span className={`px-1.5 py-0.2 rounded text-[9px] font-numbers ${reportTab === tab.id ? 'bg-white/20 text-white' : 'bg-gray-200 dark:bg-dark-700 text-gray-600 dark:text-gray-300'}`}>
+                                        <span className={`px-1.5 py-0.2 rounded text-[9px] font-numbers ${reportTab === tab.id ? 'bg-white/20 text-white' : 'bg-gray-200 dark:bg-dark-700 text-gray-700'}`}>
                                             {tab.count}
                                         </span>
                                     )}
@@ -22266,13 +22267,13 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                         <div key={mod.id} className="bg-white dark:bg-dark-800 rounded-xl border border-gray-200/70 dark:border-white/10 overflow-hidden">
                                             <div onClick={() => setExpandedModId(isExpanded ? null : mod.id)} className="p-3 flex items-center justify-between gap-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-dark-700/40">
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate">{mod.serial}. {mod.title}</p>
+                                                    <p className="text-xs sm:text-sm font-bold text-gray-900 truncate">{mod.serial}. {mod.title}</p>
                                                     <div className="w-full bg-gray-200 dark:bg-gray-700 h-1.5 rounded-full overflow-hidden mt-1.5">
                                                         <div className={`h-full ${conf === 100 ? 'bg-emerald-500' : 'bg-[#005fb8]'}`} style={{ width: `${conf}%` }} />
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center gap-1.5 shrink-0">
-                                                    <span className={`text-[10px] font-numbers font-bold px-2 py-0.5 rounded-md ${conf === 100 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-gray-100 dark:bg-dark-700 text-gray-600 dark:text-gray-300'}`}>{conf}%</span>
+                                                    <span className={`text-[10px] font-numbers font-bold px-2 py-0.5 rounded-md ${conf === 100 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-gray-100 dark:bg-dark-700 text-gray-700'}`}>{conf}%</span>
                                                     <Icon name={isExpanded ? 'chevron-up' : 'chevron-down'} className="w-4 h-4 text-gray-400" />
                                                 </div>
                                             </div>
@@ -22282,7 +22283,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                                         const safeLower = String(topic).replace(/&amp;/g, '&').replace(/[^a-zA-Z0-9\u0980-\u09FF\s&]/g, '').trim().toLowerCase();
                                                         const isChecked = checkedTopicsArr.includes(safeLower);
                                                         return (
-                                                            <div key={i} className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs ${isChecked ? 'bg-emerald-500/10 text-gray-900 dark:text-white font-semibold' : 'bg-white dark:bg-dark-800 text-gray-500'}`}>
+                                                            <div key={i} className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs ${isChecked ? 'bg-emerald-500/10 text-gray-900 font-semibold' : 'bg-white dark:bg-dark-800 text-gray-500'}`}>
                                                                 <Icon name={isChecked ? 'check-circle' : 'circle'} className={`w-3.5 h-3.5 shrink-0 ${isChecked ? 'text-emerald-500' : 'text-gray-300 dark:text-gray-600'}`} />
                                                                 <span className="break-words">{topic}</span>
                                                             </div>
@@ -22304,7 +22305,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                 ) : selectedStudent.stAsn.map(asn => (
                                     <div key={asn.id} className="p-3 rounded-xl bg-white dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 flex items-start justify-between gap-2.5">
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white break-words">{asn.taskTitle}</p>
+                                            <p className="text-xs sm:text-sm font-bold text-gray-900 break-words">{asn.taskTitle}</p>
                                             <div className="flex items-center gap-2.5 mt-1 flex-wrap">
                                                 <a href={asn.link} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline inline-flex items-center gap-1">
                                                     <Icon name="external-link" className="w-3 h-3" /> Open Link
@@ -22352,8 +22353,8 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                                     {ex.passed ? `Passed • ${ex.bestGrade || ex.grade || 'B'}` : 'Retry'}
                                                 </span>
                                             </div>
-                                            <p className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white mt-0.5 break-words">{ex.moduleTitle || 'Module Exam'}</p>
-                                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[10px] text-gray-500 dark:text-gray-400 font-numbers">
+                                            <p className="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 break-words">{ex.moduleTitle || 'Module Exam'}</p>
+                                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[10px] text-gray-600 font-numbers">
                                                 <span>{ex.attempts || 1} {Number(ex.attempts || 1) === 1 ? 'attempt' : 'attempts'}</span>
                                                 {ex.lastAttemptAt && <span>• {moment(ex.lastAttemptAt).format('DD MMM YYYY, hh:mm A')}</span>}
                                             </div>
@@ -23164,11 +23165,11 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                     <div className="glass-panel p-3 sm:p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-3">
                         <div className="flex items-center justify-between gap-2 flex-nowrap">
                             <div className="min-w-0 flex-1">
-                                <h2 className="text-base sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white tracking-tight flex items-center gap-1.5 sm:gap-2 truncate">
+                                <h2 className="text-base sm:text-xl md:text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-1.5 sm:gap-2 truncate">
                                     <Icon name="trophy" className="w-5 h-5 md:w-6 md:h-6 text-yellow-500 shrink-0" />
                                     <span className="truncate">Leadership Board</span>
                                 </h2>
-                                <p className="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
+                                <p className="hidden sm:block text-xs text-gray-600 mt-0.5 truncate">
                                     মডিউল, অ্যাসাইনমেন্ট, উপস্থিতি ও স্কিলের ভিত্তিতে Top 10 র‍্যাঙ্কিং।
                                 </p>
                             </div>
@@ -23220,8 +23221,8 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                         onClick={() => { playSound('click'); setPeriodFilter(p.id); }}
                                         className={`px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition-colors ${
                                             periodFilter === p.id
-                                                ? 'bg-white dark:bg-dark-700 text-gray-900 dark:text-white shadow-sm'
-                                                : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                                                ? 'bg-white dark:bg-dark-700 text-gray-900 shadow-sm'
+                                                : 'text-gray-600 hover:text-gray-800 dark:hover:text-gray-200'
                                         }`}
                                     >
                                         {p.label}
@@ -23240,7 +23241,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                         className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors border ${
                                             courseFilter === c
                                                 ? 'bg-[#005fb8] text-white border-[#005fb8]'
-                                                : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'
+                                                : 'bg-white dark:bg-dark-800 text-gray-700 border-gray-200 dark:border-white/10'
                                         }`}
                                     >
                                         {c === 'All' ? 'All Students' : c}
@@ -23288,11 +23289,11 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                                 {formatOrdinal(myRankNum)} Place
                                             </span>
                                         </div>
-                                        <h3 className="text-base md:text-lg  text-gray-900 dark:text-white truncate mt-0.5">
+                                        <h3 className="text-base md:text-lg  text-gray-900 truncate mt-0.5">
                                             {myStudentEntry.name}
                                         </h3>
                                         {nextRankStudent ? (
-                                            <p className="text-[11px] text-gray-600 dark:text-gray-300 mt-0.5">
+                                            <p className="text-[11px] text-gray-700 mt-0.5">
                                                 🎯 পরবর্তী র‍্যাঙ্কে যেতে আর <strong className="text-[#005fb8] dark:text-[#facc15]">{pointsToNextRank} পয়েন্ট</strong> প্রয়োজন।
                                             </p>
                                         ) : (
@@ -23314,7 +23315,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-blue-200/50 dark:border-white/10 text-xs">
                                 <div className="bg-white dark:bg-dark-800 p-2 border border-gray-200/60 dark:border-white/5">
                                     <span className="text-[10px] text-gray-500 block">মডিউল ({myStudentEntry.completedMods}/{myStudentEntry.totalMods})</span>
-                                    <span className=" font-numbers text-gray-900 dark:text-white">{myStudentEntry.modPoints}/40</span>
+                                    <span className=" font-numbers text-gray-900">{myStudentEntry.modPoints}/40</span>
                                 </div>
                                 <div className="bg-white dark:bg-dark-800 p-2 border border-gray-200/60 dark:border-white/5">
                                     <span className="text-[10px] text-gray-500 block">অ্যাসাইনমেন্ট ({myStudentEntry.asnDoneCount}/20 • {myStudentEntry.gradedMarksSum} মার্কস)</span>
@@ -23322,11 +23323,11 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                 </div>
                                 <div className="bg-white dark:bg-dark-800 p-2 border border-gray-200/60 dark:border-white/5">
                                     <span className="text-[10px] text-gray-500 block">উপস্থিতি ({myStudentEntry.presentCount}/{myStudentEntry.totalAtt} দিন)</span>
-                                    <span className=" font-numbers text-gray-900 dark:text-white">{myStudentEntry.attPoints}/15</span>
+                                    <span className=" font-numbers text-gray-900">{myStudentEntry.attPoints}/15</span>
                                 </div>
                                 <div className="bg-white dark:bg-dark-800 p-2 border border-gray-200/60 dark:border-white/5">
                                     <span className="text-[10px] text-gray-500 block">স্কিল রেটিং ({myStudentEntry.skillRatio}%)</span>
-                                    <span className=" font-numbers text-gray-900 dark:text-white">{myStudentEntry.skillPoints}/15</span>
+                                    <span className=" font-numbers text-gray-900">{myStudentEntry.skillPoints}/15</span>
                                 </div>
                             </div>
                         </div>
@@ -23337,7 +23338,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                         {/* Desktop & Tablet Full Table (All Columns Visible) */}
                         <div className="hidden md:block overflow-x-auto hide-scrollbar">
                             <table className="w-full text-left border-collapse text-xs lg:text-sm">
-                                <thead className="text-[10px] lg:text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-dark-900/70 border-b border-gray-200 dark:border-white/10 uppercase">
+                                <thead className="text-[10px] lg:text-xs font-bold text-gray-700 bg-gray-100 dark:bg-dark-900/70 border-b border-gray-200 dark:border-white/10 uppercase">
                                     <tr>
                                         <th className="px-3 py-3 border-r border-gray-200/60 dark:border-white/5 w-14 text-center">Rank</th>
                                         <th className="px-3.5 py-3 border-r border-gray-200/60 dark:border-white/5">Student Name</th>
@@ -23428,7 +23429,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                                 <td className="px-3.5 py-3 text-right align-middle">
                                                     {st.isEmptySlot ? <span className="text-gray-400">—</span> : (
                                                         <div>
-                                                            <span className={`text-base lg:text-lg font-bold font-numbers ${isMe ? 'text-white' : isTop3 ? 'text-[#005fb8] dark:text-[#60cdff]' : 'text-gray-900 dark:text-white'}`}>{st.score}</span>
+                                                            <span className={`text-base lg:text-lg font-bold font-numbers ${isMe ? 'text-white' : isTop3 ? 'text-[#005fb8] dark:text-[#60cdff]' : 'text-gray-900'}`}>{st.score}</span>
                                                             <span className={`text-[10px] font-bold ml-0.5 ${isMe ? 'text-blue-100' : 'text-gray-400'}`}>/100</span>
                                                         </div>
                                                     )}
@@ -23505,7 +23506,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                                 <UserAvatar name={st.name} size="sm" />
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex items-center gap-1">
-                                                        <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{st.name}</p>
+                                                        <p className="text-xs font-bold text-gray-900 truncate">{st.name}</p>
                                                         {isMe && <span className="bg-[#facc15] text-gray-900 text-[8px] font-bold px-1 rounded uppercase shrink-0">You</span>}
                                                         {rankNo === 1 && <span>🏆</span>}
                                                         {rankNo === 2 && <span>🥈</span>}
@@ -23524,19 +23525,19 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                         <div className="grid grid-cols-4 gap-1.5 text-center font-numbers">
                                             <div className="p-1.5 rounded-lg bg-blue-500/[0.08] border border-blue-200/50 dark:border-blue-500/20">
                                                 <span className="block text-[8px] font-sans font-bold uppercase text-[#005fb8] dark:text-[#60cdff]">Modules</span>
-                                                <span className="text-[11px] font-bold text-gray-900 dark:text-white">{st.modPoints}/40</span>
+                                                <span className="text-[11px] font-bold text-gray-900">{st.modPoints}/40</span>
                                             </div>
                                             <div className="p-1.5 rounded-lg bg-purple-500/[0.08] border border-purple-200/50 dark:border-purple-500/20">
                                                 <span className="block text-[8px] font-sans font-bold uppercase text-purple-600 dark:text-purple-400">Tasks</span>
-                                                <span className="text-[11px] font-bold text-gray-900 dark:text-white">{st.asnPoints}/30</span>
+                                                <span className="text-[11px] font-bold text-gray-900">{st.asnPoints}/30</span>
                                             </div>
                                             <div className="p-1.5 rounded-lg bg-emerald-500/[0.08] border border-emerald-200/50 dark:border-emerald-500/20">
                                                 <span className="block text-[8px] font-sans font-bold uppercase text-emerald-700 dark:text-emerald-400">Attend</span>
-                                                <span className="text-[11px] font-bold text-gray-900 dark:text-white">{st.attPoints}/15</span>
+                                                <span className="text-[11px] font-bold text-gray-900">{st.attPoints}/15</span>
                                             </div>
                                             <div className="p-1.5 rounded-lg bg-amber-500/[0.08] border border-amber-200/50 dark:border-amber-500/20">
                                                 <span className="block text-[8px] font-sans font-bold uppercase text-amber-700 dark:text-amber-400">Skill</span>
-                                                <span className="text-[11px] font-bold text-gray-900 dark:text-white">{st.skillPoints}/15</span>
+                                                <span className="text-[11px] font-bold text-gray-900">{st.skillPoints}/15</span>
                                             </div>
                                         </div>
                                     </div>
@@ -24166,7 +24167,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             </button>
 
                             <div className="min-w-0 flex-1">
-                                <p className={`font-bold text-xs md:text-sm leading-snug break-words ${isDone ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-white'}`}>
+                                <p className={`font-bold text-xs md:text-sm leading-snug break-words ${isDone ? 'line-through text-gray-400 dark:text-gray-500' : 'text-gray-900'}`}>
                                     {task.title}
                                 </p>
                                 <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -24174,7 +24175,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                         {formatTime12(task.startTime)}
                                     </span>
                                     <span className="text-gray-300 dark:text-gray-600">•</span>
-                                    <span className="text-[10px] text-gray-500 dark:text-gray-400">{task.category}</span>
+                                    <span className="text-[10px] text-gray-600">{task.category}</span>
                                     {!isDone && task.priority === 'High' && (
                                         <span className="text-[9px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 px-1.5 py-0.2">Urgent</span>
                                     )}
@@ -24203,7 +24204,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                 )}
 
                                 {task.note && (
-                                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 truncate">{task.note}</p>
+                                    <p className="text-[11px] text-gray-600 mt-1 truncate">{task.note}</p>
                                 )}
                             </div>
 
@@ -24235,7 +24236,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                     <div className="glass-panel p-3 md:p-4 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
                         <div className="flex items-center justify-between gap-2 min-w-0">
                             <div className="min-w-0">
-                                <h2 className="text-base md:text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2 truncate">
+                                <h2 className="text-base md:text-xl font-bold text-gray-900 flex items-center gap-2 truncate">
                                     <Icon name="calendar-check" className="w-5 h-5 text-[#005fb8] shrink-0" />
                                     <span className="truncate">Daily Tasks & Planner</span>
                                 </h2>
@@ -24261,7 +24262,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                         className={`px-3 py-1.5 text-xs font-bold text-center transition-colors win-button ${
                                             viewMode === tab.id
                                                 ? 'bg-[#005fb8] text-white'
-                                                : 'text-gray-600 dark:text-gray-300'
+                                                : 'text-gray-700'
                                         }`}
                                     >
                                         {tab.label}
@@ -24288,7 +24289,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                     className={`px-2.5 py-1 text-[11px] font-bold border shrink-0 win-button ${
                                         filterCategory === cat
                                             ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 border-gray-900 dark:border-white'
-                                            : 'bg-gray-50 dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-dark-600'
+                                            : 'bg-gray-50 dark:bg-dark-800 text-gray-700 border-gray-200 dark:border-dark-600'
                                     }`}
                                 >
                                     {cat}
@@ -24297,7 +24298,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                         </div>
 
                         <div className="flex items-center justify-between md:justify-end gap-2 border-t md:border-t-0 pt-2 md:pt-0 border-gray-100 dark:border-white/5">
-                            <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                            <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-gray-700 whitespace-nowrap">
                                 <input
                                     type="checkbox"
                                     checked={includeEcosystemSync}
@@ -24340,7 +24341,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                     </button>
                                     <div className="text-center sm:text-left min-w-0">
                                         <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                                            <h3 className="text-sm md:text-lg  text-gray-900 dark:text-white">
+                                            <h3 className="text-sm md:text-lg  text-gray-900">
                                                 {moment(selectedDate).format('ddd, DD MMM YYYY')}
                                             </h3>
                                             <span className={`text-[10px] font-bold px-2 py-0.5 ${selectedDayTheme.badgeBg}`}>
@@ -24359,7 +24360,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                 <div className="w-full sm:w-56 bg-white/90 dark:bg-dark-900/70 p-2.5 border border-gray-200/60 dark:border-white/10">
                                     <div className="flex justify-between text-[11px] font-bold mb-1">
                                         <span className="text-gray-500">আজকের অগ্রগতি</span>
-                                        <span className="font-numbers  text-gray-900 dark:text-white">{selectedDayTheme.pct}%</span>
+                                        <span className="font-numbers  text-gray-900">{selectedDayTheme.pct}%</span>
                                     </div>
                                     <div className="w-full h-2 bg-gray-200 dark:bg-dark-700 overflow-hidden">
                                         <div className={`h-full transition-all duration-300 ${selectedDayTheme.barColor}`} style={{ width: `${selectedDayTheme.pct}%` }}></div>
@@ -24383,8 +24384,8 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                         <div key={slot.id} className={`glass-panel ${slot.accent} flex flex-col overflow-hidden`}>
                                             <div className="p-3 border-b border-gray-100 dark:border-white/5 flex justify-between items-center gap-2 bg-gray-50/50 dark:bg-dark-900/30">
                                                 <div className="min-w-0">
-                                                    <h4 className="font-bold text-xs md:text-sm text-gray-900 dark:text-white truncate">{slot.shortTitle}</h4>
-                                                    <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">{slot.subTitle}</p>
+                                                    <h4 className="font-bold text-xs md:text-sm text-gray-900 truncate">{slot.shortTitle}</h4>
+                                                    <p className="text-[10px] text-gray-600 truncate">{slot.subTitle}</p>
                                                 </div>
                                                 <button
                                                     onClick={() => openAddForDate(selectedDate, slot.id)}
@@ -24453,7 +24454,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                                                 className={`text-[10px] px-1.5 py-1 border truncate flex items-center gap-1 ${
                                                                     t.status === 'Completed'
                                                                         ? 'bg-white/60 dark:bg-black/30 line-through opacity-70'
-                                                                        : 'bg-white/95 dark:bg-dark-900 text-gray-900 dark:text-white font-semibold'
+                                                                        : 'bg-white/95 dark:bg-dark-900 text-gray-900 font-semibold'
                                                                 }`}
                                                             >
                                                                 <span className="shrink-0">{t.status === 'Completed' ? '✓' : '•'}</span>
@@ -24490,17 +24491,17 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                     <>
                                         <div className="glass-panel p-4 rounded-xl shadow-sm flex flex-col justify-center border-l-4 border-l-green-500">
                                             <p className="text-[10px] md:text-xs text-gray-500 uppercase tracking-widest font-bold mb-1">Monthly Income</p>
-                                            <p className="text-lg md:text-2xl  text-gray-900 dark:text-white font-numbers">৳{monthlyIncome.toLocaleString()}</p>
+                                            <p className="text-lg md:text-2xl  text-gray-900 font-numbers">৳{monthlyIncome.toLocaleString()}</p>
                                         </div>
                                         <div className="glass-panel p-4 rounded-xl shadow-sm flex flex-col justify-center border-l-4 border-l-red-500">
                                             <p className="text-[10px] md:text-xs text-gray-500 uppercase tracking-widest font-bold mb-1">Monthly Expense</p>
-                                            <p className="text-lg md:text-2xl  text-gray-900 dark:text-white font-numbers">৳{monthlyExpense.toLocaleString()}</p>
+                                            <p className="text-lg md:text-2xl  text-gray-900 font-numbers">৳{monthlyExpense.toLocaleString()}</p>
                                         </div>
                                     </>
                                 )}
                                 <div className="glass-panel p-4 rounded-xl shadow-sm flex flex-col justify-center border-l-4 border-l-orange-500">
                                     <p className="text-[10px] md:text-xs text-gray-500 uppercase tracking-widest font-bold mb-1">Expected Dues</p>
-                                    <p className="text-lg md:text-2xl  text-gray-900 dark:text-white font-numbers">৳{monthlyDue.toLocaleString()}</p>
+                                    <p className="text-lg md:text-2xl  text-gray-900 font-numbers">৳{monthlyDue.toLocaleString()}</p>
                                 </div>
                             </div>
 
@@ -24551,7 +24552,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                     >
                                         ← Prev
                                     </button>
-                                    <h3 className="text-sm md:text-lg  text-gray-900 dark:text-white uppercase">
+                                    <h3 className="text-sm md:text-lg  text-gray-900 uppercase">
                                         {activeMonthMoment.format('MMMM YYYY')}
                                     </h3>
                                     <button
@@ -24625,7 +24626,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             <div className="glass-panel p-3 md:p-4 border border-gray-200 dark:border-white/10">
                                 <div className="flex justify-between items-center mb-3 pb-2 border-b border-gray-100 dark:border-white/5">
                                     <div>
-                                        <h4 className="font-bold text-xs md:text-sm text-gray-900 dark:text-white">
+                                        <h4 className="font-bold text-xs md:text-sm text-gray-900">
                                             📅 {moment(selectedDate).format('DD MMMM YYYY')} - এর টাস্কসমূহ ({selectedDayTasks.length})
                                         </h4>
                                     </div>
@@ -24651,7 +24652,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             <div className="flex items-center gap-1.5 md:gap-2 shrink-0 min-w-0">
                                 <Icon name="calendar-days" className="w-5 h-5 text-[#005fb8] shrink-0" />
                                 <div className="min-w-0 pr-1">
-                                    <h3 className="font-bold text-gray-900 dark:text-white text-[13px] md:text-base leading-tight truncate">Daily Class Routine</h3>
+                                    <h3 className="font-bold text-gray-900 text-[13px] md:text-base leading-tight truncate">Daily Class Routine</h3>
                                     <p className="text-[9px] md:text-[10px] text-gray-500 font-semibold truncate">{moment(scheduleDate).format('dddd, DD MMM YYYY')}</p>
                                 </div>
                             </div>
@@ -24664,7 +24665,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                         </div>
                         <div className="w-full overflow-x-auto hide-scrollbar bg-white dark:bg-[#141414]">
                             <table className="w-full text-left whitespace-nowrap text-sm">
-                                <thead className="text-[10px] uppercase tracking-widest text-gray-500 dark:text-gray-400 bg-gray-50/30 dark:bg-dark-900/50 border-b border-gray-100/50 dark:border-white/5">
+                                <thead className="text-[10px] uppercase tracking-widest text-gray-600 bg-gray-50/30 dark:bg-dark-900/50 border-b border-gray-100/50 dark:border-white/5">
                                     <tr>
                                         <th className="px-4 py-3 font-bold text-center w-12 border-r border-gray-100/50 dark:border-white/5">No.</th>
                                         <th className="px-4 py-3 font-bold">Batch Details</th>
@@ -24734,7 +24735,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                                 <div className="flex items-center gap-2.5">
                                                     <UserAvatar name={bk.studentName} size="sm" />
                                                     <div className="flex flex-col">
-                                                        <span className="text-sm font-bold text-gray-900 dark:text-white">{bk.studentName}</span>
+                                                        <span className="text-sm font-bold text-gray-900">{bk.studentName}</span>
                                                         <span className="text-[10px] text-gray-500 font-mono-code">{bk.phone}</span>
                                                     </div>
                                                 </div>
@@ -24756,7 +24757,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             <div className="flex items-center gap-2">
                                 <Icon name="link" className="w-5 h-5 text-emerald-500" />
                                 <div>
-                                    <h3 className="font-bold text-gray-900 dark:text-white text-sm md:text-base leading-tight">Workspace Links & Files</h3>
+                                    <h3 className="font-bold text-gray-900 text-sm md:text-base leading-tight">Workspace Links & Files</h3>
                                     <p className="text-[10px] text-gray-500 font-medium">Important Sheets, Drives & URLs</p>
                                 </div>
                             </div>
@@ -24771,14 +24772,14 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                             ) : workspaceLinks.map((link, i) => (
                                 <div key={i} className="bg-white dark:bg-dark-800 p-4 rounded-xl border border-gray-200/60 dark:border-white/10 shadow-sm hover:border-emerald-300 dark:hover:border-emerald-700/50 transition-all group flex flex-col justify-between h-full">
                                     <div className="flex justify-between items-start mb-2">
-                                        <h4 className="font-bold text-gray-900 dark:text-white text-sm line-clamp-1 flex-1 pr-2" title={link.title}>{link.title}</h4>
+                                        <h4 className="font-bold text-gray-900 text-sm line-clamp-1 flex-1 pr-2" title={link.title}>{link.title}</h4>
                                         <div className="flex items-center gap-1 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity">
                                             <button onClick={() => { if(typeof window.playSound === 'function') window.playSound('action'); navigator.clipboard.writeText(link.url); addToast('Link copied!', 'success'); }} className="p-1 bg-gray-100 dark:bg-dark-700 text-gray-500 hover:text-green-500 rounded-md transition-colors win-button" title="Copy URL"><Icon name="copy" className="w-3.5 h-3.5" /></button>
                                             <button onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setLinkForm({id: link.id, title: link.title, url: link.url, description: link.description, saving: false}); setLinkModal(true); }} className="p-1 bg-gray-100 dark:bg-dark-700 text-gray-500 hover:text-[#005fb8] dark:hover:text-[#60cdff] rounded-md transition-colors win-button" title="Edit Link"><Icon name="edit-2" className="w-3.5 h-3.5" /></button>
                                             <button onClick={() => handleDeleteLink(link.id, link.title)} className="p-1 bg-gray-100 dark:bg-dark-700 text-gray-500 hover:text-red-500 rounded-md transition-colors win-button" title="Delete Link"><Icon name="trash-2" className="w-3.5 h-3.5" /></button>
                                         </div>
                                     </div>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-4 line-clamp-2 leading-relaxed">{link.description || 'No description provided.'}</p>
+                                    <p className="text-xs text-gray-600 mb-4 line-clamp-2 leading-relaxed">{link.description || 'No description provided.'}</p>
                                     <a href={link.url} target="_blank" rel="noreferrer" onClick={() => { if(typeof window.playSound === 'function') window.playSound('action'); }} className="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 dark:text-emerald-400 py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors border border-emerald-200/50 dark:border-emerald-800/50 win-button">
                                         <Icon name="external-link" className="w-3.5 h-3.5" /> Open Link
                                     </a>
@@ -24802,7 +24803,7 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                                 <textarea rows="2" value={linkForm.description} onChange={e=>setLinkForm({...linkForm, description: e.target.value})} className="w-full input-style px-3 py-2 text-sm resize-none" placeholder="Short note about this link..."></textarea>
                             </div>
                             <div className="flex justify-end pt-3 gap-2">
-                                <button type="button" onClick={() => setLinkModal(false)} className="px-5 py-2 text-gray-600 dark:text-gray-300 font-semibold bg-gray-100 dark:bg-dark-700 rounded-lg win-button">Cancel</button>
+                                <button type="button" onClick={() => setLinkModal(false)} className="px-5 py-2 text-gray-700 font-semibold bg-gray-100 dark:bg-dark-700 rounded-lg win-button">Cancel</button>
                                 <button type="submit" disabled={linkForm.saving} className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg font-bold flex items-center gap-1.5 win-button disabled:opacity-50">
                                     {linkForm.saving ? <Icon name="loader" className="w-4 h-4 animate-spin"/> : <Icon name="save" className="w-4 h-4"/>} {linkForm.id ? 'Update Link' : 'Save Link'}
                                 </button>
@@ -24854,8 +24855,8 @@ const StudentProgressView = ({ studentsPanel, moduleProgress, assignments, cours
                           {auth?.role === 'Admin' ? (
                                 <div className="bg-gray-50 dark:bg-dark-900/30 p-3 rounded-lg border border-gray-200/50 dark:border-white/5 grid grid-cols-2 gap-3">
                                     <div className="col-span-2">
-                                        <label className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-1.5">Total Budget / Revenue (৳)</label>
-                                        <input type="number" value={taskForm.revenue} onChange={e => setTaskForm({ ...taskForm, revenue: e.target.value })} className="w-full input-style px-3 py-2 text-sm font-bold text-gray-900 dark:text-white focus:ring-[#005fb8]" placeholder="0" />
+                                        <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-widest mb-1.5">Total Budget / Revenue (৳)</label>
+                                        <input type="number" value={taskForm.revenue} onChange={e => setTaskForm({ ...taskForm, revenue: e.target.value })} className="w-full input-style px-3 py-2 text-sm font-bold text-gray-900 focus:ring-[#005fb8]" placeholder="0" />
                                     </div>
                                     <div>
                                         <label className="block text-[11px] font-bold text-teal-600 uppercase mb-1">Received (৳)</label>
@@ -25192,7 +25193,7 @@ const MyProfileView = ({ executeAPI, addToast, users, fetchOrders, auth, setAuth
                 <div className="flex flex-col md:flex-row items-center md:items-start gap-6 mb-8 border-b border-gray-200/50 dark:border-white/10 pb-6 text-center md:text-left">
                     <img src={`https://api.dicebear.com/9.x/micah/svg?seed=${auth?.name || 'User'}&backgroundColor=e2e8f0`} loading="lazy" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23f1f5f9'/%3E%3Cpath d='M12 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm0 2c-2.67 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z' fill='%23cbd5e1'/%3E%3C/svg%3E"; }} alt="Profile" className="w-24 h-24 rounded-full shadow-lg border-4 border-white dark:border-dark-800" />
                     <div>
-                        <h2 className="text-2xl md:text-3xl  text-gray-900 dark:text-white tracking-tight">{auth?.name || 'Student Name'}</h2>
+                        <h2 className="text-2xl md:text-3xl  text-gray-900 tracking-tight">{auth?.name || 'Student Name'}</h2>
                         <div className="flex flex-wrap justify-center md:justify-start gap-2 mt-3">
                             <span className="text-[10px] font-bold bg-[#005fb8]/10 text-[#005fb8] dark:bg-[#60cdff]/10 dark:text-[#60cdff] px-2.5 py-1 rounded-lg flex items-center gap-1.5"><Icon name="user" className="w-3.5 h-3.5"/> {auth?.userId}</span>
                             <span className="text-[10px] font-bold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 px-2.5 py-1 rounded-lg flex items-center gap-1.5"><Icon name="shield-check" className="w-3.5 h-3.5"/> {auth?.role}</span>
@@ -25383,7 +25384,7 @@ const ResourcesView = ({ addToast, auth, resources = [], executeAPI, fetchOrders
             <div className="flex justify-between items-center gap-2 mb-2">
                 <div className="flex items-center gap-2 min-w-0">
                     <Icon name="archive" className="w-5 h-5 md:w-6 md:h-6 text-[#005fb8] shrink-0" />
-                    <h2 className="text-xl md:text-3xl font-semibold text-gray-900 dark:text-white tracking-tight truncate">Study Materials</h2>
+                    <h2 className="text-xl md:text-3xl font-semibold text-gray-900 tracking-tight truncate">Study Materials</h2>
                 </div>
                 {isAdmin && (
                     <button onClick={() => { if(typeof window.playSound === 'function') window.playSound('click'); setForm(defaultForm); setShowModal(true); }} className="bg-[#facc15] hover:bg-[#eab308] text-gray-900 px-3 md:px-5 py-2 md:py-2.5 rounded-full font-bold shadow-sm flex items-center gap-1.5 text-xs md:text-sm whitespace-nowrap transition-colors win-button shrink-0">
@@ -25397,7 +25398,7 @@ const ResourcesView = ({ addToast, auth, resources = [], executeAPI, fetchOrders
                     <Icon name="filter" className="w-3 h-3"/> Filter:
                 </span>
                 {availableFilters.map(filterName => (
-                    <button key={filterName} onClick={() => { if(typeof window.playSound === 'function') window.playSound('action'); setActiveFilter(filterName); }} className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors win-button border ${activeFilter === filterName ? 'bg-[#005fb8] text-white border-[#004a94] shadow-sm' : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-dark-600 hover:bg-gray-50 dark:hover:bg-dark-700'}`}>
+                    <button key={filterName} onClick={() => { if(typeof window.playSound === 'function') window.playSound('action'); setActiveFilter(filterName); }} className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors win-button border ${activeFilter === filterName ? 'bg-[#005fb8] text-white border-[#004a94] shadow-sm' : 'bg-white dark:bg-dark-800 text-gray-700 border-gray-200 dark:border-dark-600 hover:bg-gray-50 dark:hover:bg-dark-700'}`}>
                         {filterName === 'All' ? 'All Courses' : filterName}
                     </button>
                 ))}
@@ -25423,7 +25424,7 @@ const ResourcesView = ({ addToast, auth, resources = [], executeAPI, fetchOrders
                                 </div>
                             )}
                         </div>
-                        <h4 className="font-bold text-base text-gray-900 dark:text-white leading-snug mb-2 line-clamp-2">
+                        <h4 className="font-bold text-base text-gray-900 leading-snug mb-2 line-clamp-2">
                             {doc.link ? (
                                 <a href={doc.link} target="_blank" rel="noreferrer" className="hover:text-[#005fb8] dark:hover:text-[#60cdff] transition-colors">
                                     {doc.title}
@@ -25538,7 +25539,7 @@ const ResourcesView = ({ addToast, auth, resources = [], executeAPI, fetchOrders
                         <textarea rows="3" value={form.description} onChange={e=>setForm({...form, description: e.target.value})} className="w-full input-style px-3 py-2 text-sm resize-none focus:ring-[#005fb8]" placeholder="Short note about this file..."></textarea>
                     </div>
                     <div className="flex justify-end pt-4 border-t border-gray-200/50 dark:border-white/10 mt-5 gap-2">
-                        <button type="button" onClick={() => setShowModal(false)} className="px-5 py-2.5 text-gray-600 dark:text-gray-300 font-semibold hover:bg-gray-100 dark:hover:bg-dark-800 rounded-lg transition-colors win-button">Cancel</button>
+                        <button type="button" onClick={() => setShowModal(false)} className="px-5 py-2.5 text-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-dark-800 rounded-lg transition-colors win-button">Cancel</button>
                         <button type="submit" disabled={isSaving} className="bg-[#005fb8] hover:bg-[#004a94] text-white px-8 py-2.5 rounded-lg font-bold shadow-sm flex items-center justify-center gap-2 transition-colors win-button disabled:opacity-50">
                             {isSaving ? <Icon name="loader" className="w-4 h-4 animate-spin" /> : <Icon name="save" className="w-4 h-4" />} 
                             {isSaving ? 'Saving...' : form.id ? 'Update File' : 'Save File to Courses'}
@@ -26246,8 +26247,8 @@ const SmartPhoneAction = ({ phone }) => {
                         <div className="absolute inset-0 z-50 bg-[#005fb8]/20 dark:bg-[#00a884]/25 backdrop-blur-sm border-4 border-dashed border-[#005fb8] dark:border-[#00a884] m-2 rounded-2xl flex flex-col items-center justify-center pointer-events-none">
                             <div className="bg-white dark:bg-[#182229] px-6 py-4 rounded-2xl shadow-xl text-center space-y-1.5 border border-gray-200 dark:border-white/10">
                                 <Icon name="upload-cloud" className="w-9 h-9 text-[#005fb8] dark:text-[#00a884] mx-auto animate-bounce" />
-                                <p className="text-sm font-bold text-gray-900 dark:text-white">ফাইল বা ছবি এখানে ছেড়ে দিন</p>
-                                <p className="text-[11px] text-gray-500 dark:text-gray-400">Image, PDF, Word, Excel (Max 5MB)</p>
+                                <p className="text-sm font-bold text-gray-900">ফাইল বা ছবি এখানে ছেড়ে দিন</p>
+                                <p className="text-[11px] text-gray-600">Image, PDF, Word, Excel (Max 5MB)</p>
                             </div>
                         </div>
                     )}
@@ -26273,7 +26274,7 @@ const SmartPhoneAction = ({ phone }) => {
                         
                         {/* Clean In-Flow Date Indicator */}
                         <div className="flex justify-center mb-1 shrink-0">
-                            <span className="text-[11px] font-bold text-gray-600 dark:text-gray-300 bg-white/90 dark:bg-[#182229]/95 px-3.5 py-1 rounded-md shadow-sm border border-gray-200/70 dark:border-white/10 uppercase tracking-widest">
+                            <span className="text-[11px] font-bold text-gray-700 bg-white/90 dark:bg-[#182229]/95 px-3.5 py-1 rounded-md shadow-sm border border-gray-200/70 dark:border-white/10 uppercase tracking-widest">
                                 Today
                             </span>
                         </div>
@@ -26300,10 +26301,10 @@ const SmartPhoneAction = ({ phone }) => {
                                         className="w-12 h-12 rounded-full mx-auto object-cover bg-white border border-gray-200 dark:border-white/10 shadow-sm"
                                         alt="Avatar"
                                     />
-                                    <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">
+                                    <h3 className="text-base sm:text-lg font-bold text-gray-900">
                                         স্বাগতম, <span className="text-[#005fb8] dark:text-[#facc15]">{userDisplayName}</span>
                                     </h3>
-                                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 min-h-[44px] leading-relaxed font-medium">
+                                    <p className="text-xs sm:text-sm text-gray-700 min-h-[44px] leading-relaxed font-medium">
                                         {typedWelcome}
                                         <span className="inline-block w-[2px] h-4 bg-[#00a884] ml-0.5 align-middle animate-pulse"></span>
                                     </p>
@@ -26314,7 +26315,7 @@ const SmartPhoneAction = ({ phone }) => {
                             </div>
                         ) : visibleMessages.length === 0 ? (
                             <div className="flex-1 flex flex-col justify-center items-center">
-                                <div className="text-gray-600 dark:text-gray-300 bg-white/85 dark:bg-[#182229]/90 backdrop-blur-md rounded-xl p-6 max-w-sm text-center border border-gray-200/60 dark:border-white/10">
+                                <div className="text-gray-700 bg-white/85 dark:bg-[#182229]/90 backdrop-blur-md rounded-xl p-6 max-w-sm text-center border border-gray-200/60 dark:border-white/10">
                                     <Icon name="message-circle" className="w-10 h-10 mx-auto mb-3 opacity-60 text-[#005fb8] dark:text-[#60cdff]" />
                                     <p className="text-sm font-semibold">স্বাগতম, {userDisplayName}!</p>
                                     <p className="text-xs opacity-75 mt-1">কমিউনিটিতে প্রথম মেসেজ পাঠিয়ে আলোচনা শুরু করুন।</p>
@@ -26478,7 +26479,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <div className="flex items-center gap-2 min-w-0">
                                         <Icon name="upload-cloud" className="w-4 h-4 text-[#00a884] shrink-0" />
                                         <span className="font-bold text-gray-800 dark:text-gray-100 truncate">{uploadProgress.fileName}</span>
-                                        <span className="text-[11px] text-gray-500 dark:text-gray-400 hidden sm:inline shrink-0">— {uploadProgress.stage}</span>
+                                        <span className="text-[11px] text-gray-600 hidden sm:inline shrink-0">— {uploadProgress.stage}</span>
                                     </div>
                                     <span className="font-numbers font-bold text-[#00a884] shrink-0">{uploadProgress.percent}%</span>
                                 </div>
@@ -26495,7 +26496,7 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="mb-2 flex items-center justify-between gap-2 w-full max-w-full overflow-hidden bg-white dark:bg-[#2a3942] px-3 py-2 rounded-lg border-l-4 border-[#00a884]">
                                 <div className="flex-1 min-w-0 overflow-hidden pr-1">
                                     <span className="text-[11px] font-bold text-[#00a884] block">Replying to {replyingTo.senderName}</span>
-                                    <p className="text-xs text-gray-600 dark:text-gray-300 truncate font-medium">
+                                    <p className="text-xs text-gray-700 truncate font-medium">
                                         {replyingTo.text.startsWith('[FILE_ATTACHMENT]') ? '📎 Attached File' : replyingTo.text}
                                     </p>
                                 </div>
@@ -27051,7 +27052,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <Icon name={isAllDoneToday ? 'award' : 'target'} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                                 </div>
                                 <div className="min-w-0 flex items-center gap-1.5 flex-nowrap">
-                                    <h3 className="text-[13px] sm:text-base font-extrabold text-gray-900 dark:text-white tracking-tight whitespace-nowrap truncate">
+                                    <h3 className="text-[13px] sm:text-base font-extrabold text-gray-900 tracking-tight whitespace-nowrap truncate">
                                         Today’s Daily Mission
                                     </h3>
                                     <span className="px-1.5 py-0.5 rounded bg-gray-900/10 dark:bg-white/10 text-gray-800 dark:text-gray-200 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0">
@@ -27065,14 +27066,14 @@ const SmartPhoneAction = ({ phone }) => {
                                     <button
                                         type="button"
                                         onClick={() => { playAudio('click'); setViewTab('my-tasks'); }}
-                                        className={`px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition-colors ${viewTab === 'my-tasks' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}
+                                        className={`px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition-colors ${viewTab === 'my-tasks' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-700'}`}
                                     >
                                         Tasks
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => { playAudio('click'); setViewTab('manage'); }}
-                                        className={`px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold whitespace-nowrap flex items-center gap-1 transition-colors ${viewTab === 'manage' ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}
+                                        className={`px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold whitespace-nowrap flex items-center gap-1 transition-colors ${viewTab === 'manage' ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 shadow-sm' : 'text-gray-700'}`}
                                     >
                                         <Icon name="sliders" className="w-3 h-3 shrink-0" /> Manage
                                     </button>
@@ -27104,7 +27105,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border transition-colors ${
                                                     manageRole === r
                                                         ? 'bg-[#005fb8] text-white border-[#005fb8] shadow-sm'
-                                                        : 'bg-white dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'
+                                                        : 'bg-white dark:bg-dark-800 text-gray-700 border-gray-200 dark:border-white/10'
                                                 }`}
                                             >
                                                 {r} ({cleanRoutineTasks.filter(t => String(t.role).toLowerCase() === r.toLowerCase()).length})
@@ -27147,16 +27148,16 @@ const SmartPhoneAction = ({ phone }) => {
                                                             <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-[#005fb8] dark:text-[#60cdff] text-[10px] font-numbers font-bold whitespace-nowrap shrink-0">
                                                                 #{serNum}
                                                             </span>
-                                                            <p className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white break-words min-w-0">{t.title}</p>
+                                                            <p className="text-xs sm:text-sm font-bold text-gray-900 break-words min-w-0">{t.title}</p>
                                                         </div>
                                                         {t.description && (
-                                                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 whitespace-pre-wrap break-words leading-relaxed">
+                                                            <div className="text-xs text-gray-600 mt-1 whitespace-pre-wrap break-words leading-relaxed">
                                                                 <LinkifyText text={t.description} />
                                                             </div>
                                                         )}
                                                     </div>
                                                     <div className="flex items-center gap-1 shrink-0 flex-nowrap">
-                                                        <button type="button" onClick={(e) => handleCopyTaskText(e, t)} className="p-1.5 rounded-lg bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:bg-emerald-600 hover:text-white transition-colors" title="Copy Task">
+                                                        <button type="button" onClick={(e) => handleCopyTaskText(e, t)} className="p-1.5 rounded-lg bg-gray-100 dark:bg-dark-800 text-gray-700 hover:bg-emerald-600 hover:text-white transition-colors" title="Copy Task">
                                                             <Icon name="copy" className="w-3.5 h-3.5" />
                                                         </button>
                                                         <button type="button" onClick={(e) => handleDuplicateTask(e, t)} className="p-1.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500 hover:text-white transition-colors" title="Duplicate">
@@ -27182,7 +27183,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 <div className="p-3 sm:p-3.5 rounded-xl bg-gray-50/90 dark:bg-dark-900/50 border border-gray-200/70 dark:border-white/10 space-y-2">
                                     <div className="flex items-center justify-between gap-2 flex-nowrap">
                                         <div className="flex items-center gap-1.5 min-w-0 flex-nowrap">
-                                            <span className="text-xs sm:text-sm font-extrabold text-gray-900 dark:text-white font-numbers whitespace-nowrap">
+                                            <span className="text-xs sm:text-sm font-extrabold text-gray-900 font-numbers whitespace-nowrap">
                                                 {todayCompletedCount} / {todayTotalCount} Done
                                             </span>
                                             <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-numbers font-bold whitespace-nowrap shrink-0 ${
@@ -27222,7 +27223,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <div className="rounded-2xl border border-gray-200/70 dark:border-white/10 bg-white/85 dark:bg-[#141417] overflow-hidden divide-y divide-gray-100 dark:divide-white/[0.06]">
                                         {/* Clean Micro Guide Header + Live Save Status Pill */}
                                         <div className="px-3.5 sm:px-4 py-2 bg-gray-50/80 dark:bg-white/[0.02] flex items-center justify-between gap-2 flex-nowrap text-[11px]">
-                                            <span className="font-semibold text-gray-500 dark:text-gray-400 truncate">
+                                            <span className="font-semibold text-gray-600 truncate">
                                                 কাজ শেষ হলে বামের ঘরে ট্যাপ করে টিক দিন
                                             </span>
                                             <div className="flex items-center gap-2 shrink-0 flex-nowrap">
@@ -27295,7 +27296,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                             <h4 className={`text-[15px] sm:text-[16px] font-bold leading-snug tracking-tight break-words min-w-0 flex-1 ${
                                                                 isDone
                                                                     ? 'line-through text-gray-400 dark:text-gray-500'
-                                                                    : 'text-gray-900 dark:text-white'
+                                                                    : 'text-gray-900'
                                                             }`}>
                                                                 <span className="font-numbers text-xs font-bold text-[#005fb8]/75 dark:text-[#60cdff]/75 mr-1.5">
                                                                     {serNum}.
@@ -27338,7 +27339,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                                 className={`text-xs leading-relaxed whitespace-pre-wrap break-words ${
                                                                     isDone
                                                                         ? 'text-gray-400/75 dark:text-gray-500/75'
-                                                                        : 'text-gray-500 dark:text-gray-400'
+                                                                        : 'text-gray-600'
                                                                 }`}
                                                             >
                                                                 <LinkifyText text={task.description} />
@@ -27355,7 +27356,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
                                     <div className="p-3 rounded-xl bg-blue-500/[0.07] dark:bg-blue-500/[0.12] border border-blue-200/70 dark:border-blue-500/20 min-w-0">
                                         <p className="text-[10px] font-bold uppercase text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap truncate">Total Tasks</p>
-                                        <p className="text-lg sm:text-xl font-numbers font-bold text-gray-900 dark:text-white mt-0.5">{monthlyStats.total}</p>
+                                        <p className="text-lg sm:text-xl font-numbers font-bold text-gray-900 mt-0.5">{monthlyStats.total}</p>
                                         <p className="text-[10px] text-gray-500 whitespace-nowrap truncate">মোট নির্ধারিত ছিল</p>
                                     </div>
 
@@ -27378,7 +27379,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 ? 'bg-amber-500/[0.10] border-amber-300/70 dark:border-amber-500/30'
                                                 : 'bg-rose-500/[0.10] border-rose-300/70 dark:border-rose-500/30'
                                     }`}>
-                                        <p className="text-[10px] font-bold uppercase text-gray-600 dark:text-gray-300 whitespace-nowrap truncate">Overall Score</p>
+                                        <p className="text-[10px] font-bold uppercase text-gray-700 whitespace-nowrap truncate">Overall Score</p>
                                         <p className={`text-lg sm:text-xl font-numbers font-bold mt-0.5 whitespace-nowrap ${
                                             monthlyStats.score >= 80
                                                 ? 'text-emerald-600 dark:text-emerald-400'
@@ -27402,7 +27403,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 {/* 📅 Daily Task Record Heatmap Calendar (No-Wrap Header) */}
                                 <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#141417] border border-gray-200/80 dark:border-white/10 space-y-3">
                                     <div className="flex items-center justify-between gap-2 flex-nowrap">
-                                        <h4 className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white flex items-center gap-1.5 min-w-0 flex-nowrap">
+                                        <h4 className="text-xs sm:text-sm font-bold text-gray-900 flex items-center gap-1.5 min-w-0 flex-nowrap">
                                             <Icon name="calendar-check" className="w-4 h-4 text-emerald-600 shrink-0" />
                                             <span className="whitespace-nowrap truncate">{calMonth.format('MMMM YYYY')}</span>
                                         </h4>
@@ -27425,7 +27426,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             const ratio = totC > 0 ? Math.min(1, doneC / totC) : 0;
 
                                             let cellStyle = {};
-                                            let textCls = 'text-gray-500 dark:text-gray-400';
+                                            let textCls = 'text-gray-600';
                                             let subCls = 'opacity-45';
                                             let defaultCls = 'bg-white dark:bg-dark-800/50 border-gray-200/70 dark:border-white/10';
 
@@ -27450,7 +27451,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                     defaultCls = '';
                                                 } else if (isToday) {
                                                     defaultCls = 'bg-blue-500/[0.08] border-[#005fb8]/60';
-                                                    textCls = 'text-gray-900 dark:text-white';
+                                                    textCls = 'text-gray-900';
                                                     subCls = 'text-[#005fb8] dark:text-[#60cdff]';
                                                 }
                                             }
@@ -27479,7 +27480,7 @@ const SmartPhoneAction = ({ phone }) => {
                                         })}
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 dark:text-gray-400 pt-1 overflow-x-auto hide-scrollbar flex-nowrap">
+                                    <div className="flex items-center justify-between gap-2 text-[10px] text-gray-600 pt-1 overflow-x-auto hide-scrollbar flex-nowrap">
                                         <div className="flex items-center gap-2 shrink-0 flex-nowrap">
                                             <span className="inline-flex items-center gap-1 whitespace-nowrap">
                                                 <span className="w-2.5 h-2.5 rounded border" style={{ backgroundColor: 'rgba(239, 68, 68, 0.24)', borderColor: 'rgba(239, 68, 68, 0.65)' }} />
@@ -27509,7 +27510,7 @@ const SmartPhoneAction = ({ phone }) => {
                                         </div>
                                         {selectedDayCell && selectedDayCell.isTracked && selectedDayCell.totC > 0 ? (
                                             <div className="flex items-center gap-2 font-semibold whitespace-nowrap">
-                                                <span className="text-gray-600 dark:text-gray-300">মোট: <strong>{selectedDayCell.totC}</strong></span>
+                                                <span className="text-gray-700">মোট: <strong>{selectedDayCell.totC}</strong></span>
                                                 <span className="text-emerald-700 dark:text-emerald-300">Done: <strong>{selectedDayCell.doneC}</strong></span>
                                                 <span className="text-rose-600 dark:text-rose-400">Miss: <strong>{selectedDayCell.missedC}</strong></span>
                                                 <span className="px-1.5 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] font-numbers font-bold">
@@ -28195,7 +28196,7 @@ const SmartPhoneAction = ({ phone }) => {
                 return (
                     <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10">
                         <div className="flex items-center justify-between gap-2 mb-3 flex-nowrap">
-                            <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2 whitespace-nowrap truncate">
+                            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2 whitespace-nowrap truncate">
                                 <Icon name="file-code" className="w-4 h-4 text-emerald-500 shrink-0" />
                                 <span className="truncate">My Assignments</span>
                             </h3>
@@ -28217,8 +28218,8 @@ const SmartPhoneAction = ({ phone }) => {
                                     style={{ WebkitTapHighlightColor: 'transparent' }}
                                     className={`py-1 px-1.5 text-[10px] font-bold rounded-md whitespace-nowrap truncate transition-colors outline-none focus:outline-none ${
                                         asnSidebarTab === t.id
-                                            ? 'bg-white dark:bg-dark-700 text-gray-900 dark:text-white shadow-sm'
-                                            : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                                            ? 'bg-white dark:bg-dark-700 text-gray-900 shadow-sm'
+                                            : 'text-gray-600 hover:text-gray-800 dark:hover:text-gray-200'
                                     }`}
                                 >
                                     {t.label}
@@ -28229,7 +28230,7 @@ const SmartPhoneAction = ({ phone }) => {
                         <div className="divide-y divide-gray-100 dark:divide-white/10">
                             {shownAsn.length === 0 ? (
                                 <div className="py-6 text-center">
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                                    <p className="text-xs text-gray-600">
                                         {asnSidebarTab === 'Graded'
                                             ? 'No graded assignments yet.'
                                             : asnSidebarTab === 'Pending'
@@ -28247,7 +28248,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <div key={asn.id || idx} className="py-2.5 first:pt-1 last:pb-0">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0 flex-1">
-                                                <p className="text-xs font-semibold text-gray-900 dark:text-white leading-snug break-words">{asn.taskTitle}</p>
+                                                <p className="text-xs font-semibold text-gray-900 leading-snug break-words">{asn.taskTitle}</p>
                                                 <p className="text-[10px] text-gray-400 font-numbers mt-0.5">
                                                     {asn.timestamp ? moment(asn.timestamp).format('DD MMM YYYY') : 'Submitted'}
                                                 </p>
@@ -28263,7 +28264,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             </div>
                                         </div>
                                         {asn.feedback && (
-                                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1 italic leading-relaxed">"{asn.feedback}"</p>
+                                            <p className="text-[10px] text-gray-600 mt-1 italic leading-relaxed">"{asn.feedback}"</p>
                                         )}
                                     </div>
                                 );
@@ -28297,23 +28298,23 @@ const SmartPhoneAction = ({ phone }) => {
                         <div className="glass-panel px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 flex-1">
                                 <div className="min-w-0">
-                                    <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white tracking-tight truncate">
+                                    <h2 className="text-base sm:text-xl font-bold text-gray-900 tracking-tight truncate">
                                         Hi, {displayName.split(' ')[0]} 👋
                                     </h2>
-                                    <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium truncate mt-0.5">
+                                    <p className="text-[11px] text-gray-600 font-medium truncate mt-0.5">
                                         {moment().format('ddd, DD MMM')} • Attendance {attendancePct}%
                                     </p>
                                 </div>
                                 <span className="sm:hidden px-2.5 py-1 rounded-xl bg-amber-500/[0.10] border border-amber-300/50 dark:border-amber-500/25 flex items-center gap-1 shrink-0 whitespace-nowrap">
                                     <Icon name="flame" className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                                    <span className="text-xs font-numbers font-bold text-gray-900 dark:text-white">{liveStreakCount}d</span>
+                                    <span className="text-xs font-numbers font-bold text-gray-900">{liveStreakCount}d</span>
                                 </span>
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0">
                                 <span className="hidden sm:inline-flex px-2.5 h-9 rounded-xl bg-amber-500/[0.10] border border-amber-300/50 dark:border-amber-500/25 items-center gap-1.5 whitespace-nowrap">
                                     <Icon name="flame" className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                                    <span className="text-xs font-numbers font-bold text-gray-900 dark:text-white">{liveStreakCount}d Streak</span>
+                                    <span className="text-xs font-numbers font-bold text-gray-900">{liveStreakCount}d Streak</span>
                                 </span>
 
                                 <button
@@ -28342,8 +28343,8 @@ const SmartPhoneAction = ({ phone }) => {
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap truncate">Courses</span>
                                     <Icon name="graduation-cap" className="w-4 h-4 text-[#005fb8] dark:text-[#60cdff] shrink-0" />
                                 </div>
-                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white">{courseCount}</p>
-                                <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-1" title={enrolledCourses.join(', ')}>{enrolledCourses[0]}</p>
+                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900">{courseCount}</p>
+                                <p className="text-[10px] text-gray-600 truncate mt-1" title={enrolledCourses.join(', ')}>{enrolledCourses[0]}</p>
                             </a>
 
                             <a href="#courses" onClick={() => playAudio('click')} className="p-3.5 rounded-2xl bg-cyan-500/[0.06] dark:bg-cyan-500/[0.10] border border-cyan-200/60 dark:border-cyan-500/20 hover:border-cyan-500 transition-colors min-w-0 block">
@@ -28351,10 +28352,10 @@ const SmartPhoneAction = ({ phone }) => {
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-400 whitespace-nowrap truncate">Videos</span>
                                     <Icon name="play-circle" className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
                                 </div>
-                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white">
+                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900">
                                     {completedVideosCount}<span className="text-xs text-gray-400 font-medium">/{myCourseVideos.length}</span>
                                 </p>
-                                <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-1">{videosPct}% watched</p>
+                                <p className="text-[10px] text-gray-600 truncate mt-1">{videosPct}% watched</p>
                             </a>
 
                             <a href="#modules" onClick={() => playAudio('click')} className="p-3.5 rounded-2xl bg-purple-500/[0.06] dark:bg-purple-500/[0.10] border border-purple-200/60 dark:border-purple-500/20 hover:border-purple-500 transition-colors min-w-0 block">
@@ -28362,10 +28363,10 @@ const SmartPhoneAction = ({ phone }) => {
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 whitespace-nowrap truncate">Modules</span>
                                     <Icon name="book-open" className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
                                 </div>
-                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white">
+                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900">
                                     {completedModulesCount}<span className="text-xs text-gray-400 font-medium">/{totalModulesCount}</span>
                                 </p>
-                                <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-1">{modulesPct}% complete</p>
+                                <p className="text-[10px] text-gray-600 truncate mt-1">{modulesPct}% complete</p>
                             </a>
 
                             <a href="#assignments" onClick={() => playAudio('click')} className="p-3.5 rounded-2xl bg-emerald-500/[0.06] dark:bg-emerald-500/[0.10] border border-emerald-200/60 dark:border-emerald-500/20 hover:border-emerald-500 transition-colors min-w-0 block">
@@ -28373,8 +28374,8 @@ const SmartPhoneAction = ({ phone }) => {
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 whitespace-nowrap truncate">Grade</span>
                                     <Icon name="award" className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                 </div>
-                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white">{letterGrade}</p>
-                                <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-1">{avgGradeScore > 0 ? `Avg ${avgGradeScore}/100` : 'No grades yet'}</p>
+                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900">{letterGrade}</p>
+                                <p className="text-[10px] text-gray-600 truncate mt-1">{avgGradeScore > 0 ? `Avg ${avgGradeScore}/100` : 'No grades yet'}</p>
                             </a>
 
                             <a href="#leaderboard" onClick={() => playAudio('click')} className="col-span-2 sm:col-span-2 lg:col-span-1 p-3.5 rounded-2xl bg-amber-500/[0.08] dark:bg-amber-500/[0.12] border border-amber-300/60 dark:border-amber-500/25 hover:border-amber-500 transition-colors min-w-0 block">
@@ -28382,7 +28383,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 whitespace-nowrap truncate">Leaderboard</span>
                                     <Icon name="trophy" className="w-4 h-4 text-amber-500 shrink-0" />
                                 </div>
-                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white">
+                                <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900">
                                     {myRankNum ? `#${String(myRankNum).padStart(2, '0')}` : '—'}
                                 </p>
                                 <p className="text-[10px] text-gray-600 dark:text-gray-400 truncate mt-1">
@@ -28431,7 +28432,7 @@ const SmartPhoneAction = ({ phone }) => {
 
                                             <div className="min-w-0 flex-1 lg:w-full text-left lg:text-center">
                                                 <div className="flex items-center justify-start lg:justify-center gap-1.5 flex-nowrap relative">
-                                                    <h3 className="text-base sm:text-lg lg:text-xl font-bold text-gray-900 dark:text-white leading-tight truncate">
+                                                    <h3 className="text-base sm:text-lg lg:text-xl font-bold text-gray-900 leading-tight truncate">
                                                         {displayName}
                                                     </h3>
 
@@ -28483,7 +28484,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                     </div>
                                                 </div>
 
-                                                <p className="text-xs font-mono-code text-gray-500 dark:text-gray-400 mt-0.5 truncate">{handleUsername}</p>
+                                                <p className="text-xs font-mono-code text-gray-600 mt-0.5 truncate">{handleUsername}</p>
 
                                                 <div className="flex flex-wrap justify-start lg:justify-center gap-1.5 mt-2">
                                                     {enrolledCourses.map(c => (
@@ -28498,15 +28499,15 @@ const SmartPhoneAction = ({ phone }) => {
                                         <div className="grid grid-cols-3 gap-2 w-full mt-4 pt-3.5 border-t border-gray-200/60 dark:border-white/10">
                                             <a href="#leaderboard" onClick={() => playAudio('click')} className="p-2.5 rounded-xl bg-amber-500/[0.08] dark:bg-amber-500/[0.12] border border-amber-200/60 dark:border-amber-500/20 hover:border-amber-500 transition-colors text-center">
                                                 <p className="text-base sm:text-lg font-numbers font-bold text-amber-700 dark:text-amber-300 leading-none">{myRankNum ? `#${myRankNum}` : '#—'}</p>
-                                                <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mt-1.5 truncate">Rank</p>
+                                                <p className="text-[10px] font-bold text-gray-600 mt-1.5 truncate">Rank</p>
                                             </a>
                                             <a href="#assignments" onClick={() => playAudio('click')} className="p-2.5 rounded-xl bg-emerald-500/[0.07] dark:bg-emerald-500/[0.11] border border-emerald-200/60 dark:border-emerald-500/20 hover:border-emerald-500 transition-colors text-center">
                                                 <p className="text-base sm:text-lg font-numbers font-bold text-emerald-700 dark:text-emerald-300 leading-none">{fixedCompletedCount}</p>
-                                                <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mt-1.5 truncate">Assignments</p>
+                                                <p className="text-[10px] font-bold text-gray-600 mt-1.5 truncate">Assignments</p>
                                             </a>
                                             <a href="#courses" onClick={() => playAudio('click')} className="p-2.5 rounded-xl bg-blue-500/[0.07] dark:bg-blue-500/[0.11] border border-blue-200/60 dark:border-blue-500/20 hover:border-[#005fb8] transition-colors text-center">
                                                 <p className="text-base sm:text-lg font-numbers font-bold text-[#005fb8] dark:text-[#60cdff] leading-none">{courseCount}</p>
-                                                <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mt-1.5 truncate">{courseCount === 1 ? 'Course' : 'Courses'}</p>
+                                                <p className="text-[10px] font-bold text-gray-600 mt-1.5 truncate">{courseCount === 1 ? 'Course' : 'Courses'}</p>
                                             </a>
                                         </div>
 
@@ -28516,7 +28517,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                     <Icon name="zap" className="w-3.5 h-3.5 shrink-0" />
                                                     Lv.{levelTier.lv} • {levelTier.title}
                                                 </span>
-                                                <span className="font-numbers font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap shrink-0">
+                                                <span className="font-numbers font-bold text-gray-600 whitespace-nowrap shrink-0">
                                                     {overallPct}/{levelTier.nextTarget} XP
                                                 </span>
                                             </div>
@@ -28534,7 +28535,7 @@ const SmartPhoneAction = ({ phone }) => {
                             {/* Learning Statistics Card (Immediately Above Daily Mission on Mobile!) */}
                             <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10">
                                 <div className="flex items-center justify-between gap-2 mb-3.5 flex-nowrap">
-                                    <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2 whitespace-nowrap truncate">
+                                    <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2 whitespace-nowrap truncate">
                                         <Icon name="pie-chart" className="w-4 h-4 text-[#005fb8] shrink-0" />
                                         <span>Learning Statistics</span>
                                     </h3>
@@ -28546,7 +28547,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 <div className="relative w-36 h-36 sm:w-44 sm:h-44 mx-auto my-2 p-1.5 rounded-full bg-gray-50/70 dark:bg-white/[0.03] border border-gray-200/50 dark:border-white/[0.06]">
                                     <canvas ref={statPieRef} />
                                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                        <span className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 dark:text-white leading-none">{overallPct}%</span>
+                                        <span className="text-2xl sm:text-3xl font-numbers font-bold text-gray-900 leading-none">{overallPct}%</span>
                                         <span className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mt-1">Completed</span>
                                     </div>
                                 </div>
@@ -28561,7 +28562,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 </div>
                                                 <div className="flex items-center gap-1.5 font-numbers shrink-0 whitespace-nowrap">
                                                     <span className="text-[10px] text-gray-400">({item.detail})</span>
-                                                    <span className="font-bold text-gray-900 dark:text-white w-9 text-right">{item.pct}%</span>
+                                                    <span className="font-bold text-gray-900 w-9 text-right">{item.pct}%</span>
                                                 </div>
                                             </div>
                                             <div className="w-full h-1.5 bg-gray-200/80 dark:bg-white/[0.08] rounded-full overflow-hidden">
@@ -28604,11 +28605,11 @@ const SmartPhoneAction = ({ phone }) => {
                                 <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                                         <div className="min-w-0">
-                                            <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white flex items-center gap-2 whitespace-nowrap">
+                                            <h3 className="text-sm sm:text-base font-bold text-gray-900 flex items-center gap-2 whitespace-nowrap">
                                                 <Icon name="calendar-days" className="w-4 h-4 text-[#005fb8] shrink-0" />
                                                 <span>Weekly Class Routine</span>
                                             </h3>
-                                            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 truncate">
+                                            <p className="text-[11px] text-gray-600 mt-0.5 truncate">
                                                 {myBatch
                                                     ? `${myBatch.name} • ${formatTime12(myBatch.startTime)} – ${formatTime12(myBatch.endTime)} • Seat ${myBooking?.seatId || 'N/A'}`
                                                     : 'Your scheduled class days for this week.'}
@@ -28664,7 +28665,7 @@ const SmartPhoneAction = ({ phone }) => {
                                         <div className="mt-3 p-3 rounded-xl bg-gray-50/80 dark:bg-dark-900/50 border border-gray-200/60 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="text-xs font-bold text-gray-900 dark:text-white">
+                                                    <span className="text-xs font-bold text-gray-900">
                                                         {activeWeekDay.dayFull}, {activeWeekDay.dateNum} {activeWeekDay.monthShort}
                                                     </span>
                                                     {activeWeekDay.isToday && (
@@ -28684,7 +28685,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-rose-500/15 text-rose-600 dark:text-rose-300">Absent</span>
                                                     )}
                                                 </div>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                                <p className="text-xs text-gray-600 mt-1">
                                                     {activeWeekDay.hasClass && myBatch
                                                         ? `${myBatch.name} • ${formatTime12(myBatch.startTime)} – ${formatTime12(myBatch.endTime)} • Lab Seat ${myBooking?.seatId || 'N/A'}`
                                                         : !myBatch
@@ -28705,7 +28706,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col justify-between gap-3">
                                         <div>
-                                            <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-2.5 whitespace-nowrap">
+                                            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2 mb-2.5 whitespace-nowrap">
                                                 <Icon name="target" className="w-4 h-4 text-purple-500 shrink-0" />
                                                 <span>Next Study Mission</span>
                                             </h3>
@@ -28713,7 +28714,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 <a href="#modules" onClick={() => playAudio('click')} className="p-2.5 rounded-xl bg-purple-500/[0.06] dark:bg-purple-500/[0.10] border border-purple-200/60 dark:border-purple-500/20 flex items-center justify-between gap-2 hover:border-purple-500 transition-colors">
                                                     <div className="min-w-0">
                                                         <span className="text-[9px] font-bold uppercase text-purple-600 dark:text-purple-400 block">Next Module</span>
-                                                        <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                                                        <p className="text-xs font-bold text-gray-900 truncate">
                                                             {nextModule ? `Module ${nextModule.serial}: ${nextModule.title}` : 'All course modules completed!'}
                                                         </p>
                                                     </div>
@@ -28722,7 +28723,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 <a href="#assignments" onClick={() => playAudio('click')} className="p-2.5 rounded-xl bg-emerald-500/[0.06] dark:bg-emerald-500/[0.10] border border-emerald-200/60 dark:border-emerald-500/20 flex items-center justify-between gap-2 hover:border-emerald-500 transition-colors">
                                                     <div className="min-w-0">
                                                         <span className="text-[9px] font-bold uppercase text-emerald-600 dark:text-emerald-400 block">Pending Assignment</span>
-                                                        <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                                                        <p className="text-xs font-bold text-gray-900 truncate">
                                                             {nextAssignment ? `Task ${nextAssignment.serial}: ${nextAssignment.title}` : 'All fixed assignments submitted!'}
                                                         </p>
                                                     </div>
@@ -28741,7 +28742,7 @@ const SmartPhoneAction = ({ phone }) => {
 
                                     <div className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col justify-between gap-3">
                                         <div className="flex items-center justify-between gap-2 flex-nowrap">
-                                            <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2 whitespace-nowrap truncate">
+                                            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2 whitespace-nowrap truncate">
                                                 <Icon name="clock" className="w-4 h-4 text-[#005fb8] shrink-0" />
                                                 <span>Study Focus Timer</span>
                                             </h3>
@@ -28759,7 +28760,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         className={`px-2 py-0.5 text-[10px] font-bold rounded transition-colors ${
                                                             focusPreset === p.mins
                                                                 ? 'bg-[#005fb8] text-white'
-                                                                : 'bg-gray-100 dark:bg-dark-800 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                                                                : 'bg-gray-100 dark:bg-dark-800 text-gray-600 hover:text-gray-800 dark:hover:text-gray-200'
                                                         }`}
                                                     >
                                                         {p.label}
@@ -28769,8 +28770,8 @@ const SmartPhoneAction = ({ phone }) => {
                                         </div>
 
                                         <div className="text-center py-2">
-                                            <p className="text-3xl sm:text-4xl font-mono-code font-bold text-gray-900 dark:text-white tracking-wider">{focusDisplayTime}</p>
-                                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">
+                                            <p className="text-3xl sm:text-4xl font-mono-code font-bold text-gray-900 tracking-wider">{focusDisplayTime}</p>
+                                            <p className="text-[10px] text-gray-600 mt-1">
                                                 {focusRunning ? 'Stay focused — avoid distractions!' : `Completed today: ${studyStreak.sessionsToday || 0} focus session(s)`}
                                             </p>
                                         </div>
@@ -28789,7 +28790,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             <button
                                                 type="button"
                                                 onClick={() => { playAudio('click'); setFocusRunning(false); setFocusSecondsLeft(focusPreset * 60); }}
-                                                className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-dark-700 text-xs font-bold win-button"
+                                                className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-dark-800 text-gray-700 hover:bg-gray-200 dark:hover:bg-dark-700 text-xs font-bold win-button"
                                                 title="Reset Timer"
                                             >
                                                 <Icon name="rotate-ccw" className="w-3.5 h-3.5" />
@@ -28803,11 +28804,11 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10">
                                 <div className="flex items-center justify-between gap-2 mb-3.5 flex-nowrap">
                                     <div className="min-w-0">
-                                        <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white flex items-center gap-2 whitespace-nowrap truncate">
+                                        <h3 className="text-sm sm:text-base font-bold text-gray-900 flex items-center gap-2 whitespace-nowrap truncate">
                                             <Icon name="play-circle" className="w-4 h-4 text-[#005fb8] shrink-0" />
                                             <span className="truncate">Continue Learning Videos</span>
                                         </h3>
-                                        <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 truncate">Pick up right where you left off in your enrolled courses.</p>
+                                        <p className="text-[11px] text-gray-600 mt-0.5 truncate">Pick up right where you left off in your enrolled courses.</p>
                                     </div>
                                     <a href="#courses" onClick={() => playAudio('click')} className="text-xs font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline whitespace-nowrap shrink-0 flex items-center gap-1">
                                         All Videos <Icon name="arrow-right" className="w-3.5 h-3.5" />
@@ -28852,12 +28853,12 @@ const SmartPhoneAction = ({ phone }) => {
                                                 <div className="p-3 flex flex-col flex-1 gap-2">
                                                     <div className="min-w-0">
                                                         <span className="text-[9px] font-bold uppercase tracking-wider text-[#005fb8] dark:text-[#60cdff] block truncate">{vid.course}</span>
-                                                        <h4 className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white line-clamp-1 mt-0.5" title={vid.title}>{vid.title}</h4>
+                                                        <h4 className="text-xs sm:text-sm font-bold text-gray-900 line-clamp-1 mt-0.5" title={vid.title}>{vid.title}</h4>
                                                     </div>
 
                                                     <div className="mt-auto space-y-1.5">
                                                         <div className="flex justify-between items-center text-[10px] font-bold">
-                                                            <span className={vid.progress >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'}>
+                                                            <span className={vid.progress >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-600'}>
                                                                 {vid.progress >= 100 ? 'Completed' : `${vid.progress}% Watched`}
                                                             </span>
                                                             <a href={`https://youtu.be/${vid.urlId}`} target="_blank" rel="noreferrer" className="text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-0.5">
@@ -29592,8 +29593,8 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="min-w-0 flex items-center gap-2">
                                 <Icon name="award" className="w-5 h-5 text-[#005fb8] dark:text-[#60cdff] shrink-0" />
                                 <div className="min-w-0">
-                                    <h2 className="text-base sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white tracking-tight truncate">Skill Exam</h2>
-                                    <p className="hidden sm:block text-xs text-gray-500 dark:text-gray-400">Take module-wise MCQ tests to auto-update your Skill % &amp; Leaderboard Rank.</p>
+                                    <h2 className="text-base sm:text-xl md:text-2xl font-bold text-gray-900 tracking-tight truncate">Skill Exam</h2>
+                                    <p className="hidden sm:block text-xs text-gray-600">Take module-wise MCQ tests to auto-update your Skill % &amp; Leaderboard Rank.</p>
                                 </div>
                             </div>
 
@@ -29619,7 +29620,7 @@ const SmartPhoneAction = ({ phone }) => {
                                         className={`px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 outline-none transition-colors ${
                                             activeCourseFilter === c
                                                 ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
-                                                : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-dark-700'
+                                                : 'bg-gray-100 dark:bg-dark-800 text-gray-700 hover:bg-gray-200 dark:hover:bg-dark-700'
                                         }`}
                                     >
                                         {c === 'All' ? 'All Courses' : c}
@@ -29637,8 +29638,8 @@ const SmartPhoneAction = ({ phone }) => {
                                             style={{ WebkitTapHighlightColor: 'transparent' }}
                                             className={`px-2.5 py-1 text-[10px] sm:text-[11px] font-bold rounded-md whitespace-nowrap outline-none transition-colors ${
                                                 statusFilter === st
-                                                    ? 'bg-white dark:bg-dark-700 text-gray-900 dark:text-white shadow-sm'
-                                                    : 'text-gray-500 dark:text-gray-400'
+                                                    ? 'bg-white dark:bg-dark-700 text-gray-900 shadow-sm'
+                                                    : 'text-gray-600'
                                             }`}
                                         >
                                             {st}
@@ -29664,27 +29665,27 @@ const SmartPhoneAction = ({ phone }) => {
                     <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
                         <div className="p-3 sm:p-4 rounded-2xl bg-blue-500/[0.07] dark:bg-blue-500/[0.11] border border-blue-200/60 dark:border-blue-500/20 min-w-0">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-[#005fb8] dark:text-[#60cdff] truncate">Skill Score</p>
-                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-0.5">{summaryStats.currentSkill}%</p>
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5">Synced to Rank</p>
+                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 mt-0.5">{summaryStats.currentSkill}%</p>
+                            <p className="text-[10px] text-gray-600 truncate mt-0.5">Synced to Rank</p>
                         </div>
                         <div className="p-3 sm:p-4 rounded-2xl bg-emerald-500/[0.07] dark:bg-emerald-500/[0.11] border border-emerald-200/60 dark:border-emerald-500/20 min-w-0">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">Avg. Mark</p>
-                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-0.5">{summaryStats.avgScore}%</p>
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5">{summaryStats.taken} attempted</p>
+                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 mt-0.5">{summaryStats.avgScore}%</p>
+                            <p className="text-[10px] text-gray-600 truncate mt-0.5">{summaryStats.taken} attempted</p>
                         </div>
                         <div className="p-3 sm:p-4 rounded-2xl bg-purple-500/[0.07] dark:bg-purple-500/[0.11] border border-purple-200/60 dark:border-purple-500/20 min-w-0">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 truncate">Passed</p>
-                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-0.5">
+                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 mt-0.5">
                                 {summaryStats.passed}<span className="text-xs text-gray-400 font-medium">/{summaryStats.totalMods}</span>
                             </p>
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5">60% pass mark</p>
+                            <p className="text-[10px] text-gray-600 truncate mt-0.5">60% pass mark</p>
                         </div>
                     </div>
 
                     {/* 🟢 Clean Module-Wise Exam List (Zero Clutter, Mobile-First) */}
                     <div className="glass-panel rounded-2xl border border-gray-200/70 dark:border-white/10 overflow-hidden">
                         <div className="px-4 py-3 border-b border-gray-100 dark:border-white/5 flex items-center justify-between gap-2 bg-gray-50/60 dark:bg-white/[0.02]">
-                            <span className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            <span className="text-xs font-bold uppercase tracking-wider text-gray-600">
                                 Module Skill Tests ({filteredModules.length})
                             </span>
                             <span className="text-[10px] font-semibold text-gray-400 whitespace-nowrap">
@@ -29696,7 +29697,7 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="py-12 px-4 text-center">
                                 <Icon name="book-open" className="w-9 h-9 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
                                 <p className="text-sm font-bold text-gray-700 dark:text-gray-300">No module exams found</p>
-                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Try switching the course or status filter above.</p>
+                                <p className="text-xs text-gray-600 mt-1">Try switching the course or status filter above.</p>
                             </div>
                         ) : (
                             <div className="divide-y divide-gray-100 dark:divide-white/5">
@@ -29724,7 +29725,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                                                         : hasAttempt
                                                             ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-400/40'
-                                                            : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10'
+                                                            : 'bg-gray-100 dark:bg-dark-800 text-gray-700 border-gray-200 dark:border-white/10'
                                                 }`}>
                                                     {isCompleted ? (
                                                         <Icon name="check-circle" className="w-5 h-5" />
@@ -29754,11 +29755,11 @@ const SmartPhoneAction = ({ phone }) => {
                                                         )}
                                                     </div>
                                                     <h3 className={`text-sm font-bold leading-snug mt-0.5 truncate ${
-                                                        isCompleted ? 'text-emerald-950 dark:text-emerald-100' : 'text-gray-900 dark:text-white'
+                                                        isCompleted ? 'text-emerald-950 dark:text-emerald-100' : 'text-gray-900'
                                                     }`} title={mod.title}>
                                                         {mod.title}
                                                     </h3>
-                                                    <p className="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-1 mt-0.5">
+                                                    <p className="text-[11px] text-gray-600 line-clamp-1 mt-0.5">
                                                         {mod.topics || 'Course syllabus topics'}
                                                     </p>
                                                 </div>
@@ -29769,7 +29770,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 {hasAttempt ? (
                                                     <div className="text-left sm:text-right pr-1">
                                                         <p className={`text-sm font-numbers font-bold leading-none ${
-                                                            isCompleted ? 'text-emerald-700 dark:text-emerald-300' : 'text-gray-900 dark:text-white'
+                                                            isCompleted ? 'text-emerald-700 dark:text-emerald-300' : 'text-gray-900'
                                                         }`}>
                                                             {rec.bestScore}% <span className="text-[10px] font-medium text-gray-400">({rec.correct}/{rec.total})</span>
                                                         </p>
@@ -29906,7 +29907,7 @@ const SmartPhoneAction = ({ phone }) => {
 
                                 {/* Progress Strip & Question Navigator Pills */}
                                 <div className="px-4 py-2.5 bg-gray-50 dark:bg-dark-900/60 border-b border-gray-200/70 dark:border-white/10 shrink-0 space-y-2">
-                                    <div className="flex items-center justify-between text-[11px] font-bold text-gray-500 dark:text-gray-400">
+                                    <div className="flex items-center justify-between text-[11px] font-bold text-gray-600">
                                         <span>Question {currentQIdx + 1} of {activeExam.questions.length}</span>
                                         <span className="text-emerald-600 dark:text-emerald-400">{answeredCount}/{activeExam.questions.length} Answered</span>
                                     </div>
@@ -29924,7 +29925,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                             ? 'bg-[#005fb8] text-white border-[#005fb8] scale-105'
                                                             : isAns
                                                                 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/50'
-                                                                : 'bg-white dark:bg-dark-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-white/10'
+                                                                : 'bg-white dark:bg-dark-800 text-gray-600 border-gray-200 dark:border-white/10'
                                                     }`}
                                                 >
                                                     {qIdx + 1}
@@ -29942,7 +29943,7 @@ const SmartPhoneAction = ({ phone }) => {
                                         const letters = ['A', 'B', 'C', 'D'];
                                         return (
                                             <>
-                                                <h4 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white leading-relaxed">
+                                                <h4 className="text-base sm:text-lg font-bold text-gray-900 leading-relaxed">
                                                     {currentQIdx + 1}. {currQ.q}
                                                 </h4>
                                                 <div className="space-y-2.5">
@@ -29962,12 +29963,12 @@ const SmartPhoneAction = ({ phone }) => {
                                                                 }}
                                                                 className={`w-full p-3.5 rounded-xl border text-left flex items-start gap-3 transition-all ${
                                                                     isPicked
-                                                                        ? 'bg-blue-500/[0.10] dark:bg-blue-500/[0.18] border-[#005fb8] text-gray-900 dark:text-white'
+                                                                        ? 'bg-blue-500/[0.10] dark:bg-blue-500/[0.18] border-[#005fb8] text-gray-900'
                                                                         : 'bg-gray-50/70 dark:bg-dark-900/40 border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-200 hover:border-[#005fb8]/50'
                                                                 }`}
                                                             >
                                                                 <span className={`w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
-                                                                    isPicked ? 'bg-[#005fb8] text-white' : 'bg-gray-200 dark:bg-dark-700 text-gray-600 dark:text-gray-300'
+                                                                    isPicked ? 'bg-[#005fb8] text-white' : 'bg-gray-200 dark:bg-dark-700 text-gray-700'
                                                                 }`}>
                                                                     {letters[optIdx]}
                                                                 </span>
@@ -30157,14 +30158,14 @@ const SmartPhoneAction = ({ phone }) => {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setReviewFilter('wrong')}
-                                                                className={`px-2 py-0.5 rounded-md ${reviewFilter === 'wrong' ? 'bg-rose-600 text-white' : 'text-gray-600 dark:text-gray-300'}`}
+                                                                className={`px-2 py-0.5 rounded-md ${reviewFilter === 'wrong' ? 'bg-rose-600 text-white' : 'text-gray-700'}`}
                                                             >
                                                                 ভুলগুলো ({wrongRev.length})
                                                             </button>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setReviewFilter('all')}
-                                                                className={`px-2 py-0.5 rounded-md ${reviewFilter === 'all' ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}
+                                                                className={`px-2 py-0.5 rounded-md ${reviewFilter === 'all' ? 'bg-[#005fb8] text-white' : 'text-gray-700'}`}
                                                             >
                                                                 সব প্রশ্ন ({allRev.length})
                                                             </button>
@@ -30188,7 +30189,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         <div className="max-h-60 overflow-y-auto overscroll-y-contain hide-scrollbar divide-y divide-gray-100 dark:divide-white/10 border border-gray-200 dark:border-white/10 rounded-xl p-2.5 space-y-2 text-xs">
                                                             {visibleRev.map(r => (
                                                                 <div key={r.idx} className="pt-2 first:pt-0 space-y-1">
-                                                                    <p className="font-bold text-gray-900 dark:text-white leading-snug break-words">
+                                                                    <p className="font-bold text-gray-900 leading-snug break-words">
                                                                         <span className={r.isCorrect ? 'text-emerald-600 mr-1' : 'text-rose-600 mr-1'}>{r.isCorrect ? '✓' : '✗'}</span>
                                                                         {r.idx}. {r.q}
                                                                     </p>
@@ -30365,7 +30366,7 @@ const SmartPhoneAction = ({ phone }) => {
 
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5 flex-nowrap">
-                                    <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white truncate leading-tight">
+                                    <h2 className="text-base sm:text-xl font-bold text-gray-900 truncate leading-tight">
                                         {displayName}
                                     </h2>
                                     <span className={`shrink-0 ${isVerifiedSeat ? 'text-[#0095F6]' : 'text-gray-400 opacity-35'}`} title={isVerifiedSeat ? 'Verified' : 'Payment Due'}>
@@ -30375,7 +30376,7 @@ const SmartPhoneAction = ({ phone }) => {
                                         </svg>
                                     </span>
                                 </div>
-                                <p className="text-xs font-mono-code text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                                <p className="text-xs font-mono-code text-gray-600 truncate mt-0.5">
                                     {handleUsername}
                                 </p>
                                 <div className="flex flex-wrap items-center gap-1.5 mt-2">
@@ -30400,10 +30401,10 @@ const SmartPhoneAction = ({ phone }) => {
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#005fb8] dark:text-[#60cdff] truncate">Lab Seat</p>
                                 <Icon name="monitor" className="w-3.5 h-3.5 text-[#005fb8] dark:text-[#60cdff] shrink-0" />
                             </div>
-                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white truncate">
+                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 truncate">
                                 {myBooking?.seatId ? `Seat #${String(myBooking.seatId).padStart(2, '0')}` : 'Pending'}
                             </p>
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                            <p className="text-[10px] text-gray-600 truncate mt-0.5">
                                 {myBooking?.seatId ? 'Reserved PC' : 'Contact admin'}
                             </p>
                         </div>
@@ -30414,10 +30415,10 @@ const SmartPhoneAction = ({ phone }) => {
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 truncate">Batch</p>
                                 <Icon name="users" className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
                             </div>
-                            <p className="text-base sm:text-xl font-bold text-gray-900 dark:text-white truncate">
+                            <p className="text-base sm:text-xl font-bold text-gray-900 truncate">
                                 {myBatch ? myBatch.name : 'Unassigned'}
                             </p>
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                            <p className="text-[10px] text-gray-600 truncate mt-0.5">
                                 {myBatch ? `${(myBatch.days || []).length} days/wk` : 'No batch yet'}
                             </p>
                         </div>
@@ -30428,7 +30429,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">Class Time</p>
                                 <Icon name="clock" className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                             </div>
-                            <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 dark:text-white truncate">
+                            <p className="text-sm sm:text-base font-numbers font-bold text-gray-900 truncate">
                                 {myBatch ? `${formatTime12(myBatch.startTime)} – ${formatTime12(myBatch.endTime)}` : 'TBA'}
                             </p>
                             <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold truncate mt-1">
@@ -30442,10 +30443,10 @@ const SmartPhoneAction = ({ phone }) => {
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 truncate">Attendance</p>
                                 <Icon name="check-circle" className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                             </div>
-                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white truncate">
+                            <p className="text-lg sm:text-2xl font-numbers font-bold text-gray-900 truncate">
                                 {attStats.rate}% <span className="text-xs font-medium text-gray-400">({attStats.present}/{attStats.targetClasses}d)</span>
                             </p>
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                            <p className="text-[10px] text-gray-600 truncate mt-0.5">
                                 {myRecord?.durationMonths || myLead?.duration || 3}m Course
                             </p>
                         </div>
@@ -30455,7 +30456,7 @@ const SmartPhoneAction = ({ phone }) => {
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                         <div className="lg:col-span-8 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10">
                             <div className="flex items-center justify-between gap-2 mb-4">
-                                <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <h3 className="text-sm sm:text-base font-bold text-gray-900 flex items-center gap-2">
                                     <Icon name="calendar-days" className="w-4 h-4 text-[#005fb8]" />
                                     <span>Weekly Lab Routine</span>
                                 </h3>
@@ -30495,15 +30496,15 @@ const SmartPhoneAction = ({ phone }) => {
 
                         <div className="lg:col-span-4 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col justify-between gap-3">
                             <div>
-                                <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-2.5">
+                                <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2 mb-2.5">
                                     <Icon name="map-pin" className="w-4 h-4 text-rose-500 shrink-0" />
                                     <span>Campus &amp; Lab Guidelines</span>
                                 </h3>
-                                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                                <p className="text-xs text-gray-700 leading-relaxed">
                                     <strong>Faridpur IT Institute</strong><br/>
                                     19/A, Sharmin Villa (4th Floor), Rajendra College Road, Faridpur Sadar.
                                 </p>
-                                <ul className="mt-2.5 space-y-1 text-[11px] text-gray-500 dark:text-gray-400 list-disc pl-4">
+                                <ul className="mt-2.5 space-y-1 text-[11px] text-gray-600 list-disc pl-4">
                                     <li>ক্লাস শুরুর ১০ মিনিট আগে ল্যাবে উপস্থিত থাকুন।</li>
                                     <li>নিজের নির্ধারিত সিট ও পিসি ব্যবহার করুন।</li>
                                     <li>প্রতিদিন ড্যাশবোর্ডে Check In করে উপস্থিতি নিশ্চিত করুন।</li>
@@ -30669,8 +30670,8 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="min-w-0 flex items-center gap-2">
                                 <Icon name="sticky-note" className="w-5 h-5 text-amber-500 shrink-0" />
                                 <div className="min-w-0">
-                                    <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white truncate">Smart Notes</h2>
-                                    <p className="hidden sm:block text-xs text-gray-500 dark:text-gray-400">Title-first collapsible notes with pin, color tags &amp; quick copy.</p>
+                                    <h2 className="text-base sm:text-xl font-bold text-gray-900 truncate">Smart Notes</h2>
+                                    <p className="hidden sm:block text-xs text-gray-600">Title-first collapsible notes with pin, color tags &amp; quick copy.</p>
                                 </div>
                             </div>
 
@@ -30717,7 +30718,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${
                                         colorFilter === 'All'
                                             ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
-                                            : 'bg-gray-100 dark:bg-dark-800 text-gray-500 dark:text-gray-400'
+                                            : 'bg-gray-100 dark:bg-dark-800 text-gray-600'
                                     }`}
                                 >
                                     All ({notes.length})
@@ -30743,7 +30744,7 @@ const SmartPhoneAction = ({ phone }) => {
                         <div className="glass-panel py-12 px-4 rounded-2xl border border-dashed border-gray-300 dark:border-white/15 text-center">
                             <Icon name="sticky-note" className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
                             <p className="text-sm font-bold text-gray-700 dark:text-gray-300">No notes found</p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Click "New Note" to save your study notes, code snippets, or reminders.</p>
+                            <p className="text-xs text-gray-600 mt-1">Click "New Note" to save your study notes, code snippets, or reminders.</p>
                         </div>
                     ) : (
                         /* Apple Notes Masonry Columns — Zero Gaps When Any Note Expands */
@@ -30769,7 +30770,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                             {note.title}
                                                         </h3>
                                                     </div>
-                                                    <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 font-numbers">
+                                                    <p className="text-[10px] text-gray-600 mt-0.5 font-numbers">
                                                         {note.Timestamp ? moment(note.Timestamp).format('DD MMM, hh:mm A') : 'Saved'}
                                                     </p>
                                                 </div>
@@ -30778,7 +30779,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             <button
                                                 type="button"
                                                 onClick={(e) => { e.stopPropagation(); toggleExpand(note.uid); }}
-                                                className="w-6 h-6 rounded-md bg-white/70 dark:bg-black/25 flex items-center justify-center text-gray-600 dark:text-gray-300 shrink-0"
+                                                className="w-6 h-6 rounded-md bg-white/70 dark:bg-black/25 flex items-center justify-center text-gray-700 shrink-0"
                                             >
                                                 <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} className="w-3.5 h-3.5" />
                                             </button>
@@ -30807,7 +30808,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         <button
                                                             type="button"
                                                             onClick={() => togglePin(note.uid)}
-                                                            className={`p-1.5 rounded-md font-bold ${note.isPinned ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300' : 'bg-white/80 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}
+                                                            className={`p-1.5 rounded-md font-bold ${note.isPinned ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300' : 'bg-white/80 dark:bg-dark-800 text-gray-700'}`}
                                                             title="Pin"
                                                         >
                                                             <Icon name="pin" className="w-3 h-3" />
@@ -30858,7 +30859,7 @@ const SmartPhoneAction = ({ phone }) => {
                     <Modal isOpen={!!detailNote} onClose={() => setDetailNote(null)} title={detailNote?.title || 'Note Details'} maxWidth="max-w-xl" compact={true}>
                         {detailNote && (
                             <div className="space-y-4">
-                                <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-white/10 pb-2 font-numbers">
+                                <div className="flex items-center justify-between text-[11px] text-gray-600 border-b border-gray-100 dark:border-white/10 pb-2 font-numbers">
                                     <span>{detailNote.Timestamp ? moment(detailNote.Timestamp).format('DD MMM YYYY, hh:mm A') : 'Saved Note'}</span>
                                     <span>{(detailNote.body || '').length} chars</span>
                                 </div>
@@ -31177,7 +31178,7 @@ const SmartPhoneAction = ({ phone }) => {
 
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-1.5 flex-nowrap">
-                                        <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white truncate">{displayName}</h2>
+                                        <h2 className="text-lg sm:text-2xl font-bold text-gray-900 truncate">{displayName}</h2>
                                         <span className={`shrink-0 ${isVerified ? 'text-[#0095F6]' : 'text-gray-400 opacity-35'}`} title={isVerified ? 'Verified' : 'Payment Due'}>
                                             <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 40 40" fill="none">
                                                 <path d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Z" fill="currentColor" />
@@ -31185,7 +31186,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             </svg>
                                         </span>
                                     </div>
-                                    <p className="text-xs font-mono-code text-gray-500 dark:text-gray-400 mt-0.5 truncate">
+                                    <p className="text-xs font-mono-code text-gray-600 mt-0.5 truncate">
                                         {handleUsername} {myRecord?.phone ? `• ${myRecord.phone}` : ''}
                                     </p>
                                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
@@ -31225,7 +31226,7 @@ const SmartPhoneAction = ({ phone }) => {
                         <div className="lg:col-span-7 space-y-4 min-w-0">
                             <form onSubmit={handleSaveProfile} className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 space-y-4">
                                 <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-white/5 flex-nowrap">
-                                    <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-1.5 truncate">
+                                    <h3 className="text-sm font-bold text-gray-900 flex items-center gap-1.5 truncate">
                                         <Icon name="user-check" className="w-4 h-4 text-[#005fb8] shrink-0" />
                                         <span className="truncate">Profile &amp; Links</span>
                                     </h3>
@@ -31291,7 +31292,7 @@ const SmartPhoneAction = ({ phone }) => {
                             {/* Verified Skill Exam Badges Showcase */}
                             <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10">
                                 <div className="flex items-center justify-between gap-2 mb-3">
-                                    <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                    <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
                                         <Icon name="award" className="w-4 h-4 text-emerald-500" />
                                         <span>Earned Skill Exam Badges ({passedExams.length})</span>
                                     </h3>
@@ -31300,7 +31301,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     </a>
                                 </div>
                                 {passedExams.length === 0 ? (
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">Pass module skill exams to unlock verified skill badges on your profile.</p>
+                                    <p className="text-xs text-gray-600">Pass module skill exams to unlock verified skill badges on your profile.</p>
                                 ) : (
                                     <div className="flex flex-wrap gap-2">
                                         {passedExams.map((ex, idx) => (
@@ -31317,7 +31318,7 @@ const SmartPhoneAction = ({ phone }) => {
                         {/* Right: Dashboard-Style Learning Statistics */}
                         <div className="lg:col-span-5 glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 min-w-0">
                             <div className="flex items-center justify-between mb-3.5">
-                                <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
                                     <Icon name="pie-chart" className="w-4 h-4 text-[#005fb8]" />
                                     <span>Learning Statistics</span>
                                 </h3>
@@ -31329,7 +31330,7 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="relative w-40 h-40 mx-auto my-2 p-1.5 rounded-full bg-gray-50/70 dark:bg-white/[0.03] border border-gray-200/50 dark:border-white/[0.06]">
                                 <canvas ref={profChartRef} />
                                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                    <span className="text-2xl font-numbers font-bold text-gray-900 dark:text-white leading-none">{stats.overall}%</span>
+                                    <span className="text-2xl font-numbers font-bold text-gray-900 leading-none">{stats.overall}%</span>
                                     <span className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mt-1">Completed</span>
                                 </div>
                             </div>
@@ -31342,7 +31343,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
                                                 <span className="font-semibold text-gray-700 dark:text-gray-300 truncate">{item.label}</span>
                                             </div>
-                                            <span className="font-numbers font-bold text-gray-900 dark:text-white">{item.pct}%</span>
+                                            <span className="font-numbers font-bold text-gray-900">{item.pct}%</span>
                                         </div>
                                         <div className="w-full h-1.5 bg-gray-200/80 dark:bg-white/[0.08] rounded-full overflow-hidden">
                                             <div className="h-full rounded-full transition-all duration-300" style={{ width: `${item.pct}%`, backgroundColor: item.color }} />
@@ -31355,7 +31356,7 @@ const SmartPhoneAction = ({ phone }) => {
                             {myRankEntry && (
                                 <div className="mt-4 pt-3.5 border-t border-gray-100 dark:border-white/10 space-y-2.5">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Leaderboard Marks</span>
+                                        <span className="text-[11px] font-bold uppercase tracking-wider text-gray-600">Leaderboard Marks</span>
                                         <a href="#leaderboard" onClick={() => playAudio('click')} className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline">
                                             Rank #{myRankNum} • {myRankEntry.score}/100 →
                                         </a>
@@ -31363,19 +31364,19 @@ const SmartPhoneAction = ({ phone }) => {
                                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2 font-numbers">
                                         <div className="p-2 rounded-xl bg-blue-500/[0.08] border border-blue-200/60 dark:border-blue-500/20 flex items-center justify-between">
                                             <span className="text-[10px] font-sans font-bold text-[#005fb8] dark:text-[#60cdff]">Modules</span>
-                                            <span className="text-xs font-bold text-gray-900 dark:text-white">{myRankEntry.modPoints}/40</span>
+                                            <span className="text-xs font-bold text-gray-900">{myRankEntry.modPoints}/40</span>
                                         </div>
                                         <div className="p-2 rounded-xl bg-purple-500/[0.08] border border-purple-200/60 dark:border-purple-500/20 flex items-center justify-between">
                                             <span className="text-[10px] font-sans font-bold text-purple-600 dark:text-purple-400">Assignments</span>
-                                            <span className="text-xs font-bold text-gray-900 dark:text-white">{myRankEntry.asnPoints}/30</span>
+                                            <span className="text-xs font-bold text-gray-900">{myRankEntry.asnPoints}/30</span>
                                         </div>
                                         <div className="p-2 rounded-xl bg-emerald-500/[0.08] border border-emerald-200/60 dark:border-emerald-500/20 flex items-center justify-between">
                                             <span className="text-[10px] font-sans font-bold text-emerald-700 dark:text-emerald-400">Attendance</span>
-                                            <span className="text-xs font-bold text-gray-900 dark:text-white">{myRankEntry.attPoints}/15</span>
+                                            <span className="text-xs font-bold text-gray-900">{myRankEntry.attPoints}/15</span>
                                         </div>
                                         <div className="p-2 rounded-xl bg-amber-500/[0.08] border border-amber-200/60 dark:border-amber-500/20 flex items-center justify-between">
                                             <span className="text-[10px] font-sans font-bold text-amber-700 dark:text-amber-400">Skill</span>
-                                            <span className="text-xs font-bold text-gray-900 dark:text-white">{myRankEntry.skillPoints}/15</span>
+                                            <span className="text-xs font-bold text-gray-900">{myRankEntry.skillPoints}/15</span>
                                         </div>
                                     </div>
                                 </div>
@@ -31932,10 +31933,10 @@ const SmartPhoneAction = ({ phone }) => {
                                 <span className="text-[10px] font-numbers font-bold text-gray-400 shrink-0">{g.ordersCount || 0} orders</span>
                             </div>
 
-                            <a href={gigPublicUrl} target="_blank" rel="noopener noreferrer" className="text-[15px] sm:text-base font-bold text-gray-900 dark:text-white leading-snug line-clamp-2 hover:text-[#005fb8] tracking-tight" title={g.title}>
+                            <a href={gigPublicUrl} target="_blank" rel="noopener noreferrer" className="text-[15px] sm:text-base font-bold text-gray-900 leading-snug line-clamp-2 hover:text-[#005fb8] tracking-tight" title={g.title}>
                                 {g.title}
                             </a>
-                            <p className="text-[11.5px] text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed flex-1">
+                            <p className="text-[11.5px] text-gray-600 line-clamp-2 leading-relaxed flex-1">
                                 {g.description}
                             </p>
 
@@ -31985,7 +31986,7 @@ const SmartPhoneAction = ({ phone }) => {
                                         {myGigs.length}/{MAX_GIGS_PER_PROFILE} Gigs Used
                                     </span>
                                 </div>
-                                <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white tracking-tight truncate">
+                                <h2 className="text-lg sm:text-2xl font-bold text-gray-900 tracking-tight truncate">
                                     Your Portfolio &amp; Service Gigs
                                 </h2>
                             </div>
@@ -32060,7 +32061,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 type="button"
                                 onClick={() => { playAudio('click'); setActiveTab(t.id); }}
                                 className={`py-2 px-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
-                                    activeTab === t.id ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-dark-800'
+                                    activeTab === t.id ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-700 hover:bg-gray-100 dark:hover:bg-dark-800'
                                 }`}
                             >
                                 <Icon name={t.icon} className="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
@@ -32077,12 +32078,12 @@ const SmartPhoneAction = ({ phone }) => {
                                     <UserAvatar name={myMarketplaceProfile.name} size="md" showOnline={true} />
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-1.5 flex-wrap">
-                                            <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white truncate">{myMarketplaceProfile.name}</h3>
+                                            <h3 className="text-sm sm:text-base font-bold text-gray-900 truncate">{myMarketplaceProfile.name}</h3>
                                             <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
                                                 Active Profile
                                             </span>
                                         </div>
-                                        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                                        <p className="text-[11px] text-gray-600 truncate">
                                             {myMarketplaceProfile.tagline || myMarketplaceProfile.course}
                                         </p>
                                     </div>
@@ -32110,12 +32111,12 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                                 <div className="p-3 rounded-xl bg-blue-500/[0.07] dark:bg-blue-500/[0.12] border border-blue-200/60 dark:border-blue-500/20">
                                     <p className="text-[10px] font-bold uppercase text-[#005fb8] dark:text-[#60cdff]">Total Gigs</p>
-                                    <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-0.5">{myMarketplaceProfile.totalGigs}</p>
+                                    <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 mt-0.5">{myMarketplaceProfile.totalGigs}</p>
                                     <p className="text-[10px] text-gray-500">{myMarketplaceProfile.activeGigs} active now</p>
                                 </div>
                                 <div className="p-3 rounded-xl bg-amber-500/[0.08] dark:bg-amber-500/[0.12] border border-amber-200/60 dark:border-amber-500/20">
                                     <p className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Total Orders</p>
-                                    <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-0.5">{myMarketplaceProfile.totalOrders}</p>
+                                    <p className="text-xl sm:text-2xl font-numbers font-bold text-gray-900 mt-0.5">{myMarketplaceProfile.totalOrders}</p>
                                     <p className="text-[10px] text-gray-500">Marketplace orders</p>
                                 </div>
                                 <div className="p-3 rounded-xl bg-emerald-500/[0.08] dark:bg-emerald-500/[0.12] border border-emerald-200/60 dark:border-emerald-500/20">
@@ -32176,7 +32177,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                     <UserAvatar name={pf.name} size="sm" showOnline={true} />
                                                     <div className="min-w-0">
                                                         <div className="flex items-center gap-1">
-                                                            <h4 className="text-sm font-bold text-gray-900 dark:text-white truncate">{pf.name}</h4>
+                                                            <h4 className="text-sm font-bold text-gray-900 truncate">{pf.name}</h4>
                                                             {pf.isVerified && (
                                                                 <svg className="w-3.5 h-3.5 text-[#0095F6] shrink-0" viewBox="0 0 40 40" fill="none">
                                                                     <path d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Z" fill="currentColor" />
@@ -32184,10 +32185,10 @@ const SmartPhoneAction = ({ phone }) => {
                                                                 </svg>
                                                             )}
                                                         </div>
-                                                        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{pf.course}</p>
+                                                        <p className="text-[11px] text-gray-600 truncate">{pf.course}</p>
                                                     </div>
                                                 </div>
-                                                <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-white/10 text-[10px] font-mono-code font-bold text-gray-600 dark:text-gray-300 shrink-0">
+                                                <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-white/10 text-[10px] font-mono-code font-bold text-gray-700 shrink-0">
                                                     ?p={pf.shortId}
                                                 </span>
                                             </div>
@@ -32242,7 +32243,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <button type="button" disabled={profilePage <= 1} onClick={() => setProfilePage(p => Math.max(1, p - 1))} className="px-3.5 py-1.5 rounded-lg bg-white dark:bg-dark-800 border border-gray-200 dark:border-white/10 text-xs font-bold disabled:opacity-40">
                                         ← Prev
                                     </button>
-                                    <span className="text-xs font-numbers font-bold text-gray-600 dark:text-gray-300">
+                                    <span className="text-xs font-numbers font-bold text-gray-700">
                                         Page {profilePage} / {totalProfilePages}
                                     </span>
                                     <button type="button" disabled={profilePage >= totalProfilePages} onClick={() => setProfilePage(p => Math.min(totalProfilePages, p + 1))} className="px-3.5 py-1.5 rounded-lg bg-white dark:bg-dark-800 border border-gray-200 dark:border-white/10 text-xs font-bold disabled:opacity-40">
@@ -32276,7 +32277,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         setGigMobilePane('form');
                                                         setModalOpen(true);
                                                     }}
-                                                    className="font-bold text-gray-900 dark:text-white hover:text-[#005fb8] truncate max-w-[200px]"
+                                                    className="font-bold text-gray-900 hover:text-[#005fb8] truncate max-w-[200px]"
                                                 >
                                                     {dr.data?.title || 'Untitled Gig Draft'}
                                                 </button>
@@ -32315,10 +32316,10 @@ const SmartPhoneAction = ({ phone }) => {
                                     <UserAvatar name={myName} size="md" showOnline={true} />
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-1.5 flex-wrap">
-                                            <span className="text-sm font-bold text-gray-900 dark:text-white truncate">{myName}</span>
+                                            <span className="text-sm font-bold text-gray-900 truncate">{myName}</span>
                                             <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">{pfState.availability}</span>
                                         </div>
-                                        <p className="text-xs text-gray-600 dark:text-gray-300 truncate">{pfState.tagline || 'Add a professional headline below...'}</p>
+                                        <p className="text-xs text-gray-700 truncate">{pfState.tagline || 'Add a professional headline below...'}</p>
                                         <p className="text-[10px] text-gray-500 truncate">{pfState.location} • {pfState.languages} {pfState.hourlyRate ? `• ${pfState.hourlyRate}` : ''}</p>
                                     </div>
                                 </div>
@@ -32476,10 +32477,10 @@ const SmartPhoneAction = ({ phone }) => {
                                                     <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-emerald-600/90 text-white text-[9px] font-bold uppercase">Portfolio</span>
                                                 </div>
                                                 <div className="p-3.5 space-y-1.5">
-                                                    <h4 className="text-sm font-bold text-gray-900 dark:text-white line-clamp-1">
+                                                    <h4 className="text-sm font-bold text-gray-900 line-clamp-1">
                                                         {newCaseStudy.title.trim() || 'Your Case Study Title Will Appear Here'}
                                                     </h4>
-                                                    <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-3 leading-relaxed">
+                                                    <p className="text-xs text-gray-600 line-clamp-3 leading-relaxed">
                                                         {newCaseStudy.caseStudy.trim() || 'Your project challenge, solution, and final results will preview here live as you type...'}
                                                     </p>
                                                     <span className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] inline-flex items-center gap-1 pt-1">
@@ -32510,7 +32511,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         </button>
                                                     </div>
                                                     <div className="p-2.5">
-                                                        <p className="text-xs font-bold text-gray-900 dark:text-white truncate">{item.title}</p>
+                                                        <p className="text-xs font-bold text-gray-900 truncate">{item.title}</p>
                                                         <p className="text-[11px] text-gray-500 line-clamp-2 mt-0.5">{item.caseStudy}</p>
                                                     </div>
                                                 </div>
@@ -32532,7 +32533,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 </div>
                                 <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-nowrap">
                                     {['All', ...serviceList].map(c => (
-                                        <button key={c} type="button" onClick={() => setCatFilter(c)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 ${catFilter === c ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>{c}</button>
+                                        <button key={c} type="button" onClick={() => setCatFilter(c)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 ${catFilter === c ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-gray-100 dark:bg-dark-800 text-gray-700'}`}>{c}</button>
                                     ))}
                                 </div>
                             </div>
@@ -32563,7 +32564,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 key={tab.id}
                                                 type="button"
                                                 onClick={() => { playAudio('click'); setOrderOwnerFilter(tab.id); }}
-                                                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${orderOwnerFilter === tab.id ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}
+                                                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${orderOwnerFilter === tab.id ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-700'}`}
                                             >
                                                 {tab.label}
                                             </button>
@@ -32619,8 +32620,8 @@ const SmartPhoneAction = ({ phone }) => {
                                                     )}
                                                 </div>
 
-                                                <h4 className="text-sm font-bold text-gray-900 dark:text-white break-words">{p.name}</h4>
-                                                <p className="text-xs text-gray-600 dark:text-gray-300">
+                                                <h4 className="text-sm font-bold text-gray-900 break-words">{p.name}</h4>
+                                                <p className="text-xs text-gray-700">
                                                     Client: <strong>{p.client}</strong> {isAdminMgr && p.clientPhone ? `• ${p.clientPhone}` : ''}
                                                 </p>
                                             </div>
@@ -32644,10 +32645,10 @@ const SmartPhoneAction = ({ phone }) => {
                         <form onSubmit={handleSaveGig} className="space-y-3.5 w-full min-w-0">
                             {/* Mobile-Only Form / Live Preview Switcher */}
                             <div className="lg:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-dark-900 border border-gray-200/70 dark:border-white/10">
-                                <button type="button" onClick={() => setGigMobilePane('form')} className={`py-2 rounded-lg text-xs font-bold ${gigMobilePane === 'form' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
+                                <button type="button" onClick={() => setGigMobilePane('form')} className={`py-2 rounded-lg text-xs font-bold ${gigMobilePane === 'form' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-700'}`}>
                                     1. Edit Gig Form
                                 </button>
-                                <button type="button" onClick={() => setGigMobilePane('preview')} className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 ${gigMobilePane === 'preview' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
+                                <button type="button" onClick={() => setGigMobilePane('preview')} className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 ${gigMobilePane === 'preview' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-700'}`}>
                                     <Icon name="eye" className="w-3.5 h-3.5" /> 2. Live Preview
                                 </button>
                             </div>
@@ -32776,10 +32777,10 @@ const SmartPhoneAction = ({ phone }) => {
                                                             <UserAvatar name={myName} size="xs" showOnline={true} />
                                                             <span className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">{myName}</span>
                                                         </div>
-                                                        <h4 className="text-sm sm:text-[15px] font-bold text-gray-900 dark:text-white leading-snug line-clamp-2">
+                                                        <h4 className="text-sm sm:text-[15px] font-bold text-gray-900 leading-snug line-clamp-2">
                                                             {gigForm.title.trim() || 'Your Gig Title Will Preview Here...'}
                                                         </h4>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">
+                                                        <p className="text-xs text-gray-600 line-clamp-2">
                                                             {gigForm.description.trim() || 'Your service description will appear here live...'}
                                                         </p>
                                                         <div className="pt-2 border-t border-gray-100 dark:border-white/10 flex items-center justify-between">
@@ -32796,7 +32797,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 <div className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#18181b] overflow-hidden">
                                                     <div className="grid grid-cols-3 bg-gray-100 dark:bg-dark-900 p-1 gap-1">
                                                         {(gigForm.packages || []).map((pk, idx) => (
-                                                            <button key={pk.tier} type="button" onClick={() => setPreviewPkgIdx(idx)} className={`py-1.5 rounded-lg text-[11px] font-bold ${previewPkgIdx === idx ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}>
+                                                            <button key={pk.tier} type="button" onClick={() => setPreviewPkgIdx(idx)} className={`py-1.5 rounded-lg text-[11px] font-bold ${previewPkgIdx === idx ? 'bg-[#005fb8] text-white' : 'text-gray-700'}`}>
                                                                 {pk.tier}
                                                             </button>
                                                         ))}
@@ -32946,7 +32947,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <Icon name="share-2" className="w-3.5 h-3.5 shrink-0" />
                                     <span className="hidden sm:inline">Share Gig</span>
                                 </button>
-                                <button type="button" onClick={() => setIsDarkMode(prev => !prev)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 shrink-0">
+                                <button type="button" onClick={() => setIsDarkMode(prev => !prev)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-700 shrink-0">
                                     <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
                                 </button>
                                 <button type="button" onClick={onOpenMarketplace} className="h-8 px-2.5 sm:px-3 rounded-lg bg-gray-100 dark:bg-white/10 text-xs font-bold whitespace-nowrap shrink-0">Marketplace</button>
@@ -32990,7 +32991,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 initialExtraFields={{ brief: '' }}
                                 renderExtraStep1Fields={(form, setForm) => (
                                     <div>
-                                        <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">প্রজেক্টের বিবরণ / রিকোয়ারমেন্ট (Optional)</label>
+                                        <label className="block text-[11px] font-semibold text-gray-700 mb-1">প্রজেক্টের বিবরণ / রিকোয়ারমেন্ট (Optional)</label>
                                         <textarea
                                             rows="3"
                                             value={form.brief || ''}
@@ -33055,7 +33056,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 <div className="lg:col-span-7 space-y-5 min-w-0">
                                     <div className="space-y-3">
                                         <span className="inline-block px-2.5 py-1 rounded-md bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold whitespace-nowrap">{gig.category}</span>
-                                        <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-gray-900 dark:text-white leading-snug tracking-tight whitespace-normal break-words">{gig.title}</h1>
+                                        <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-gray-900 leading-snug tracking-tight whitespace-normal break-words">{gig.title}</h1>
 
                                         <div className="flex items-center justify-between gap-2 flex-nowrap py-2.5 border-y border-gray-200/80 dark:border-white/10">
                                             <button type="button" onClick={() => onOpenPortfolio(gig.ownerShortId || gig.ownerName)} className="flex items-center gap-2.5 min-w-0 text-left group">
@@ -33065,7 +33066,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 </div>
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-1.5 flex-nowrap">
-                                                        <span className="text-sm font-bold text-gray-900 dark:text-white group-hover:text-[#005fb8] truncate">{gig.ownerName}</span>
+                                                        <span className="text-sm font-bold text-gray-900 group-hover:text-[#005fb8] truncate">{gig.ownerName}</span>
                                                         {gig.isVerified !== false && (
                                                             <svg className="w-4 h-4 text-[#0095F6] shrink-0" viewBox="0 0 40 40" fill="none">
                                                                 <path d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Z" fill="currentColor" />
@@ -33092,7 +33093,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     </div>
 
                                     <div className="space-y-2.5">
-                                        <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">About This Service</h2>
+                                        <h2 className="text-base sm:text-lg font-bold text-gray-900">About This Service</h2>
                                         <div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{gig.description}</div>
                                     </div>
 
@@ -33107,7 +33108,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <div className="rounded-2xl border border-gray-200/90 dark:border-white/10 overflow-hidden bg-white dark:bg-[#161618] shadow-sm">
                                         <div className="grid grid-cols-3 bg-gray-100 dark:bg-dark-900 p-1 gap-1">
                                             {pkgs.map((pk, idx) => (
-                                                <button key={pk.tier || idx} type="button" onClick={() => setSelectedPkgIdx(idx)} className={`py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${selectedPkgIdx === idx ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
+                                                <button key={pk.tier || idx} type="button" onClick={() => setSelectedPkgIdx(idx)} className={`py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${selectedPkgIdx === idx ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-700'}`}>
                                                     {pk.tier}
                                                 </button>
                                             ))}
@@ -33118,7 +33119,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 <span className="text-xs font-bold text-gray-500 uppercase">{activePkg.tier} Package</span>
                                                 <span className="text-2xl font-numbers font-bold text-emerald-600 dark:text-emerald-400">{CURRENCY_SYMBOL}{Number(activePkg.price || 0).toLocaleString()}</span>
                                             </div>
-                                            <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-1.5 whitespace-nowrap">
+                                            <p className="text-xs font-semibold text-gray-700 flex items-center gap-1.5 whitespace-nowrap">
                                                 <Icon name="clock" className="w-4 h-4 text-[#005fb8] shrink-0" /> {activePkg.deliveryDays || 3} Days Delivery
                                             </p>
                                             <ul className="space-y-1.5 pt-2.5 border-t border-gray-100 dark:border-white/10">
@@ -33143,14 +33144,14 @@ const SmartPhoneAction = ({ phone }) => {
                                                 <span>অর্ডার ও পেমেন্ট করুন ({CURRENCY_SYMBOL}{Number(activePkg.price || 0).toLocaleString()})</span>
                                             </button>
 
-                                            <p className="text-[11px] text-center text-gray-500 dark:text-gray-400">
+                                            <p className="text-[11px] text-center text-gray-600">
                                                 bKash • Nagad • Binance Pay — ফুল অথবা ৫০% অ্যাডভান্স পেমেন্ট সুবিধা
                                             </p>
                                         </div>
                                     </div>
 
-                                    <div className="p-4 rounded-2xl bg-blue-500/[0.06] border border-blue-200/70 dark:border-blue-500/25 space-y-2 text-[11.5px] leading-relaxed text-gray-600 dark:text-gray-300">
-                                        <div className="flex items-center gap-1.5 font-bold text-gray-900 dark:text-white text-xs">
+                                    <div className="p-4 rounded-2xl bg-blue-500/[0.06] border border-blue-200/70 dark:border-blue-500/25 space-y-2 text-[11.5px] leading-relaxed text-gray-700">
+                                        <div className="flex items-center gap-1.5 font-bold text-gray-900 text-xs">
                                             <Icon name="shield-check" className="w-4 h-4 text-emerald-600 shrink-0" />
                                             <span>Backed by Faridpur IT Institute</span>
                                         </div>
@@ -33248,14 +33249,14 @@ const SmartPhoneAction = ({ phone }) => {
                                 </button>
                                 <div className="min-w-0">
                                     <span className="text-xs sm:text-sm font-bold whitespace-nowrap truncate block leading-tight">Faridpur IT Marketplace</span>
-                                    <span className="hidden sm:block text-[10px] text-gray-500 dark:text-gray-400">Institute-Backed Freelance Services</span>
+                                    <span className="hidden sm:block text-[10px] text-gray-600">Institute-Backed Freelance Services</span>
                                 </div>
                             </div>
                             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-nowrap">
                                 <a href="https://wa.me/8801642890942" target="_blank" rel="noopener noreferrer" className="hidden md:inline-flex h-8 px-3 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold items-center gap-1.5 whitespace-nowrap">
                                     <Icon name="message-circle" className="w-3.5 h-3.5" /> Support
                                 </a>
-                                <button type="button" onClick={() => setIsDarkMode(prev => !prev)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 shrink-0">
+                                <button type="button" onClick={() => setIsDarkMode(prev => !prev)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-700 shrink-0">
                                     <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
                                 </button>
                                 <button type="button" onClick={onClose} className="h-8 px-3 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold whitespace-nowrap shrink-0">
@@ -33271,7 +33272,7 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
                                     <h1 className="text-lg sm:text-2xl font-bold tracking-tight">Hire Verified Talent &amp; Digital Experts</h1>
-                                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                                    <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
                                         Explore professional services by verified Faridpur IT Institute students &amp; teams — quality-checked and delivered within your budget.
                                     </p>
                                 </div>
@@ -33344,7 +33345,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                 </div>
 
                                                 <h3 className="text-sm font-bold leading-snug line-clamp-2 group-hover:text-[#005fb8]">{g.title}</h3>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 flex-1">{g.description}</p>
+                                                <p className="text-xs text-gray-600 line-clamp-2 flex-1">{g.description}</p>
 
                                                 <div className="pt-2.5 mt-auto border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-2">
                                                     <div>
@@ -33473,7 +33474,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <Icon name="share-2" className="w-3.5 h-3.5 shrink-0" />
                                     <span className="hidden sm:inline">Share Profile</span>
                                 </button>
-                                <button type="button" onClick={() => setIsDarkMode(prev => !prev)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 shrink-0">
+                                <button type="button" onClick={() => setIsDarkMode(prev => !prev)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-700 shrink-0">
                                     <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
                                 </button>
                                 <button type="button" onClick={onOpenMarketplace} className="h-8 px-2.5 sm:px-3 rounded-lg bg-gray-100 dark:bg-white/10 text-xs font-bold whitespace-nowrap shrink-0">
@@ -33526,10 +33527,10 @@ const SmartPhoneAction = ({ phone }) => {
                                                         {profile.availability || 'Available Now'}
                                                     </span>
                                                 </div>
-                                                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300 mt-0.5">
+                                                <p className="text-xs sm:text-sm font-medium text-gray-700 mt-0.5">
                                                     {profile.tagline || `${(profile.courses || [])[0] || 'IT'} Specialist at Faridpur IT Institute`}
                                                 </p>
-                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">
+                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-600 mt-1.5">
                                                     <span className="flex items-center gap-1"><Icon name="map-pin" className="w-3 h-3" /> {profile.location || 'Faridpur, Bangladesh'}</span>
                                                     <span className="flex items-center gap-1"><Icon name="clock" className="w-3 h-3" /> {profile.responseTime || 'Within 1 hour'}</span>
                                                     {profile.hourlyRate && <span className="font-numbers font-bold text-[#005fb8] dark:text-[#60cdff]">{profile.hourlyRate}</span>}
@@ -33591,7 +33592,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                     </div>
                                                     <div className="p-3.5 flex-1 flex flex-col gap-2">
                                                         <h3 className="text-sm font-bold line-clamp-2 group-hover:text-[#005fb8]">{g.title}</h3>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 flex-1">{g.description}</p>
+                                                        <p className="text-xs text-gray-600 line-clamp-2 flex-1">{g.description}</p>
                                                         <div className="pt-2 border-t border-gray-100 dark:border-white/10 flex items-center justify-between">
                                                             <span className="text-base font-numbers font-bold text-[#005fb8] dark:text-[#60cdff]">{CURRENCY_SYMBOL}{getStartPrice(g).toLocaleString()}</span>
                                                             <span className="px-3 py-1 rounded-lg bg-[#005fb8] text-white text-[11px] font-bold">Order Now →</span>
@@ -33626,7 +33627,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                     </div>
                                                     <div className="p-3.5 flex-1 flex flex-col gap-1.5">
                                                         <h3 className="text-sm font-bold line-clamp-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">{item.title}</h3>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 flex-1">{item.caseStudy || 'Explore full project showcase and outcome.'}</p>
+                                                        <p className="text-xs text-gray-600 line-clamp-2 flex-1">{item.caseStudy || 'Explore full project showcase and outcome.'}</p>
                                                         <span className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] pt-1.5 inline-flex items-center gap-1">
                                                             View Case Study <Icon name="arrow-right" className="w-3 h-3" />
                                                         </span>
@@ -33756,7 +33757,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <Icon name="share-2" className="w-3.5 h-3.5 shrink-0" />
                                     <span className="hidden sm:inline">Share</span>
                                 </button>
-                                <button type="button" onClick={() => setIsDarkMode(prev => !prev)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 shrink-0">
+                                <button type="button" onClick={() => setIsDarkMode(prev => !prev)} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-700 shrink-0">
                                     <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
                                 </button>
                                 <button type="button" onClick={onOpenMarketplace} className="h-8 px-2.5 sm:px-3 rounded-lg bg-gray-100 dark:bg-white/10 text-xs font-bold whitespace-nowrap shrink-0">
@@ -33865,7 +33866,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             <Icon name="user-check" className="w-4 h-4 text-[#005fb8]" />
                                             <span>About the Creator</span>
                                         </h3>
-                                        <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                                        <p className="text-xs text-gray-700 leading-relaxed">
                                             {profile.tagline || profile.bio || `Verified specialist trained at Faridpur IT Institute.`}
                                         </p>
                                         <div className="grid grid-cols-2 gap-2 text-center">
@@ -33897,8 +33898,8 @@ const SmartPhoneAction = ({ phone }) => {
                                         </div>
                                     )}
 
-                                    <div className="p-4 rounded-2xl bg-blue-500/[0.06] border border-blue-200/70 dark:border-blue-500/25 space-y-2.5 text-xs text-gray-600 dark:text-gray-300">
-                                        <div className="flex items-center gap-1.5 font-bold text-gray-900 dark:text-white">
+                                    <div className="p-4 rounded-2xl bg-blue-500/[0.06] border border-blue-200/70 dark:border-blue-500/25 space-y-2.5 text-xs text-gray-700">
+                                        <div className="flex items-center gap-1.5 font-bold text-gray-900">
                                             <Icon name="shield-check" className="w-4 h-4 text-emerald-600 shrink-0" />
                                             <span>Want a Similar Project?</span>
                                         </div>
@@ -34149,7 +34150,7 @@ const SmartPhoneAction = ({ phone }) => {
                 <div className="space-y-4 pb-10">
                     {/* Clean Short No-Wrap Header */}
                     <div className="flex items-center justify-between gap-2 flex-nowrap">
-                        <h2 className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 min-w-0 truncate">
+                        <h2 className="text-lg md:text-2xl font-bold text-gray-900 flex items-center gap-2 min-w-0 truncate">
                             <Icon name="calendar-check" className="w-5 h-5 md:w-6 md:h-6 text-emerald-600 shrink-0" />
                             <span className="truncate whitespace-nowrap">Pre-Admissions</span>
                         </h2>
@@ -34165,10 +34166,10 @@ const SmartPhoneAction = ({ phone }) => {
                     {/* Clean No-Wrap Tabs + Add Course Button */}
                     <div className="flex items-center justify-between gap-2 flex-nowrap">
                         <div className="glass-panel p-1 rounded-xl border border-gray-200/70 dark:border-white/10 inline-flex items-center gap-1 shrink-0 flex-nowrap">
-                            <button type="button" onClick={() => setActiveSubTab('requests')} className={`py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeSubTab === 'requests' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
+                            <button type="button" onClick={() => setActiveSubTab('requests')} className={`py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeSubTab === 'requests' ? 'bg-[#005fb8] text-white shadow-sm' : 'text-gray-700'}`}>
                                 Requests ({preAdmissions.length})
                             </button>
-                            <button type="button" onClick={() => setActiveSubTab('courses')} className={`py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeSubTab === 'courses' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600 dark:text-gray-300'}`}>
+                            <button type="button" onClick={() => setActiveSubTab('courses')} className={`py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap ${activeSubTab === 'courses' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-700'}`}>
                                 Courses ({preBookingCourses.length})
                             </button>
                         </div>
@@ -34219,7 +34220,7 @@ const SmartPhoneAction = ({ phone }) => {
                                                         <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] whitespace-nowrap shrink-0">{c.duration}</span>
                                                         <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">{c.mode}</span>
                                                     </div>
-                                                    <h4 className="font-bold text-sm text-gray-900 dark:text-white line-clamp-2">{c.title}</h4>
+                                                    <h4 className="font-bold text-sm text-gray-900 line-clamp-2">{c.title}</h4>
                                                     <p className="text-xs text-gray-500 line-clamp-2 flex-1">{c.description}</p>
                                                     <div className="flex items-center justify-between text-xs font-numbers font-bold pt-2 border-t border-gray-100 dark:border-white/10 whitespace-nowrap">
                                                         <span>Fee: ৳{Number(c.fee).toLocaleString()}</span>
@@ -34334,16 +34335,16 @@ const SmartPhoneAction = ({ phone }) => {
                                                 </div>
 
                                                 <div className="p-4 space-y-2.5">
-                                                    <h4 className="text-base font-bold text-gray-900 dark:text-white leading-snug whitespace-normal break-words">
+                                                    <h4 className="text-base font-bold text-gray-900 leading-snug whitespace-normal break-words">
                                                         {courseModal.title.trim() || 'কোর্সের টাইটেল এখানে দেখাবে'}
                                                     </h4>
-                                                    <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-3 whitespace-pre-line">
+                                                    <p className="text-xs text-gray-600 line-clamp-3 whitespace-pre-line">
                                                         {courseModal.description.trim() || 'কোর্সের বিবরণ এখানে প্রিভিউ হবে...'}
                                                     </p>
                                                     <div className="pt-3 border-t border-gray-100 dark:border-white/10 flex items-center justify-between text-xs whitespace-nowrap">
                                                         <div>
                                                             <span className="text-[10px] text-gray-400 uppercase font-bold block">Course Fee</span>
-                                                            <span className="text-base font-numbers font-bold text-gray-900 dark:text-white">৳{Number(courseModal.fee || 0).toLocaleString()}</span>
+                                                            <span className="text-base font-numbers font-bold text-gray-900">৳{Number(courseModal.fee || 0).toLocaleString()}</span>
                                                         </div>
                                                         <div className="text-right">
                                                             <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">Seat Booking</span>
@@ -34373,7 +34374,7 @@ const SmartPhoneAction = ({ phone }) => {
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         <div className="glass-panel p-4 rounded-2xl border border-amber-200/70 dark:border-amber-500/25 bg-amber-500/[0.06]">
                             <p className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400 whitespace-nowrap">Pending</p>
-                            <p className="text-2xl font-numbers font-bold text-gray-900 dark:text-white mt-1">{pendingCnt}</p>
+                            <p className="text-2xl font-numbers font-bold text-gray-900 mt-1">{pendingCnt}</p>
                         </div>
                         <div className="glass-panel p-4 rounded-2xl border border-emerald-200/70 dark:border-emerald-500/25 bg-emerald-500/[0.06]">
                             <p className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400 whitespace-nowrap">Approved</p>
@@ -34407,12 +34408,12 @@ const SmartPhoneAction = ({ phone }) => {
                                         className={`p-3 rounded-xl border cursor-pointer transition-all ${monthFilter === mf.ym ? 'bg-blue-500/15 border-[#005fb8]' : 'bg-gray-50/70 dark:bg-dark-800/60 border-gray-200/70 dark:border-white/10 hover:border-[#005fb8]/60'}`}
                                     >
                                         <div className="flex items-center justify-between gap-2 flex-nowrap">
-                                            <span className="text-xs font-bold text-gray-900 dark:text-white whitespace-nowrap">{moment(mf.ym, 'YYYY-MM').isValid() ? moment(mf.ym, 'YYYY-MM').format('MMM YYYY') : mf.ym}</span>
+                                            <span className="text-xs font-bold text-gray-900 whitespace-nowrap">{moment(mf.ym, 'YYYY-MM').isValid() ? moment(mf.ym, 'YYYY-MM').format('MMM YYYY') : mf.ym}</span>
                                             <span className="px-2 py-0.5 rounded bg-[#005fb8] text-white text-[10px] font-numbers font-bold whitespace-nowrap">{mf.total} Seats</span>
                                         </div>
                                         <div className="flex flex-wrap gap-1 mt-2">
                                             {Object.entries(mf.byCourse).map(([cName, cnt]) => (
-                                                <span key={cName} className="text-[9.5px] px-1.5 py-0.5 rounded bg-white dark:bg-dark-900 border border-gray-200 dark:border-white/10 font-semibold text-gray-600 dark:text-gray-300">
+                                                <span key={cName} className="text-[9.5px] px-1.5 py-0.5 rounded bg-white dark:bg-dark-900 border border-gray-200 dark:border-white/10 font-semibold text-gray-700">
                                                     {cName}: {cnt}
                                                 </span>
                                             ))}
@@ -34426,7 +34427,7 @@ const SmartPhoneAction = ({ phone }) => {
                     <div className="glass-panel p-3 rounded-2xl border border-gray-200/70 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
                         <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar flex-nowrap">
                             {['Pending', 'Approved', 'Rejected', 'All'].map(st => (
-                                <button key={st} type="button" onClick={() => setStatusFilter(st)} className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${statusFilter === st ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-600 dark:text-gray-300'}`}>
+                                <button key={st} type="button" onClick={() => setStatusFilter(st)} className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${statusFilter === st ? 'bg-[#005fb8] text-white' : 'bg-gray-100 dark:bg-dark-800 text-gray-700'}`}>
                                     {st}
                                 </button>
                             ))}
@@ -34453,13 +34454,13 @@ const SmartPhoneAction = ({ phone }) => {
                                         <UserAvatar name={item.name} size="sm" />
                                         <div className="min-w-0 flex-1 space-y-1">
                                             <div className="flex items-center gap-1.5 flex-wrap">
-                                                <span className="font-bold text-sm text-gray-900 dark:text-white">{item.name}</span>
+                                                <span className="font-bold text-sm text-gray-900">{item.name}</span>
                                                 <span className="text-[10px] font-mono-code text-gray-400">{item.id}</span>
                                                 <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase whitespace-nowrap ${item.status === 'Approved' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : item.status === 'Rejected' ? 'bg-rose-500/15 text-rose-600' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>
                                                     {item.status}
                                                 </span>
                                             </div>
-                                            <p className="text-xs text-gray-600 dark:text-gray-300 font-semibold">
+                                            <p className="text-xs text-gray-700 font-semibold">
                                                 {item.course} • <span className="text-[#005fb8] dark:text-[#60cdff]">Starts: {item.targetDate}</span> ({item.preferredSlot})
                                             </p>
                                             <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -34648,8 +34649,8 @@ const SmartPhoneAction = ({ phone }) => {
                 <Modal isOpen={isOpen} onClose={onClose} title={mode === 'signup' ? 'ফ্রি অ্যাকাউন্ট খুলুন' : 'লগইন করুন'} maxWidth="max-w-sm" compact={true}>
                     <div className="space-y-3.5">
                         <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-gray-100 dark:bg-dark-800">
-                            <button type="button" onClick={() => setMode('signup')} className={`py-1.5 rounded-lg text-xs font-bold ${mode === 'signup' ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}>নতুন অ্যাকাউন্ট</button>
-                            <button type="button" onClick={() => setMode('login')} className={`py-1.5 rounded-lg text-xs font-bold ${mode === 'login' ? 'bg-[#005fb8] text-white' : 'text-gray-600 dark:text-gray-300'}`}>আগেই অ্যাকাউন্ট আছে</button>
+                            <button type="button" onClick={() => setMode('signup')} className={`py-1.5 rounded-lg text-xs font-bold ${mode === 'signup' ? 'bg-[#005fb8] text-white' : 'text-gray-700'}`}>নতুন অ্যাকাউন্ট</button>
+                            <button type="button" onClick={() => setMode('login')} className={`py-1.5 rounded-lg text-xs font-bold ${mode === 'login' ? 'bg-[#005fb8] text-white' : 'text-gray-700'}`}>আগেই অ্যাকাউন্ট আছে</button>
                         </div>
 
                         <form onSubmit={handleSubmit} className="space-y-2.5">
@@ -34690,8 +34691,8 @@ const SmartPhoneAction = ({ phone }) => {
                 <div className="space-y-5 pb-12 w-full">
                     <div className="glass-panel p-4 sm:p-5 rounded-2xl border border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                            <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white truncate">স্বাগতম, {auth?.name || auth?.userId}</h2>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Faridpur IT Member Portal</p>
+                            <h2 className="text-lg sm:text-xl font-bold text-gray-900 truncate">স্বাগতম, {auth?.name || auth?.userId}</h2>
+                            <p className="text-xs text-gray-600 mt-0.5">Faridpur IT Member Portal</p>
                         </div>
                         <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold uppercase whitespace-nowrap shrink-0">Public</span>
                     </div>
@@ -34703,18 +34704,18 @@ const SmartPhoneAction = ({ phone }) => {
                                     <span className="text-xs font-bold">{c.title}</span>
                                     <Icon name={c.icon} className="w-4 h-4 shrink-0" />
                                 </div>
-                                <p className="text-2xl font-numbers font-bold text-gray-900 dark:text-white">{c.count}</p>
+                                <p className="text-2xl font-numbers font-bold text-gray-900">{c.count}</p>
                             </a>
                         ))}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <a href="#products" onClick={() => playSound('click')} className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 flex items-center justify-between hover:border-[#005fb8] transition-colors">
-                            <span className="flex items-center gap-2.5 text-sm font-bold text-gray-900 dark:text-white"><Icon name="box" className="w-4 h-4 text-[#005fb8]" /> Promo Products</span>
+                            <span className="flex items-center gap-2.5 text-sm font-bold text-gray-900"><Icon name="box" className="w-4 h-4 text-[#005fb8]" /> Promo Products</span>
                             <Icon name="arrow-right" className="w-4 h-4 text-gray-400" />
                         </a>
                         <a href="#notes" onClick={() => playSound('click')} className="glass-panel p-4 rounded-2xl border border-gray-200/70 dark:border-white/10 flex items-center justify-between hover:border-[#005fb8] transition-colors">
-                            <span className="flex items-center gap-2.5 text-sm font-bold text-gray-900 dark:text-white"><Icon name="sticky-note" className="w-4 h-4 text-amber-500" /> Secure Notes</span>
+                            <span className="flex items-center gap-2.5 text-sm font-bold text-gray-900"><Icon name="sticky-note" className="w-4 h-4 text-amber-500" /> Secure Notes</span>
                             <Icon name="arrow-right" className="w-4 h-4 text-gray-400" />
                         </a>
                     </div>
@@ -34737,7 +34738,7 @@ const SmartPhoneAction = ({ phone }) => {
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="px-4 py-3.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
-                            <span className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                            <span className="text-sm font-bold text-gray-900 flex items-center gap-2">
                                 <Icon name="sliders" className="w-4 h-4 text-[#005fb8]" /> {title}
                             </span>
                             <button type="button" onClick={onClose} className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-500 hover:text-rose-500">
@@ -34916,7 +34917,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             <span className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-[#005fb8] dark:text-[#60cdff] text-[11px] font-bold whitespace-nowrap">{catLabel}</span>
                                             {item.bloodGroup && <span className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-numbers font-bold whitespace-nowrap">{item.bloodGroup}</span>}
                                         </div>
-                                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1 min-w-0">
+                                        <span className="text-xs font-semibold text-gray-600 flex items-center gap-1 min-w-0">
                                             <Icon name="map-pin" className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                                             <span className="truncate">{item.location}</span>
                                         </span>
@@ -34969,7 +34970,7 @@ const SmartPhoneAction = ({ phone }) => {
                                         </span>
                                     </button>
 
-                                    <div className="p-3 rounded-xl bg-blue-500/[0.06] border border-blue-200/60 dark:border-blue-500/20 text-[11px] text-gray-600 dark:text-gray-300 flex items-start gap-2 leading-relaxed">
+                                    <div className="p-3 rounded-xl bg-blue-500/[0.06] border border-blue-200/60 dark:border-blue-500/20 text-[11px] text-gray-700 flex items-start gap-2 leading-relaxed">
                                         <Icon name="shield-check" className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                                         <span>{isDirectCall ? 'ভেরিফায়েড জরুরি ও লোকাল তথ্য। কল করতে লগইন বাধ্যতামূলক।' : 'নিরাপদ লেনদেনের জন্য Faridpur IT অ্যাডমিন টিম ভায়া হিসেবে আপনার সাথে যোগাযোগ করে দেবে।'}</span>
                                     </div>
@@ -35228,7 +35229,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     { id: 'pending', label: `পেন্ডিং (${pendingList.length})` },
                                     { id: 'inquiries', label: `রিকোয়েস্ট (${inquiries.length})` }
                                 ].map(t => (
-                                    <button key={t.id} type="button" onClick={() => setActiveTab(t.id)} className={`h-8 px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${activeTab === t.id ? 'bg-[#005fb8] text-white' : 'bg-white dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 text-gray-600 dark:text-gray-300'}`}>
+                                    <button key={t.id} type="button" onClick={() => setActiveTab(t.id)} className={`h-8 px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${activeTab === t.id ? 'bg-[#005fb8] text-white' : 'bg-white dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 text-gray-700'}`}>
                                         {t.label}
                                     </button>
                                 ))
@@ -35328,7 +35329,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             <span className="text-sm font-bold">{q.listingTitle}</span>
                                             <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 text-[10px] font-bold">{q.status}</span>
                                         </div>
-                                        <p className="text-xs text-gray-600 dark:text-gray-300">
+                                        <p className="text-xs text-gray-700">
                                             আগ্রহী: <strong>{q.clientName}</strong> (<span className="font-mono-code">{q.clientPhone}</span>)
                                             {q.ownerContact && <> • পোস্টকারী: <span className="font-mono-code font-bold text-emerald-600">{q.ownerContact}</span></>}
                                         </p>
@@ -35385,19 +35386,19 @@ const SmartPhoneAction = ({ phone }) => {
                                                     {item.bloodGroup && <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-numbers font-bold whitespace-nowrap">{item.bloodGroup}</span>}
                                                     {item.status !== 'Approved' && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 text-[9px] font-bold uppercase whitespace-nowrap">{item.status}</span>}
                                                 </div>
-                                                <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 flex items-center gap-1 min-w-0">
+                                                <span className="text-[11px] font-medium text-gray-600 flex items-center gap-1 min-w-0">
                                                     <Icon name="map-pin" className="w-3 h-3 shrink-0 text-rose-500" />
                                                     <span className="truncate">{item.location}</span>
                                                 </span>
                                             </div>
 
                                             {/* Row 2: Title (Up to 2 Lines) */}
-                                            <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 dark:text-white leading-snug line-clamp-2 whitespace-normal break-words">
+                                            <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 leading-snug line-clamp-2 whitespace-normal break-words">
                                                 {item.title}
                                             </h3>
 
                                             {/* Row 3: Description (1-2 Lines with ...) */}
-                                            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2 flex-1">
+                                            <p className="text-xs text-gray-600 leading-relaxed line-clamp-2 flex-1">
                                                 {item.details || 'বিস্তারিত জানতে ক্লিক করুন।'}
                                             </p>
 
@@ -35866,7 +35867,7 @@ const SmartPhoneAction = ({ phone }) => {
                             ))}
                         </div>
                     )}
-                    <span className="text-[11px] font-numbers font-bold text-gray-500 dark:text-gray-400">
+                    <span className="text-[11px] font-numbers font-bold text-gray-600">
                         {n > 0 ? `${n} জন অ্যাপ্লাই করেছেন` : 'প্রথম আবেদনকারী হোন'}
                     </span>
                 </div>
@@ -36011,7 +36012,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             <CompanyLogoBox logo={job.companyLogo} company={job.company} size="lg" />
                                             <div className="min-w-0 flex-1 space-y-1">
                                                 <h1 className="text-xl sm:text-2xl font-bold leading-snug whitespace-normal break-words">{job.title}</h1>
-                                                <p className="text-sm font-semibold text-gray-600 dark:text-gray-300">{job.company} • {job.location}</p>
+                                                <p className="text-sm font-semibold text-gray-700">{job.company} • {job.location}</p>
                                             </div>
                                         </div>
 
@@ -36243,7 +36244,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     { id: 'pending', label: `পেন্ডিং (${pendingJobs.length})` },
                                     { id: 'applications', label: `আবেদন (${applications.length})` }
                                 ].map(t => (
-                                    <button key={t.id} type="button" onClick={() => setActiveTab(t.id)} className={`h-8 px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${activeTab === t.id ? 'bg-[#005fb8] text-white' : 'bg-white dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 text-gray-600 dark:text-gray-300'}`}>
+                                    <button key={t.id} type="button" onClick={() => setActiveTab(t.id)} className={`h-8 px-3 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 ${activeTab === t.id ? 'bg-[#005fb8] text-white' : 'bg-white dark:bg-dark-800 border border-gray-200/70 dark:border-white/10 text-gray-700'}`}>
                                         {t.label}
                                     </button>
                                 ))
@@ -36317,7 +36318,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             <span className="px-2 py-0.5 rounded bg-blue-500/10 text-[#005fb8] text-[10px] font-bold">{a.jobTitle}</span>
                                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${a.status === 'Accepted' || a.status === 'Hired' ? 'bg-emerald-600 text-white' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>{a.status}</span>
                                         </div>
-                                        <p className="text-xs text-gray-600 dark:text-gray-300 font-mono-code">{a.phone} {a.email ? `• ${a.email}` : ''}</p>
+                                        <p className="text-xs text-gray-700 font-mono-code">{a.phone} {a.email ? `• ${a.email}` : ''}</p>
                                         <div className="flex flex-wrap gap-3 text-xs font-bold">
                                             {a.cvUrl && <a href={a.cvUrl} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline">CV / Resume ↗</a>}
                                             {a.portfolioUrl && <a href={a.portfolioUrl} target="_blank" rel="noreferrer" className="text-[#005fb8] hover:underline">Portfolio ↗</a>}
@@ -36381,7 +36382,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             <CompanyLogoBox logo={job.companyLogo} company={job.company} />
                                             <div className="min-w-0 flex-1 space-y-1.5">
                                                 {/* Title First (Upwork / BDJobs Pro Hierarchy) */}
-                                                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white hover:text-[#005fb8] leading-snug line-clamp-2 whitespace-normal break-words">
+                                                <h3 className="text-base sm:text-lg font-bold text-gray-900 hover:text-[#005fb8] leading-snug line-clamp-2 whitespace-normal break-words">
                                                     {job.title}
                                                 </h3>
 
@@ -36390,14 +36391,14 @@ const SmartPhoneAction = ({ phone }) => {
                                                     <span className="font-bold text-gray-700 dark:text-gray-200">{job.company}</span>
                                                     <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap">{job.jobType}</span>
                                                     {job.status !== 'Approved' && <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 text-[9px] font-bold uppercase whitespace-nowrap">{job.status}</span>}
-                                                    <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 inline-flex items-center gap-1 whitespace-nowrap">
+                                                    <span className="text-[11px] font-semibold text-gray-600 inline-flex items-center gap-1 whitespace-nowrap">
                                                         <Icon name="map-pin" className="w-3 h-3 text-rose-500 shrink-0" />
                                                         <span className="truncate max-w-[180px] sm:max-w-[240px]">{job.location}</span>
                                                     </span>
                                                 </div>
 
                                                 {/* 2-Line Description */}
-                                                <p className="text-xs sm:text-[13px] text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
+                                                <p className="text-xs sm:text-[13px] text-gray-600 line-clamp-2 leading-relaxed">
                                                     {job.description}
                                                 </p>
 
@@ -36715,35 +36716,72 @@ const SmartPhoneAction = ({ phone }) => {
             };
             const downloadReceipt = (t) => {
                 try {
-                    const cv = document.createElement('canvas'); cv.width = 900; cv.height = 1180;
+                    const W = 1240, H = 1754;
+                    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
                     const x = cv.getContext('2d');
-                    x.fillStyle = '#ffffff'; x.fillRect(0,0,900,1180);
-                    x.fillStyle = '#005fb8'; x.fillRect(0,0,900,150);
-                    x.fillStyle = '#ffffff'; x.font = 'bold 40px sans-serif'; x.textAlign = 'center';
-                    x.fillText('Faridpur IT Institute', 450, 68);
-                    x.font = '24px sans-serif'; x.fillText('Official E-Payment Receipt', 450, 112);
-                    x.textAlign = 'left'; x.fillStyle = '#111827';
+                    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+                    // Watermark
+                    x.save(); x.translate(W/2, H/2); x.rotate(-Math.PI/6);
+                    x.font = 'bold 92px sans-serif'; x.textAlign = 'center';
+                    x.fillStyle = 'rgba(0,95,184,0.07)';
+                    x.fillText('FARIDPUR IT INSTITUTE', 0, -160);
+                    x.fillText('OFFICIAL RECEIPT', 0, 60);
+                    x.fillText('FARIDPUR IT INSTITUTE', 0, 280);
+                    x.restore();
+                    // Header (exam-result style)
+                    const hg = x.createLinearGradient(0, 0, W, 0);
+                    hg.addColorStop(0, '#003d73'); hg.addColorStop(0.55, '#005fb8'); hg.addColorStop(1, '#7c3aed');
+                    x.fillStyle = hg; x.fillRect(0, 0, W, 250);
+                    x.fillStyle = '#e2136e'; x.fillRect(0, 250, W, 10);
+                    x.textAlign = 'center'; x.fillStyle = '#ffffff';
+                    x.font = 'bold 64px sans-serif'; x.fillText('Faridpur IT Institute', W/2, 105);
+                    x.font = '30px sans-serif'; x.fillText('Inspire to learn, learn to inspire', W/2, 155);
+                    x.font = 'bold 36px sans-serif'; x.fillText('OFFICIAL E-PAYMENT RECEIPT', W/2, 215);
+                    // Receipt meta bar
+                    x.fillStyle = '#eef4fb'; x.fillRect(70, 310, W-140, 92);
+                    x.strokeStyle = '#005fb8'; x.lineWidth = 2; x.strokeRect(70, 310, W-140, 92);
+                    x.textAlign = 'left'; x.fillStyle = '#003d73'; x.font = 'bold 30px sans-serif';
+                    x.fillText('Receipt ID: ' + (t.receiptId || '-'), 100, 368);
+                    x.textAlign = 'right'; x.fillText(String(t.status || '').toUpperCase(), W-100, 368);
+                    // Rows
                     const rows = [
-                        ['Receipt ID', t.receiptId || '-'], ['Student', t.name || '-'],
-                        ['Student ID', t.studentId || t.userId || '-'], ['Campaign / Fee', t.campaignTitle || '-'],
-                        ['Course', t.course || '-'], ['Fee', 'Tk ' + Number(t.amount).toLocaleString()],
+                        ['Student Name', t.name || '-'], ['Student ID', t.studentId || t.userId || '-'],
+                        ['Campaign / Fee', t.campaignTitle || '-'], ['Course', t.course || '-'],
+                        ['Fee Amount', 'Tk ' + Number(t.amount).toLocaleString()],
                         ['bKash/Nagad Charge (2%)', 'Tk ' + Number(t.charge).toLocaleString()],
                         ['Total Paid', 'Tk ' + Number(t.total).toLocaleString()],
-                        ['Method', t.method || '-'], ['TrxID', t.trxId || '-'],
-                        ['Sender Number', t.senderNumber || '-'], ['Status', String(t.status || '').toUpperCase()],
-                        ['Submitted', t.submittedAt || '-']
+                        ['Payment Method', t.method || '-'], ['TrxID', t.trxId || '-'],
+                        ['Sender Number', t.senderNumber || '-'], ['Submitted At', t.submittedAt || '-']
                     ];
-                    let y = 230;
-                    rows.forEach(([k,v]) => {
-                        x.font = '24px sans-serif'; x.fillStyle = '#6b7280'; x.fillText(k, 70, y);
-                        x.font = 'bold 26px sans-serif'; x.fillStyle = '#111827'; x.textAlign = 'right';
-                        x.fillText(String(v).slice(0,42), 830, y); x.textAlign = 'left';
-                        x.strokeStyle = '#e5e7eb'; x.beginPath(); x.moveTo(70,y+18); x.lineTo(830,y+18); x.stroke();
-                        y += 62;
+                    let y = 500;
+                    rows.forEach(([k, v], i) => {
+                        if (i % 2 === 0) { x.fillStyle = '#f7fafc'; x.fillRect(70, y-44, W-140, 76); }
+                        x.textAlign = 'left'; x.font = '30px sans-serif'; x.fillStyle = '#374151';
+                        x.fillText(k, 100, y);
+                        x.textAlign = 'right'; x.font = 'bold 32px sans-serif'; x.fillStyle = '#111827';
+                        x.fillText(String(v).slice(0, 40), W-100, y);
+                        x.strokeStyle = '#dbe4ee'; x.lineWidth = 1;
+                        x.beginPath(); x.moveTo(70, y+30); x.lineTo(W-70, y+30); x.stroke();
+                        y += 92;
                     });
-                    x.textAlign = 'center'; x.font = 'bold 25px sans-serif'; x.fillStyle = '#b91c1c';
-                    x.fillText('Send this receipt to official WhatsApp 01642890942', 450, y + 30);
-                    x.fillText('or email info@faridpurit.com for fast approval.', 450, y + 72);
+                    // Direction box
+                    y += 30;
+                    x.fillStyle = '#fff7ed'; x.fillRect(70, y, W-140, 170);
+                    x.strokeStyle = '#f59e0b'; x.lineWidth = 3; x.strokeRect(70, y, W-140, 170);
+                    x.textAlign = 'center'; x.fillStyle = '#92400e'; x.font = 'bold 34px sans-serif';
+                    x.fillText('For fast approval, send this receipt to', W/2, y+58);
+                    x.fillStyle = '#111827'; x.font = 'bold 38px sans-serif';
+                    x.fillText('Official WhatsApp: 01642890942', W/2, y+112);
+                    x.font = 'bold 32px sans-serif';
+                    x.fillText('or Email: info@faridpurit.com', W/2, y+152);
+                    // Footer
+                    const fg = x.createLinearGradient(0, 0, W, 0);
+                    fg.addColorStop(0, '#003d73'); fg.addColorStop(1, '#7c3aed');
+                    x.fillStyle = fg; x.fillRect(0, H-150, W, 150);
+                    x.fillStyle = '#ffffff'; x.font = '28px sans-serif';
+                    x.fillText('Faridpur IT Institute  |  WhatsApp: 01642890942  |  info@faridpurit.com', W/2, H-88);
+                    x.font = '24px sans-serif';
+                    x.fillText('This is a computer-generated receipt. Verify TrxID before approval.', W/2, H-42);
                     const a = document.createElement('a');
                     a.download = 'FIT-EPayment-Receipt-' + (t.receiptId || t.trxId || 'receipt') + '.png';
                     a.href = cv.toDataURL('image/png'); a.click();
@@ -36783,7 +36821,7 @@ const SmartPhoneAction = ({ phone }) => {
                     submitted: ['যাচাই চলছে', 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-400/40'],
                     approved: ['Approved', 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/40'],
                     rejected: ['Rejected', 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400/40'],
-                    released: ['Released', 'bg-gray-500/15 text-gray-600 dark:text-gray-300 border-gray-400/40']
+                    released: ['Released', 'bg-gray-500/15 text-gray-700 border-gray-400/40']
                 };
                 const m = map[s] || map.pending;
                 return <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${m[1]}`}>{m[0]}</span>;
@@ -36794,20 +36832,20 @@ const SmartPhoneAction = ({ phone }) => {
 
             const receiptModal = receipt && (
                 <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setReceipt(null)}>
-                    <div className="w-full max-w-sm glass-panel rounded-3xl p-6 space-y-3 text-gray-900 dark:text-gray-100" onClick={e => e.stopPropagation()}>
+                    <div className="w-full max-w-sm bg-white border border-gray-200 shadow-sm rounded-3xl p-6 space-y-3 text-gray-900 dark:text-gray-100" onClick={e => e.stopPropagation()}>
                         <div className="text-center space-y-1">
                             <h3 className="text-lg font-extrabold">Faridpur IT Institute</h3>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">ই-পেমেন্ট রশিদ • {receipt.receiptId || '—'}</p>
+                            <p className="text-xs text-gray-600">ই-পেমেন্ট রশিদ • {receipt.receiptId || '—'}</p>
                         </div>
                         <div className="text-sm space-y-1.5">
-                            <div className="flex justify-between gap-3"><span className="text-gray-500 dark:text-gray-400">নাম</span><strong className="text-right">{receipt.name}</strong></div>
-                            <div className="flex justify-between gap-3"><span className="text-gray-500 dark:text-gray-400">Student ID</span><strong>{receipt.studentId || receipt.userId}</strong></div>
-                            <div className="flex justify-between gap-3"><span className="text-gray-500 dark:text-gray-400">ফি</span><strong className="text-right">{receipt.campaignTitle}</strong></div>
-                            <div className="flex justify-between gap-3"><span className="text-gray-500 dark:text-gray-400">মূল ফি + ২% চার্জ</span><span>৳{Number(receipt.amount).toLocaleString()} + ৳{Number(receipt.charge).toLocaleString()}</span></div>
-                            <div className="flex justify-between gap-3"><span className="text-gray-500 dark:text-gray-400">মোট</span><strong>৳{Number(receipt.total).toLocaleString()}</strong></div>
-                            <div className="flex justify-between gap-3"><span className="text-gray-500 dark:text-gray-400">মাধ্যম / TrxID</span><strong>{receipt.method} • {receipt.trxId}</strong></div>
-                            <div className="flex justify-between gap-3"><span className="text-gray-500 dark:text-gray-400">তারিখ</span><span>{receipt.submittedAt || '—'}</span></div>
-                            <div className="flex justify-between gap-3 items-center"><span className="text-gray-500 dark:text-gray-400">অবস্থা</span>{statusBadge(receipt.status)}</div>
+                            <div className="flex justify-between gap-3"><span className="text-gray-600">নাম</span><strong className="text-right">{receipt.name}</strong></div>
+                            <div className="flex justify-between gap-3"><span className="text-gray-600">Student ID</span><strong>{receipt.studentId || receipt.userId}</strong></div>
+                            <div className="flex justify-between gap-3"><span className="text-gray-600">ফি</span><strong className="text-right">{receipt.campaignTitle}</strong></div>
+                            <div className="flex justify-between gap-3"><span className="text-gray-600">মূল ফি + ২% চার্জ</span><span>৳{Number(receipt.amount).toLocaleString()} + ৳{Number(receipt.charge).toLocaleString()}</span></div>
+                            <div className="flex justify-between gap-3"><span className="text-gray-600">মোট</span><strong>৳{Number(receipt.total).toLocaleString()}</strong></div>
+                            <div className="flex justify-between gap-3"><span className="text-gray-600">মাধ্যম / TrxID</span><strong>{receipt.method} • {receipt.trxId}</strong></div>
+                            <div className="flex justify-between gap-3"><span className="text-gray-600">তারিখ</span><span>{receipt.submittedAt || '—'}</span></div>
+                            <div className="flex justify-between gap-3 items-center"><span className="text-gray-600">অবস্থা</span>{statusBadge(receipt.status)}</div>
                         </div>
                         <div className="rounded-2xl bg-amber-500/10 border border-amber-400/50 p-3 text-center text-sm font-bold text-amber-800 dark:text-amber-200">দ্রুত approval পেতে এই রশিদটি download করে অফিসের official WhatsApp 01642890942 অথবা info@faridpurit.com email-এ send করুন।</div>
                         <button onClick={() => downloadReceipt(receipt)} className="w-full py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600">রশিদ Download করুন (PNG)</button>
@@ -36820,47 +36858,47 @@ const SmartPhoneAction = ({ phone }) => {
                 </div>
             );
 
-            if (loading) return <div className="glass-panel rounded-3xl p-8 text-center text-gray-600 dark:text-gray-300">ই-পেমেন্ট লোড হচ্ছে…</div>;
+            if (loading) return <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-8 text-center text-gray-700">ই-পেমেন্ট লোড হচ্ছে…</div>;
 
             if (!isAdmin) {
                 const pending = myTargets.filter(t => ['pending', 'submitted', 'rejected'].includes(t.status));
                 const done = myTargets.filter(t => t.status === 'approved');
                 return (
-                    <div className="w-full bg-white rounded-none sm:rounded-3xl -mx-3 sm:mx-0 px-3 sm:px-6 py-5 space-y-4 min-h-[70vh]">
+                    <div className="w-full bg-white text-gray-900 rounded-none sm:rounded-3xl -mx-3 sm:mx-0 px-3 sm:px-6 py-5 space-y-4 min-h-[70vh]">
                         {receiptModal}
-                        <div className="glass-panel rounded-3xl p-6 text-center space-y-2">
+                        <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-6 text-center space-y-2">
                             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/25 to-violet-500/25 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto border border-white/50">
                                 <Icon name="lock" className="w-7 h-7" />
                             </div>
-                            <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white">ই-পেমেন্ট — ফি পরিশোধ করুন</h2>
-                            <p className="text-sm text-gray-600 dark:text-gray-300">আপনার বকেয়া/ফি পরিশোধ করুন। পেমেন্ট approve হলেই অ্যাপের সব সেকশন আবার ব্যবহার করতে পারবেন।</p>
+                            <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900">ই-পেমেন্ট — ফি পরিশোধ করুন</h2>
+                            <p className="text-sm text-gray-700">আপনার বকেয়া/ফি পরিশোধ করুন। পেমেন্ট approve হলেই অ্যাপের সব সেকশন আবার ব্যবহার করতে পারবেন।</p>
                         </div>
                         {pending.length === 0 && (
                             locked ? (
-                                <div className="glass-panel rounded-3xl p-6 text-center space-y-3">
+                                <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-6 text-center space-y-3">
                                     <p className="font-bold text-gray-700 dark:text-gray-200">আপনার ফি-এর তথ্য লোড হচ্ছে…</p>
                                     <button onClick={load} className="px-5 py-2.5 rounded-xl font-bold text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">আবার চেষ্টা করুন</button>
                                 </div>
                             ) : (
-                                <div className="glass-panel rounded-3xl p-6 text-center text-emerald-700 dark:text-emerald-300 font-bold">আপনার কোনো বকেয়া ফি নেই। ধন্যবাদ!</div>
+                                <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-6 text-center text-emerald-700 dark:text-emerald-300 font-bold">আপনার কোনো বকেয়া ফি নেই। ধন্যবাদ!</div>
                             )
                         )}
                         {pending.map(t => {
                             const f = payForms[t.id] || { method: 'bKash', trxId: '', senderNumber: '' };
                             const setF = (patch) => setPayForms(prev => ({ ...prev, [t.id]: { ...f, ...patch } }));
                             return (
-                                <div key={t.id} className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
+                                <div key={t.id} className="bg-white border border-gray-200 shadow-sm rounded-3xl p-5 sm:p-6 space-y-4">
                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                         <div>
-                                            <h3 className="font-extrabold text-gray-900 dark:text-white">{t.campaignTitle}</h3>
-                                            <p className="text-xs text-gray-500 dark:text-gray-400">{t.name} • {t.studentId || t.userId}</p>
+                                            <h3 className="font-extrabold text-gray-900">{t.campaignTitle}</h3>
+                                            <p className="text-xs text-gray-600">{t.name} • {t.studentId || t.userId}</p>
                                         </div>
                                         {statusBadge(t.status)}
                                     </div>
                                     <div className="rounded-2xl border border-white/50 dark:border-white/10 p-4 space-y-1.5 text-sm">
-                                        <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">মূল ফি</span><span>৳{Number(t.amount).toLocaleString()}</span></div>
-                                        <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">বিকাশ/নগদ চার্জ (২%)</span><span>৳{Number(t.charge).toLocaleString()}</span></div>
-                                        <div className="flex justify-between font-extrabold text-base"><span>মোট পরিশোধযোগ্য</span><span className="text-[#005fb8] dark:text-sky-300">৳{Number(t.total).toLocaleString()}</span></div>
+                                        <div className="flex justify-between"><span className="text-gray-600">মূল ফি</span><span>৳{Number(t.amount).toLocaleString()}</span></div>
+                                        <div className="flex justify-between"><span className="text-gray-600">বিকাশ/নগদ চার্জ (২%)</span><span>৳{Number(t.charge).toLocaleString()}</span></div>
+                                        <div className="flex justify-between font-extrabold text-base"><span>মোট পরিশোধযোগ্য</span><span className="text-[#005fb8] text-[#005fb8]">৳{Number(t.total).toLocaleString()}</span></div>
                                     </div>
                                     {t.status === 'rejected' && t.rejectReason && (
                                         <div className="rounded-2xl bg-rose-500/10 border border-rose-400/40 p-3 text-sm text-rose-700 dark:text-rose-300">আগের পেমেন্ট reject হয়েছে: {t.rejectReason}</div>
@@ -36893,6 +36931,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             exitDesc="ফি পরিশোধ সম্পন্ন না করা পর্যন্ত অ্যাপের অন্য সেকশন ব্যবহার করা যাবে না।"
                                             stayBtnText="না, ফি পরিশোধ করব"
                                             inlineMode={true}
+                                            keepInterface={true}
                                             initialExtraFields={{ name: t.name || auth?.name || '', phone: t.phone || '', email: t.email || auth?.email || '', senderPhone: t.phone || '' }}
                                             addToast={addToast}
                                             onVerifySubmit={async (payload) => {
@@ -36907,19 +36946,19 @@ const SmartPhoneAction = ({ phone }) => {
                             );
                         })}
                         {done.length > 0 && (
-                            <div className="glass-panel rounded-3xl p-5 space-y-2">
-                                <h3 className="font-extrabold text-gray-900 dark:text-white">পরিশোধিত ফি</h3>
+                            <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-5 space-y-2">
+                                <h3 className="font-extrabold text-gray-900">পরিশোধিত ফি</h3>
                                 {done.map(t => (
                                     <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 text-sm py-1.5">
                                         <span>{t.campaignTitle} — ৳{Number(t.total).toLocaleString()}</span>
-                                        <span className="flex items-center gap-2">{statusBadge(t.status)}<button onClick={() => setReceipt(t)} className="font-bold text-[#005fb8] dark:text-sky-300">রশিদ</button></span>
+                                        <span className="flex items-center gap-2">{statusBadge(t.status)}<button onClick={() => setReceipt(t)} className="font-bold text-[#005fb8] text-[#005fb8]">রশিদ</button></span>
                                     </div>
                                 ))}
                             </div>
                         )}
-                        <div className="glass-panel rounded-3xl p-5 text-center text-sm text-gray-700 dark:text-gray-200 space-y-1">
+                        <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-5 text-center text-sm text-gray-700 dark:text-gray-200 space-y-1">
                             <p className="font-bold">নোটিশ: আপনার ফি পরিশোধ করুন এবং রশিদ অফিসে জমা দিন।</p>
-                            <p>WhatsApp: <a className="font-bold text-[#005fb8] dark:text-sky-300" href="https://wa.me/8801642890942" target="_blank" rel="noreferrer">01642890942</a> • Email: <a className="font-bold text-[#005fb8] dark:text-sky-300" href="mailto:info@faridpurit.com">info@faridpurit.com</a></p>
+                            <p>WhatsApp: <a className="font-bold text-[#005fb8] text-[#005fb8]" href="https://wa.me/8801642890942" target="_blank" rel="noreferrer">01642890942</a> • Email: <a className="font-bold text-[#005fb8] text-[#005fb8]" href="mailto:info@faridpurit.com">info@faridpurit.com</a></p>
                         </div>
                     </div>
                 );
@@ -36930,15 +36969,15 @@ const SmartPhoneAction = ({ phone }) => {
                     {receiptModal}
                     <div className="rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 shadow-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white flex items-center gap-2"><Icon name="credit-card" className="w-6 h-6 text-[#005fb8] dark:text-sky-300" /> ই-পেমেন্ট</h2>
-                            <span className="text-xs text-gray-500 dark:text-gray-400">Campaign বানিয়ে student select করলেই তারা lock হয়ে যাবে, email-ও যাবে</span>
+                            <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 flex items-center gap-2"><Icon name="credit-card" className="w-6 h-6 text-[#005fb8] text-[#005fb8]" /> ই-পেমেন্ট</h2>
+                            <span className="text-xs text-gray-600">Campaign বানিয়ে student select করলেই তারা lock হয়ে যাবে, email-ও যাবে</span>
                         </div>
                         <div className="grid sm:grid-cols-2 gap-3">
-                            <input value={form.title} onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))} placeholder="পেমেন্ট টাইটেল (যেমন: পরীক্ষার রেজিস্ট্রেশন ফি)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 dark:text-white outline-none" />
-                            <input type="number" min="1" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="টাকার পরিমাণ (যেমন: 700)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 dark:text-white outline-none" />
+                            <input value={form.title} onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))} placeholder="পেমেন্ট টাইটেল (যেমন: পরীক্ষার রেজিস্ট্রেশন ফি)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 outline-none" />
+                            <input type="number" min="1" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="টাকার পরিমাণ (যেমন: 700)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 outline-none" />
                         </div>
                         {formAmount > 0 && (
-                            <p className="text-sm text-gray-700 dark:text-gray-200">মূল ফি ৳{formAmount.toLocaleString()} + ২% চার্জ ৳{formCharge.toLocaleString()} = <strong className="text-[#005fb8] dark:text-sky-300">মোট ৳{formTotal.toLocaleString()}</strong></p>
+                            <p className="text-sm text-gray-700 dark:text-gray-200">মূল ফি ৳{formAmount.toLocaleString()} + ২% চার্জ ৳{formCharge.toLocaleString()} = <strong className="text-[#005fb8] text-[#005fb8]">মোট ৳{formTotal.toLocaleString()}</strong></p>
                         )}
                         <div className="space-y-2">
                             <div className="flex flex-wrap items-center gap-2">
@@ -36959,13 +36998,13 @@ const SmartPhoneAction = ({ phone }) => {
                                 </div>
                             )}
                             <div className="max-h-64 overflow-y-auto rounded-2xl border border-white/50 dark:border-white/10 divide-y divide-white/40 dark:divide-white/5">
-                                {filteredUsers.length === 0 && <p className="p-4 text-sm text-gray-500 dark:text-gray-400">কোনো student পাওয়া যায়নি।</p>}
+                                {filteredUsers.length === 0 && <p className="p-4 text-sm text-gray-600">কোনো student পাওয়া যায়নি।</p>}
                                 {filteredUsers.map(u => (
                                     <label key={u.userId} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-white/40 dark:hover:bg-white/5">
                                         <input type="checkbox" checked={form.userIds.includes(u.userId)} onChange={() => toggleUser(u.userId)} className="w-4 h-4 accent-[#005fb8]" />
                                         <span className="flex-1 min-w-0">
-                                            <span className="block font-bold text-sm text-gray-900 dark:text-white truncate">{u.name} {u.studentId ? <span className="text-gray-400 font-semibold">({u.studentId})</span> : null}</span>
-                                            <span className="block text-xs text-gray-500 dark:text-gray-400 truncate">{u.course} • {u.email || 'email নেই'} • {u.phone || ''}</span>
+                                            <span className="block font-bold text-sm text-gray-900 truncate">{u.name} {u.studentId ? <span className="text-gray-400 font-semibold">({u.studentId})</span> : null}</span>
+                                            <span className="block text-xs text-gray-600 truncate">{u.course} • {u.email || 'email নেই'} • {u.phone || ''}</span>
                                         </span>
                                     </label>
                                 ))}
@@ -36980,14 +37019,14 @@ const SmartPhoneAction = ({ phone }) => {
                     </div>
 
                     <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
-                        {campaigns.length === 0 && <div className="glass-panel rounded-3xl p-6 text-gray-500 dark:text-gray-400">এখনো কোনো campaign নেই।</div>}
+                        {campaigns.length === 0 && <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-6 text-gray-600">এখনো কোনো campaign নেই।</div>}
                         {campaigns.map(c => (
-                            <div key={c.id} className="glass-panel rounded-3xl p-5 space-y-2">
+                            <div key={c.id} className="bg-white border border-gray-200 shadow-sm rounded-3xl p-5 space-y-2">
                                 <div className="flex items-start justify-between gap-2">
-                                    <h3 className="font-extrabold text-gray-900 dark:text-white">{c.title}</h3>
-                                    <span className="font-extrabold text-[#005fb8] dark:text-sky-300 whitespace-nowrap">৳{Number(c.total).toLocaleString()}</span>
+                                    <h3 className="font-extrabold text-gray-900">{c.title}</h3>
+                                    <span className="font-extrabold text-[#005fb8] text-[#005fb8] whitespace-nowrap">৳{Number(c.total).toLocaleString()}</span>
                                 </div>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">মূল ৳{Number(c.amount).toLocaleString()} + ২% ৳{Number(c.charge).toLocaleString()} • {c.createdAt}</p>
+                                <p className="text-xs text-gray-600">মূল ৳{Number(c.amount).toLocaleString()} + ২% ৳{Number(c.charge).toLocaleString()} • {c.createdAt}</p>
                                 <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
                                     <span className="px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-400/40">Selected {c.selectedCount}</span>
                                     <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-400/40">Pending {c.pendingCount}</span>
@@ -37002,9 +37041,9 @@ const SmartPhoneAction = ({ phone }) => {
                         ))}
                     </div>
 
-                    <div className="glass-panel rounded-3xl p-5 sm:p-6 space-y-3">
+                    <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-5 sm:p-6 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="font-extrabold text-gray-900 dark:text-white">পেমেন্ট জমা ও যাচাই</h3>
+                            <h3 className="font-extrabold text-gray-900">পেমেন্ট জমা ও যাচাই</h3>
                             <div className="flex flex-wrap gap-1.5">
                                 {[['submitted', 'যাচাই বাকি'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'সব']].map(([key, label]) => (
                                     <button key={key} onClick={() => setFilter(key)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${filter === key ? 'text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed] border-transparent' : 'border-white/60 dark:border-white/20 text-gray-700 dark:text-gray-200'}`}>{label}</button>
@@ -37024,15 +37063,15 @@ const SmartPhoneAction = ({ phone }) => {
                                 <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('pending')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 disabled:opacity-50">Bulk Pending</button>
                             </div>
                         )}
-                        {visibleTargets.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">এই অবস্থায় কোনো পেমেন্ট নেই।</p>}
+                        {visibleTargets.length === 0 && <p className="text-sm text-gray-600">এই অবস্থায় কোনো পেমেন্ট নেই।</p>}
                         <div className="space-y-2">
                             {visibleTargets.map(t => (
                                 <div key={t.id} className="rounded-2xl border border-gray-200 bg-white p-4 flex flex-col lg:flex-row lg:items-center gap-3">
                                     <input type="checkbox" className="w-5 h-5 accent-[#005fb8] shrink-0" checked={bulkIds.includes(t.id)} onChange={e => setBulkIds(prev => e.target.checked ? [...new Set([...prev, t.id])] : prev.filter(id => id !== t.id))} />
                                     <div className="flex-1 min-w-0 space-y-0.5">
-                                        <p className="font-bold text-gray-900 dark:text-white truncate">{t.name} <span className="text-gray-400 font-semibold text-xs">({t.studentId || t.userId})</span></p>
-                                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{t.campaignTitle} • মোট ৳{Number(t.total).toLocaleString()} (মূল ৳{Number(t.amount).toLocaleString()} + ২% ৳{Number(t.charge).toLocaleString()})</p>
-                                        {t.trxId && <p className="text-xs text-gray-600 dark:text-gray-300">{t.method} • TrxID: <strong>{t.trxId}</strong>{t.senderNumber ? ` • ${t.senderNumber}` : ''} • {t.submittedAt}</p>}
+                                        <p className="font-bold text-gray-900 truncate">{t.name} <span className="text-gray-400 font-semibold text-xs">({t.studentId || t.userId})</span></p>
+                                        <p className="text-xs text-gray-600 truncate">{t.campaignTitle} • মোট ৳{Number(t.total).toLocaleString()} (মূল ৳{Number(t.amount).toLocaleString()} + ২% ৳{Number(t.charge).toLocaleString()})</p>
+                                        {t.trxId && <p className="text-xs text-gray-700">{t.method} • TrxID: <strong>{t.trxId}</strong>{t.senderNumber ? ` • ${t.senderNumber}` : ''} • {t.submittedAt}</p>}
                                         {t.status === 'rejected' && t.rejectReason && <p className="text-xs text-rose-600 dark:text-rose-300">{t.rejectReason}</p>}
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
@@ -37051,11 +37090,11 @@ const SmartPhoneAction = ({ phone }) => {
                         </div>
                     </div>
                     {rejectTarget && (
-                        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setRejectTarget(null)}>
-                            <div className="glass-panel rounded-3xl p-5 w-full max-w-md space-y-3" onClick={e => e.stopPropagation()}>
-                                <h4 className="font-extrabold text-gray-900 dark:text-white">Payment Reject করুন</h4>
-                                <p className="text-sm text-gray-600 dark:text-gray-300">{rejectTarget.name} — {rejectTarget.campaignTitle} (৳{Number(rejectTarget.total).toLocaleString()})</p>
-                                <label className="block text-xs font-bold text-gray-600 dark:text-gray-300">Reject করার কারণ (student দেখতে পাবে)</label>
+                        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black/45 backdrop-blur-2xl" onClick={() => setRejectTarget(null)}>
+                            <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-5 w-full max-w-md space-y-3" onClick={e => e.stopPropagation()}>
+                                <h4 className="font-extrabold text-gray-900">Payment Reject করুন</h4>
+                                <p className="text-sm text-gray-700">{rejectTarget.name} — {rejectTarget.campaignTitle} (৳{Number(rejectTarget.total).toLocaleString()})</p>
+                                <label className="block text-xs font-bold text-gray-700">Reject করার কারণ (student দেখতে পাবে)</label>
                                 <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)} rows={3} className="w-full input-style px-3 py-2.5 text-sm" />
                                 <div className="flex gap-2 justify-end">
                                     <button onClick={() => setRejectTarget(null)} className="px-4 py-2 rounded-xl text-sm font-bold bg-white/60 dark:bg-white/10 border border-gray-200 dark:border-white/10">বাতিল</button>
@@ -37065,10 +37104,10 @@ const SmartPhoneAction = ({ phone }) => {
                         </div>
                     )}
                     {deleteTarget && (
-                        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setDeleteTarget(null)}>
-                            <div className="glass-panel rounded-3xl p-5 w-full max-w-md space-y-3" onClick={e => e.stopPropagation()}>
-                                <h4 className="font-extrabold text-gray-900 dark:text-white">Campaign Delete করবেন?</h4>
-                                <p className="text-sm text-gray-600 dark:text-gray-300">"{deleteTarget.title}" delete করলে pending student-রা সবাই release পেয়ে যাবে।</p>
+                        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black/45 backdrop-blur-2xl" onClick={() => setDeleteTarget(null)}>
+                            <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-5 w-full max-w-md space-y-3" onClick={e => e.stopPropagation()}>
+                                <h4 className="font-extrabold text-gray-900">Campaign Delete করবেন?</h4>
+                                <p className="text-sm text-gray-700">"{deleteTarget.title}" delete করলে pending student-রা সবাই release পেয়ে যাবে।</p>
                                 <div className="flex gap-2 justify-end">
                                     <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-xl text-sm font-bold bg-white/60 dark:bg-white/10 border border-gray-200 dark:border-white/10">বাতিল</button>
                                     <button onClick={() => deleteCampaign(deleteTarget)} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-rose-500 to-red-600">Delete করুন</button>
@@ -39739,37 +39778,37 @@ const [courseModules, setCourseModules] = useState([]);
                                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold uppercase tracking-wider">
                                      Access Locked • 30+ Days Overdue
                                  </span>
-                                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white leading-snug">
+                                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900 leading-snug">
                                      আগে বকেয়া পরিশোধ করুন
                                  </h2>
-                                 <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                                     প্রিয় <strong className="text-gray-900 dark:text-white">{activeDueLock.studentName || auth?.name}</strong>, আপনার ভর্তির দিন থেকে <strong className="text-rose-600 dark:text-rose-400 font-numbers">{activeDueLock.daysPassed} দিন</strong> পার হয়ে গেছে কিন্তু এখনো বকেয়া পরিশোধ করা হয়নি। আগে বকেয়া পরিশোধ করুন, তাহলে আপনি আবার অ্যাপের সব ফিচারে অ্যাক্সেস ফিরে পাবেন।
+                                 <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                                     প্রিয় <strong className="text-gray-900">{activeDueLock.studentName || auth?.name}</strong>, আপনার ভর্তির দিন থেকে <strong className="text-rose-600 dark:text-rose-400 font-numbers">{activeDueLock.daysPassed} দিন</strong> পার হয়ে গেছে কিন্তু এখনো বকেয়া পরিশোধ করা হয়নি। আগে বকেয়া পরিশোধ করুন, তাহলে আপনি আবার অ্যাপের সব ফিচারে অ্যাক্সেস ফিরে পাবেন।
                                  </p>
                              </div>
 
                              <div className="p-4 rounded-2xl bg-rose-500/[0.07] dark:bg-rose-500/[0.12] border border-rose-200/70 dark:border-rose-500/25 space-y-2 text-xs text-left">
                                  <div className="flex justify-between items-center pb-2 border-b border-rose-200/60 dark:border-white/10">
-                                     <span className="text-gray-600 dark:text-gray-300 font-semibold">মোট বকেয়া (Due Amount)</span>
+                                     <span className="text-gray-700 font-semibold">মোট বকেয়া (Due Amount)</span>
                                      <span className="text-xl font-numbers font-extrabold text-rose-600 dark:text-rose-400">
                                          ৳{Number(activeDueLock.dueAmount || 0).toLocaleString()}
                                      </span>
                                  </div>
                                  {activeDueLock.course && (
                                      <div className="flex justify-between items-center gap-2">
-                                         <span className="text-gray-500 dark:text-gray-400">কোর্স</span>
+                                         <span className="text-gray-600">কোর্স</span>
                                          <span className="font-bold text-gray-800 dark:text-gray-200 truncate">{activeDueLock.course}</span>
                                      </div>
                                  )}
                                  {activeDueLock.admissionDate && (
                                      <div className="flex justify-between items-center gap-2">
-                                         <span className="text-gray-500 dark:text-gray-400">ভর্তির তারিখ</span>
+                                         <span className="text-gray-600">ভর্তির তারিখ</span>
                                          <span className="font-numbers font-bold text-gray-800 dark:text-gray-200">
                                              {moment(activeDueLock.admissionDate, 'YYYY-MM-DD').format('DD MMM YYYY')}
                                          </span>
                                      </div>
                                  )}
-                                 <div className="pt-2 border-t border-rose-200/60 dark:border-white/10 text-[11px] text-gray-600 dark:text-gray-300">
-                                     bKash / Nagad ({paymentConfig?.accountType || 'Personal'}): <strong className="font-mono-code text-gray-900 dark:text-white">{paymentConfig?.bkash || '01642890942'}</strong>
+                                 <div className="pt-2 border-t border-rose-200/60 dark:border-white/10 text-[11px] text-gray-700">
+                                     bKash / Nagad ({paymentConfig?.accountType || 'Personal'}): <strong className="font-mono-code text-gray-900">{paymentConfig?.bkash || '01642890942'}</strong>
                                  </div>
                              </div>
 
@@ -39858,12 +39897,12 @@ const [courseModules, setCourseModules] = useState([]);
                                         className="w-full h-full object-contain pointer-events-none select-none"
                                     />
                                 </div>
-                                <span className="text-base font-bold tracking-tight text-gray-900 dark:text-white hide-on-collapse truncate" title="Faridpur IT Institute">Faridpur IT</span>
+                                <span className="text-base font-bold tracking-tight text-gray-900 hide-on-collapse truncate" title="Faridpur IT Institute">Faridpur IT</span>
                             </div>
                             <button className="hidden md:flex p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 shrink-0 transition-all hide-on-collapse text-gray-400 hover:text-gray-900 dark:hover:text-white" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
                                 <Icon name="align-left" className="w-5 h-5" />
                             </button>
-                            <button className="md:hidden p-1.5 rounded-lg bg-gray-100 dark:bg-white/10 shrink-0 transition-all text-gray-600 dark:text-gray-300 hover:bg-red-100 hover:text-red-500" onClick={() => setIsSidebarOpen(false)}>
+                            <button className="md:hidden p-1.5 rounded-lg bg-gray-100 dark:bg-white/10 shrink-0 transition-all text-gray-700 hover:bg-red-100 hover:text-red-500" onClick={() => setIsSidebarOpen(false)}>
                                 <Icon name="x" className="w-5 h-5" />
                             </button>
                         </div>
@@ -40189,16 +40228,16 @@ const [courseModules, setCourseModules] = useState([]);
                                     </button>
                                 )}
 
-                                <a href="#settings" onClick={() => playSound('click')} className="hidden md:flex h-8 md:h-9 items-center gap-2 px-2.5 bg-white/80 dark:bg-[#202020] text-gray-900 dark:text-white font-bold text-xs rounded-lg border border-gray-200/50 dark:border-white/5 shrink-0 whitespace-nowrap hover:bg-gray-100 dark:hover:bg-[#333] transition-colors font-sans">
+                                <a href="#settings" onClick={() => playSound('click')} className="hidden md:flex h-8 md:h-9 items-center gap-2 px-2.5 bg-white/80 dark:bg-[#202020] text-gray-900 font-bold text-xs rounded-lg border border-gray-200/50 dark:border-white/5 shrink-0 whitespace-nowrap hover:bg-gray-100 dark:hover:bg-[#333] transition-colors font-sans">
                                     <PresenceAvatarFrame userId={auth?.userId} altId={auth?.username} name={auth?.name}><UserAvatar name={auth?.name || auth?.userId || 'Admin'} size="xs" showOnline={true} /></PresenceAvatarFrame>
                                     <span className="max-w-[110px] truncate">{auth?.name || auth?.userId || 'Admin'}</span>
                                 </a>
 
-                                <button onClick={() => { playSound('click'); setIsDarkMode(!isDarkMode); }} className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center bg-white/80 dark:bg-[#202020] text-gray-600 dark:text-gray-300 rounded-lg border border-gray-200/50 dark:border-white/5 shrink-0 hover:bg-gray-100 dark:hover:bg-[#333] transition-colors">
+                                <button onClick={() => { playSound('click'); setIsDarkMode(!isDarkMode); }} className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center bg-white/80 dark:bg-[#202020] text-gray-700 rounded-lg border border-gray-200/50 dark:border-white/5 shrink-0 hover:bg-gray-100 dark:hover:bg-[#333] transition-colors">
                                     <Icon name={isDarkMode ? 'sun' : 'moon'} className="w-4 h-4" />
                                 </button>
 
-                                <button onClick={() => { playSound('click'); setShowNotiDropdown(!showNotiDropdown); }} className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center bg-white/80 dark:bg-[#202020] text-gray-600 dark:text-gray-300 rounded-lg border border-gray-200/50 dark:border-white/5 relative shrink-0 hover:bg-gray-100 dark:hover:bg-[#333] transition-colors">
+                                <button onClick={() => { playSound('click'); setShowNotiDropdown(!showNotiDropdown); }} className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center bg-white/80 dark:bg-[#202020] text-gray-700 rounded-lg border border-gray-200/50 dark:border-white/5 relative shrink-0 hover:bg-gray-100 dark:hover:bg-[#333] transition-colors">
                                     <Icon name="bell" className="w-4 h-4" />
                                     {notifications.length > 0 && <span className="absolute top-1.5 right-1.5 bg-red-500 w-2 h-2 rounded-full border border-white dark:border-[#202020]"></span>}
                                 </button>
@@ -40377,8 +40416,8 @@ const [courseModules, setCourseModules] = useState([]);
                                                 <div className="w-12 h-12 bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
                                                     <Icon name="shield-alert" className="w-6 h-6" />
                                                 </div>
-                                                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Access Restricted (প্রবেশাধিকার সংরক্ষিত)</h3>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                                                <h3 className="text-lg font-bold text-gray-900">Access Restricted (প্রবেশাধিকার সংরক্ষিত)</h3>
+                                                <p className="text-xs text-gray-600 leading-relaxed">
                                                     আপনার বর্তমান একাউন্ট রোল (<strong>{auth?.role}</strong>) থেকে এই সেকশনে প্রবেশ করার অনুমতি নেই।
                                                 </p>
                                                 <button onClick={() => { window.location.hash = 'dashboard'; }} className="bg-[#005fb8] text-white px-5 py-2 text-xs font-bold win-button">
@@ -40616,7 +40655,7 @@ const [courseModules, setCourseModules] = useState([]);
                             <a
                                 href="#dashboard"
                                 onClick={() => playSound('action')}
-                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${currentRoute === 'dashboard' ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-500 dark:text-gray-400'}`}
+                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${currentRoute === 'dashboard' ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-600'}`}
                             >
                                 {currentRoute === 'dashboard' && <span className="absolute top-0 w-7 h-[2.5px] bg-[#005fb8] dark:bg-[#facc15]" />}
                                 <Icon name="home" className="w-[19px] h-[19px]" />
@@ -40627,7 +40666,7 @@ const [courseModules, setCourseModules] = useState([]);
                             <a
                                 href="#modules"
                                 onClick={() => playSound('action')}
-                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${currentRoute === 'modules' ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-500 dark:text-gray-400'}`}
+                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${currentRoute === 'modules' ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-600'}`}
                             >
                                 {currentRoute === 'modules' && <span className="absolute top-0 w-7 h-[2.5px] bg-[#005fb8] dark:bg-[#facc15]" />}
                                 <div className="relative">
@@ -40641,7 +40680,7 @@ const [courseModules, setCourseModules] = useState([]);
                             <a
                                 href="#courses"
                                 onClick={() => playSound('action')}
-                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${currentRoute === 'courses' ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-500 dark:text-gray-400'}`}
+                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${currentRoute === 'courses' ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-600'}`}
                             >
                                 {currentRoute === 'courses' && <span className="absolute top-0 w-7 h-[2.5px] bg-[#005fb8] dark:bg-[#facc15]" />}
                                 <div className="relative">
@@ -40655,7 +40694,7 @@ const [courseModules, setCourseModules] = useState([]);
                             <a
                                 href="#community"
                                 onClick={() => playSound('action')}
-                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${currentRoute === 'community' ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-500 dark:text-gray-400'}`}
+                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${currentRoute === 'community' ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-600'}`}
                             >
                                 {currentRoute === 'community' && <span className="absolute top-0 w-7 h-[2.5px] bg-[#005fb8] dark:bg-[#facc15]" />}
                                 <div className="relative">
@@ -40669,7 +40708,7 @@ const [courseModules, setCourseModules] = useState([]);
                             <a
                                 href={auth?.role === 'Student' ? '#assignments' : '#daily-tasks'}
                                 onClick={() => playSound('action')}
-                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${['daily-tasks', 'assignments'].includes(currentRoute) ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-500 dark:text-gray-400'}`}
+                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${['daily-tasks', 'assignments'].includes(currentRoute) ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-600'}`}
                             >
                                 {['daily-tasks', 'assignments'].includes(currentRoute) && <span className="absolute top-0 w-7 h-[2.5px] bg-[#005fb8] dark:bg-[#facc15]" />}
                                 <div className="relative">
@@ -40683,7 +40722,7 @@ const [courseModules, setCourseModules] = useState([]);
                             <button
                                 type="button"
                                 onClick={() => { playSound('action'); setIsSidebarOpen(prev => !prev); }}
-                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${isSidebarOpen ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-500 dark:text-gray-400'}`}
+                                className={`relative flex flex-col items-center justify-center h-full transition-colors ${isSidebarOpen ? 'text-[#005fb8] dark:text-[#facc15]' : 'text-gray-600'}`}
                             >
                                 <Icon name="menu" className="w-[19px] h-[19px]" />
                                 <span className="text-[9px] font-bold mt-1 leading-none">Menu</span>
@@ -40696,7 +40735,7 @@ const [courseModules, setCourseModules] = useState([]);
                         <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all" onClick={() => { playSound('cancel'); setShowNotiDropdown(false); }}>
                             <div className="bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-2xl border border-white/40 dark:border-white/10 shadow-win-modal w-full max-w-[320px] rounded-2xl overflow-hidden modal-enter flex flex-col relative" style={{ fontFamily: "'Hind Siliguri', sans-serif" }} onClick={(e) => e.stopPropagation()}>
                                 
-                                <button onClick={() => { playSound('cancel'); setShowNotiDropdown(false); }} className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center bg-gray-200/50 dark:bg-black/30 hover:bg-red-500 hover:text-white text-gray-600 dark:text-gray-300 rounded-full transition-colors z-20">
+                                <button onClick={() => { playSound('cancel'); setShowNotiDropdown(false); }} className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center bg-gray-200/50 dark:bg-black/30 hover:bg-red-500 hover:text-white text-gray-700 rounded-full transition-colors z-20">
                                     <Icon name="x" className="w-3.5 h-3.5" />
                                 </button>
 
@@ -40707,11 +40746,11 @@ const [courseModules, setCourseModules] = useState([]);
                                         <Icon name={totalMyDue > 0 ? "alert-circle" : "megaphone"} className="w-6 h-6 text-white animate-pulse" />
                                     </div>
                                     
-                                    <h2 className={`text-lg font-bold mb-1.5 relative z-10 leading-tight ${totalMyDue > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white'}`}>
+                                    <h2 className={`text-lg font-bold mb-1.5 relative z-10 leading-tight ${totalMyDue > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900'}`}>
                                         {totalMyDue > 0 ? 'অ্যাক্সেস স্থগিত হতে পারে! ⚠️' : 'সফলতার পথে স্বাগতম!'}
                                     </h2>
                                     
-                                    <div className="text-gray-600 dark:text-gray-300 text-xs leading-relaxed mb-5 font-medium relative z-10">
+                                    <div className="text-gray-700 text-xs leading-relaxed mb-5 font-medium relative z-10">
                                         {totalMyDue > 0 ? (
                                             <div className="space-y-3 mt-2">
                                                 <p>আপনার অ্যাকাউন্টে <span className="text-red-600 dark:text-red-400 font-bold text-sm bg-red-50 dark:bg-red-900/30 px-2 py-0.5 rounded border border-red-200 dark:border-red-800">৳{totalMyDue}</span> পেমেন্ট বকেয়া রয়েছে।</p>
@@ -40722,7 +40761,7 @@ const [courseModules, setCourseModules] = useState([]);
                                             </div>
                                         ) : (
                                             <p>
-                                                <strong className="font-bold text-gray-900 dark:text-white">Faridpur IT Institute</strong>-এর সাথে যুক্ত থাকার জন্য ধন্যবাদ। নিয়মিত ক্লাস, AI ও এজেন্ট-বেসড প্র্যাকটিস এবং প্রজেক্টে যুক্ত থাকুন।
+                                                <strong className="font-bold text-gray-900">Faridpur IT Institute</strong>-এর সাথে যুক্ত থাকার জন্য ধন্যবাদ। নিয়মিত ক্লাস, AI ও এজেন্ট-বেসড প্র্যাকটিস এবং প্রজেক্টে যুক্ত থাকুন।
                                             </p>
                                         )}
                                     </div>
@@ -40820,8 +40859,8 @@ const [courseModules, setCourseModules] = useState([]);
                         <div className={`bg-white/95 dark:bg-[#202020]/95 backdrop-blur-2xl rounded-t-2xl md:rounded-2xl shadow-win-modal w-full max-w-lg mx-auto overflow-hidden flex flex-col border border-gray-200/50 dark:border-white/10 transition-transform duration-300 ${deliveryModal.isOpen ? 'translate-y-0 scale-100' : 'translate-y-full md:translate-y-0 md:scale-95'}`}>
                             <div className="bg-gray-50/50 dark:bg-dark-900/30 p-4 border-b border-gray-200/50 dark:border-white/5 flex justify-between items-center shrink-0">
                                 <div className="min-w-0 pr-4">
-                                    <h3 className="font-semibold text-base text-gray-900 dark:text-white flex items-center gap-2 whitespace-nowrap"><Icon name="zap" className="text-[#005fb8] dark:text-[#60cdff] w-4 h-4 shrink-0" /> Action: Delivery</h3>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5 truncate">{deliveryModal.order?.TrxID}</p>
+                                    <h3 className="font-semibold text-base text-gray-900 flex items-center gap-2 whitespace-nowrap"><Icon name="zap" className="text-[#005fb8] dark:text-[#60cdff] w-4 h-4 shrink-0" /> Action: Delivery</h3>
+                                    <p className="text-xs text-gray-600 font-mono mt-0.5 truncate">{deliveryModal.order?.TrxID}</p>
                                 </div>
                                 <button onClick={() => { playSound('click'); setDeliveryModal({isOpen:false, order:null}); }} className="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white transition-colors p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 shrink-0"><Icon name="x" className="w-5 h-5"/></button>
                             </div>
@@ -40873,7 +40912,7 @@ const [courseModules, setCourseModules] = useState([]);
                         <form onSubmit={saveTemplates} className="space-y-4">
                             <div className="glass-panel p-3 rounded-lg border border-[#005fb8]/20 flex gap-2.5">
                                 <Icon name="info" className="w-4 h-4 text-[#005fb8] dark:text-[#60cdff] shrink-0 mt-0.5" />
-                                <p className="text-xs text-gray-700 dark:text-gray-300">Use <strong className="font-semibold text-gray-900 dark:text-white">[Name]</strong> and <strong className="font-semibold text-gray-900 dark:text-white">[Product]</strong> as variables. The system will automatically replace them with the customer's actual details.</p>
+                                <p className="text-xs text-gray-700 dark:text-gray-300">Use <strong className="font-semibold text-gray-900">[Name]</strong> and <strong className="font-semibold text-gray-900">[Product]</strong> as variables. The system will automatically replace them with the customer's actual details.</p>
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5"><Icon name="message-circle" className="w-3.5 h-3.5 inline mr-1 text-green-500"/> WhatsApp Follow-up Template</label>
