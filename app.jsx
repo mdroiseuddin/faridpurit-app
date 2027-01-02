@@ -36614,7 +36614,8 @@ const SmartPhoneAction = ({ phone }) => {
             const [users, setUsers] = useState([]);
             const [myTargets, setMyTargets] = useState([]);
             const [payCfg, setPayCfg] = useState(paymentConfig || {});
-            const [form, setForm] = useState({ campaignId: '', title: '', amount: '', userIds: [] });
+            const [form, setForm] = useState({ campaignId: '', title: '', amount: '', userIds: [], variants: [], notice: 'আপনার {title} পরিশোধ করা বাকি রয়েছে। অনুগ্রহ করে অ্যাপে ঢুকে ফি পরিশোধ করুন। ফি পরিশোধ না করা পর্যন্ত অ্যাপের অন্যান্য সেকশন ব্যবহার করা যাবে না।' });
+            const [variantSel, setVariantSel] = useState({});
             const [userSearch, setUserSearch] = useState('');
             const [saving, setSaving] = useState(false);
             const [filter, setFilter] = useState('submitted');
@@ -36667,6 +36668,12 @@ const SmartPhoneAction = ({ phone }) => {
                 userIds: prev.userIds.includes(userId) ? prev.userIds.filter(id => id !== userId) : [...prev.userIds, userId]
             }));
             const courseOptions = [...new Set(users.map(u => String(u.course || '').split(',')[0].trim()).filter(Boolean))].sort();
+            const batchOptions = [...new Set(users.map(u => u.batch).filter(Boolean))].sort();
+            const groupOptions = [...new Set(users.flatMap(u => u.groups || []))].sort();
+            const selectMany = (ids) => setForm(prev => {
+                const allIn = ids.length > 0 && ids.every(id => prev.userIds.includes(id));
+                return { ...prev, userIds: allIn ? prev.userIds.filter(id => !ids.includes(id)) : [...new Set([...prev.userIds, ...ids])] };
+            });
             const filteredUsers = users.filter(u => {
                 if (courseFilter && !String(u.course || '').toLowerCase().includes(courseFilter.toLowerCase())) return false;
                 const q = userSearch.trim().toLowerCase();
@@ -36676,17 +36683,20 @@ const SmartPhoneAction = ({ phone }) => {
             const startEdit = (c) => {
                 setForm({
                     campaignId: c.id, title: c.title, amount: String(c.amount),
+                    variants: (c.variants || []).map(v => ({ label: v.label, amount: String(v.amount) })),
+                    notice: c.notice || 'আপনার {title} পরিশোধ করা বাকি রয়েছে। অনুগ্রহ করে অ্যাপে ঢুকে ফি পরিশোধ করুন। ফি পরিশোধ না করা পর্যন্ত অ্যাপের অন্যান্য সেকশন ব্যবহার করা যাবে না।',
                     userIds: targets.filter(t => t.campaignId === c.id && t.status !== 'released').map(t => t.userId)
                 });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             };
-            const resetForm = () => setForm({ campaignId: '', title: '', amount: '', userIds: [] });
+            const resetForm = () => setForm({ campaignId: '', title: '', amount: '', userIds: [], variants: [], notice: 'আপনার {title} পরিশোধ করা বাকি রয়েছে। অনুগ্রহ করে অ্যাপে ঢুকে ফি পরিশোধ করুন। ফি পরিশোধ না করা পর্যন্ত অ্যাপের অন্যান্য সেকশন ব্যবহার করা যাবে না।' });
             const saveCampaign = async () => {
                 if (!form.title.trim()) return addToast('পেমেন্টের টাইটেল দিন।', 'error');
-                if (formAmount <= 0) return addToast('সঠিক টাকার পরিমাণ দিন।', 'error');
+                const cleanVariants = (form.variants || []).map(v => ({ label: String(v.label || '').trim(), amount: Math.round(Number(v.amount) || 0) })).filter(v => v.label && v.amount > 0);
+                if (formAmount <= 0 && !cleanVariants.length) return addToast('সঠিক টাকার পরিমাণ দিন।', 'error');
                 setSaving(true);
                 try {
-                    const res = await executeAPI({ action: 'epayment_save_campaign', campaignId: form.campaignId || '', title: form.title.trim(), amount: formAmount, userIds: form.userIds, auth });
+                    const res = await executeAPI({ action: 'epayment_save_campaign', campaignId: form.campaignId || '', title: form.title.trim(), amount: cleanVariants.length ? cleanVariants[0].amount : formAmount, variants: cleanVariants, notice: form.notice || '', userIds: form.userIds, auth });
                     const data = await res.json();
                     if (data.success) { addToast(data.message || 'Campaign save হয়েছে।', 'success'); resetForm(); await load(); }
                     else addToast(data.message || 'Save ব্যর্থ হয়েছে।', 'error');
@@ -36729,72 +36739,107 @@ const SmartPhoneAction = ({ phone }) => {
             };
             const downloadReceipt = (t) => {
                 try {
-                    const W = 1240, H = 1754;
+                    const W = 1080, H = 1350;
                     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
                     const x = cv.getContext('2d');
-                    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
-                    // Watermark
-                    x.save(); x.translate(W/2, H/2); x.rotate(-Math.PI/6);
-                    x.font = 'bold 92px sans-serif'; x.textAlign = 'center';
-                    x.fillStyle = 'rgba(0,95,184,0.07)';
-                    x.fillText('FARIDPUR IT INSTITUTE', 0, -160);
-                    x.fillText('OFFICIAL RECEIPT', 0, 60);
-                    x.fillText('FARIDPUR IT INSTITUTE', 0, 280);
+                    const fmtDate = (raw) => {
+                        const d = new Date(String(raw || '').replace(' ', 'T'));
+                        if (isNaN(d.getTime())) return String(raw || '-').slice(0, 24);
+                        return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+                    };
+                    const fmtPhone = (raw) => {
+                        let v = String(raw || '').replace(/[^0-9]/g, '');
+                        if (v.length === 10 && v[0] !== '0') v = '0' + v;
+                        if (v.length === 13 && v.startsWith('880')) v = '0' + v.slice(3);
+                        return v || '-';
+                    };
+                    // Page
+                    x.fillStyle = '#f3f6fa'; x.fillRect(0, 0, W, H);
+                    // Card
+                    const cardX = 56, cardY = 48, cardW = W - 112, cardH = H - 96;
+                    x.save();
+                    x.shadowColor = 'rgba(15,23,42,0.14)'; x.shadowBlur = 36; x.shadowOffsetY = 14;
+                    x.fillStyle = '#ffffff';
+                    x.beginPath(); x.roundRect(cardX, cardY, cardW, cardH, 28); x.fill();
                     x.restore();
-                    // Header (exam-result style)
-                    const hg = x.createLinearGradient(0, 0, W, 0);
-                    hg.addColorStop(0, '#003d73'); hg.addColorStop(0.55, '#005fb8'); hg.addColorStop(1, '#7c3aed');
-                    x.fillStyle = hg; x.fillRect(0, 0, W, 250);
-                    x.fillStyle = '#e2136e'; x.fillRect(0, 250, W, 10);
+                    x.save();
+                    x.beginPath(); x.roundRect(cardX, cardY, cardW, cardH, 28); x.clip();
+                    // Watermark
+                    x.save(); x.translate(W/2, H/2); x.rotate(-Math.PI/7);
+                    x.font = '800 74px sans-serif'; x.textAlign = 'center';
+                    x.fillStyle = 'rgba(0,95,184,0.055)';
+                    x.fillText('FARIDPUR IT INSTITUTE', 0, -90);
+                    x.fillText('OFFICIAL RECEIPT', 0, 70);
+                    x.restore();
+                    // Header
+                    const hg = x.createLinearGradient(cardX, 0, cardX + cardW, 0);
+                    hg.addColorStop(0, '#003d73'); hg.addColorStop(0.6, '#005fb8'); hg.addColorStop(1, '#6d28d9');
+                    x.fillStyle = hg; x.fillRect(cardX, cardY, cardW, 196);
+                    x.fillStyle = '#e2136e'; x.fillRect(cardX, cardY + 196, cardW, 6);
                     x.textAlign = 'center'; x.fillStyle = '#ffffff';
-                    x.font = 'bold 64px sans-serif'; x.fillText('Faridpur IT Institute', W/2, 105);
-                    x.font = '30px sans-serif'; x.fillText('Inspire to learn, learn to inspire', W/2, 155);
-                    x.font = 'bold 36px sans-serif'; x.fillText('OFFICIAL E-PAYMENT RECEIPT', W/2, 215);
-                    // Receipt meta bar
-                    x.fillStyle = '#eef4fb'; x.fillRect(70, 310, W-140, 92);
-                    x.strokeStyle = '#005fb8'; x.lineWidth = 2; x.strokeRect(70, 310, W-140, 92);
-                    x.textAlign = 'left'; x.fillStyle = '#003d73'; x.font = 'bold 30px sans-serif';
-                    x.fillText('Receipt ID: ' + (t.receiptId || '-'), 100, 368);
-                    x.textAlign = 'right'; x.fillText(String(t.status || '').toUpperCase(), W-100, 368);
+                    x.font = '800 50px sans-serif'; x.fillText('Faridpur IT Institute', W/2, cardY + 76);
+                    x.font = '400 24px sans-serif'; x.fillStyle = 'rgba(255,255,255,0.88)';
+                    x.fillText('Inspire to learn, learn to inspire', W/2, cardY + 116);
+                    x.font = '800 27px sans-serif'; x.fillStyle = '#ffffff';
+                    x.fillText('E-PAYMENT RECEIPT', W/2, cardY + 164);
+                    // Status pill
+                    const status = String(t.status || 'submitted').toUpperCase();
+                    x.font = '800 22px sans-serif';
+                    const pillW = x.measureText(status).width + 44;
+                    x.fillStyle = status === 'APPROVED' ? '#dcfce7' : status === 'REJECTED' ? '#fee2e2' : '#fef3c7';
+                    x.beginPath(); x.roundRect(W/2 - pillW/2, cardY + 228, pillW, 44, 22); x.fill();
+                    x.fillStyle = status === 'APPROVED' ? '#166534' : status === 'REJECTED' ? '#991b1b' : '#92400e';
+                    x.fillText(status, W/2, cardY + 258);
+                    x.font = '600 23px sans-serif'; x.fillStyle = '#64748b';
+                    x.fillText('Receipt ID: ' + (t.receiptId || '-'), W/2, cardY + 306);
                     // Rows
                     const rows = [
-                        ['Student Name', t.name || '-'], ['Student ID', t.studentId || t.userId || '-'],
-                        ['Campaign / Fee', t.campaignTitle || '-'], ['Course', t.course || '-'],
+                        ['Student', t.name || '-'],
+                        ['Student ID', t.studentId || t.userId || '-'],
+                        ['Payment Title', t.campaignTitle || '-'],
+                        ...(t.variant ? [['Variant', t.variant]] : []),
+                        ['Course', t.course || '-'],
                         ['Fee Amount', 'Tk ' + Number(t.amount).toLocaleString()],
-                        ['bKash/Nagad Charge (2%)', 'Tk ' + Number(t.charge).toLocaleString()],
-                        ['Total Paid', 'Tk ' + Number(t.total).toLocaleString()],
-                        ['Payment Method', t.method || '-'], ['TrxID', t.trxId || '-'],
-                        ['Sender Number', t.senderNumber || '-'], ['Submitted At', t.submittedAt || '-']
+                        ['Charge (2%)', 'Tk ' + Number(t.charge).toLocaleString()],
+                        ['Payment Method', t.method || '-'],
+                        ['TrxID', t.trxId || '-'],
+                        ['Sender Number', fmtPhone(t.senderNumber)],
+                        ['Submitted At', fmtDate(t.submittedAt)]
                     ];
-                    let y = 500;
-                    rows.forEach(([k, v], i) => {
-                        if (i % 2 === 0) { x.fillStyle = '#f7fafc'; x.fillRect(70, y-44, W-140, 76); }
-                        x.textAlign = 'left'; x.font = '30px sans-serif'; x.fillStyle = '#374151';
-                        x.fillText(k, 100, y);
-                        x.textAlign = 'right'; x.font = 'bold 32px sans-serif'; x.fillStyle = '#111827';
-                        x.fillText(String(v).slice(0, 40), W-100, y);
-                        x.strokeStyle = '#dbe4ee'; x.lineWidth = 1;
-                        x.beginPath(); x.moveTo(70, y+30); x.lineTo(W-70, y+30); x.stroke();
-                        y += 92;
+                    let y = cardY + 368;
+                    const left = cardX + 56, right = cardX + cardW - 56;
+                    rows.forEach(([k, v]) => {
+                        x.textAlign = 'left'; x.font = '500 25px sans-serif'; x.fillStyle = '#64748b';
+                        x.fillText(k, left, y);
+                        x.textAlign = 'right'; x.font = '700 27px sans-serif'; x.fillStyle = '#0f172a';
+                        let val = String(v);
+                        while (x.measureText(val).width > 520 && val.length > 4) val = val.slice(0, -2);
+                        x.fillText(val, right, y);
+                        x.strokeStyle = '#edf2f7'; x.lineWidth = 1;
+                        x.beginPath(); x.moveTo(left, y + 20); x.lineTo(right, y + 20); x.stroke();
+                        y += 58;
                     });
-                    // Direction box
-                    y += 30;
-                    x.fillStyle = '#fff7ed'; x.fillRect(70, y, W-140, 170);
-                    x.strokeStyle = '#f59e0b'; x.lineWidth = 3; x.strokeRect(70, y, W-140, 170);
-                    x.textAlign = 'center'; x.fillStyle = '#92400e'; x.font = 'bold 34px sans-serif';
-                    x.fillText('For fast approval, send this receipt to', W/2, y+58);
-                    x.fillStyle = '#111827'; x.font = 'bold 38px sans-serif';
-                    x.fillText('Official WhatsApp: 01642890942', W/2, y+112);
-                    x.font = 'bold 32px sans-serif';
-                    x.fillText('or Email: info@faridpurit.com', W/2, y+152);
+                    // Total
+                    y += 8;
+                    x.fillStyle = '#eef4fb';
+                    x.beginPath(); x.roundRect(left, y - 40, right - left, 76, 16); x.fill();
+                    x.textAlign = 'left'; x.font = '800 27px sans-serif'; x.fillStyle = '#003d73';
+                    x.fillText('Total Paid', left + 24, y + 10);
+                    x.textAlign = 'right'; x.font = '800 36px sans-serif'; x.fillStyle = '#005fb8';
+                    x.fillText('Tk ' + Number(t.total).toLocaleString(), right - 24, y + 12);
+                    y += 84;
+                    // Direction
+                    x.textAlign = 'center'; x.font = '700 24px sans-serif'; x.fillStyle = '#92400e';
+                    x.fillText('For fast approval, send this receipt to', W/2, y);
+                    x.font = '800 28px sans-serif'; x.fillStyle = '#0f172a';
+                    x.fillText('WhatsApp: 01642890942  |  info@faridpurit.com', W/2, y + 42);
                     // Footer
-                    const fg = x.createLinearGradient(0, 0, W, 0);
-                    fg.addColorStop(0, '#003d73'); fg.addColorStop(1, '#7c3aed');
-                    x.fillStyle = fg; x.fillRect(0, H-150, W, 150);
-                    x.fillStyle = '#ffffff'; x.font = '28px sans-serif';
-                    x.fillText('Faridpur IT Institute  |  WhatsApp: 01642890942  |  info@faridpurit.com', W/2, H-88);
-                    x.font = '24px sans-serif';
-                    x.fillText('This is a computer-generated receipt. Verify TrxID before approval.', W/2, H-42);
+                    x.fillStyle = '#0f172a'; x.fillRect(cardX, cardY + cardH - 92, cardW, 92);
+                    x.fillStyle = '#ffffff'; x.font = '600 22px sans-serif';
+                    x.fillText('Faridpur IT Institute  |  Official E-Payment Receipt', W/2, cardY + cardH - 52);
+                    x.font = '400 19px sans-serif'; x.fillStyle = 'rgba(255,255,255,0.75)';
+                    x.fillText('Computer-generated receipt. Verify TrxID before approval.', W/2, cardY + cardH - 20);
+                    x.restore();
                     const a = document.createElement('a');
                     a.download = 'FIT-EPayment-Receipt-' + (t.receiptId || t.trxId || 'receipt') + '.png';
                     a.href = cv.toDataURL('image/png'); a.click();
@@ -36883,7 +36928,7 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/25 to-violet-500/25 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto border border-white/50">
                                 <Icon name="lock" className="w-7 h-7" />
                             </div>
-                            <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900">ই-পেমেন্ট — ফি পরিশোধ করুন</h2>
+                            <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900">E-Payment — ফি পরিশোধ করুন</h2>
                             <p className="text-sm text-gray-700">আপনার বকেয়া/ফি পরিশোধ করুন। পেমেন্ট approve হলেই অ্যাপের সব সেকশন আবার ব্যবহার করতে পারবেন।</p>
                         </div>
                         {pending.length === 0 && (
@@ -36908,7 +36953,19 @@ const SmartPhoneAction = ({ phone }) => {
                                         </div>
                                         {statusBadge(t.status)}
                                     </div>
-                                    <div className="rounded-2xl border border-white/50 dark:border-white/10 p-4 space-y-1.5 text-sm">
+                                    {t.notice && <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4 text-sm text-gray-800">{String(t.notice).replace(/\{name\}/g, t.name || '').replace(/\{title\}/g, t.campaignTitle || '').replace(/\{amount\}/g, '৳' + Number(t.amount).toLocaleString()).replace(/\{total\}/g, '৳' + Number(t.total).toLocaleString())}</div>}
+                                    {(t.variants || []).length > 0 && t.status !== 'submitted' && (
+                                        <div className="space-y-2">
+                                            <p className="text-sm font-extrabold text-gray-900">Variant select করুন</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {t.variants.map(v => {
+                                                    const active = (variantSel[t.id] || '') === v.label;
+                                                    return <button key={v.label} onClick={() => setVariantSel(prev => ({ ...prev, [t.id]: v.label }))} className={`px-4 py-2.5 rounded-2xl text-sm font-extrabold border ${active ? 'text-white epay-solid border-transparent' : 'bg-white text-gray-800 border-gray-300'}`} style={active ? {'--ep-from':'#005fb8','--ep-to':'#7c3aed'} : {}}>{v.label} — ৳{Number(v.total).toLocaleString()}</button>;
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
+                                    <div className="rounded-2xl border border-gray-200 p-4 space-y-1.5 text-sm">
                                         <div className="flex justify-between"><span className="text-gray-600">মূল ফি</span><span>৳{Number(t.amount).toLocaleString()}</span></div>
                                         <div className="flex justify-between"><span className="text-gray-600">বিকাশ/নগদ চার্জ (২%)</span><span>৳{Number(t.charge).toLocaleString()}</span></div>
                                         <div className="flex justify-between font-extrabold text-base"><span>মোট পরিশোধযোগ্য</span><span className="text-[#005fb8] text-[#005fb8]">৳{Number(t.total).toLocaleString()}</span></div>
@@ -36931,8 +36988,8 @@ const SmartPhoneAction = ({ phone }) => {
                                         </div>
                                     ) : (
                                         <GlobalPaymentCheckout
-                                            key={t.id + '-' + t.status}
-                                            item={{ id: t.id, title: t.campaignTitle, totalAmount: Number(t.total), payableAmount: Number(t.total), badges: ['মূল ফি ৳' + Number(t.amount).toLocaleString(), '২% চার্জ ৳' + Number(t.charge).toLocaleString()] }}
+                                            key={t.id + '-' + t.status + '-' + (variantSel[t.id] || '')}
+                                            item={(() => { const v = (t.variants || []).find(x => x.label === variantSel[t.id]); const amt = v ? v.amount : t.amount; const chg = v ? v.charge : t.charge; const tot = v ? v.total : t.total; return { id: t.id, title: t.campaignTitle + (v ? ' (' + v.label + ')' : ''), totalAmount: Number(tot), payableAmount: Number(tot), badges: ['মূল ফি ৳' + Number(amt).toLocaleString(), '২% চার্জ ৳' + Number(chg).toLocaleString()] }; })()}
                                             paymentConfig={payCfg}
                                             allowPartial={false}
                                             allowPromo={false}
@@ -36948,7 +37005,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             initialExtraFields={{ name: t.name || auth?.name || '', phone: t.phone || '', email: t.email || auth?.email || '', senderPhone: t.phone || '' }}
                                             addToast={addToast}
                                             onVerifySubmit={async (payload) => {
-                                                const res = await executeAPI({ action: 'epayment_submit', targetId: t.id, method: payload.paymentMethod, trxId: payload.trxId, senderNumber: payload.senderPhone || payload.phone, auth });
+                                                const res = await executeAPI({ action: 'epayment_submit', targetId: t.id, variant: variantSel[t.id] || '', method: payload.paymentMethod, trxId: payload.trxId, senderNumber: payload.senderPhone || payload.phone, auth });
                                                 const data = await res.json();
                                                 if (data.success) { setTimeout(() => { load(); if (onLockRefresh) onLockRefresh(); }, 600); return { success: true, id: data.receiptId, message: data.message }; }
                                                 return { success: false, message: data.message || 'পেমেন্ট জমা ব্যর্থ হয়েছে।' };
@@ -36982,17 +37039,59 @@ const SmartPhoneAction = ({ phone }) => {
                     {receiptModal}
                     <div className="rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 shadow-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 flex items-center gap-2"><Icon name="credit-card" className="w-6 h-6 text-[#005fb8] text-[#005fb8]" /> ই-পেমেন্ট</h2>
+                            <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 flex items-center gap-2"><Icon name="credit-card" className="w-6 h-6 text-[#005fb8] text-[#005fb8]" /> E-Payment</h2>
                             <span className="text-xs text-gray-600">Campaign বানিয়ে student select করলেই তারা lock হয়ে যাবে, email-ও যাবে</span>
                         </div>
                         <div className="grid sm:grid-cols-2 gap-3">
-                            <input value={form.title} onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))} placeholder="পেমেন্ট টাইটেল (যেমন: পরীক্ষার রেজিস্ট্রেশন ফি)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 outline-none" />
-                            <input type="number" min="1" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="টাকার পরিমাণ (যেমন: 700)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 outline-none" />
+                            <input value={form.title} onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))} placeholder="Payment Title (e.g. Exam Registration Fee)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 outline-none" />
+                            <input type="number" min="1" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="Amount (e.g. 700)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 outline-none" />
                         </div>
                         {formAmount > 0 && (
-                            <p className="text-sm text-gray-700 dark:text-gray-200">মূল ফি ৳{formAmount.toLocaleString()} + ২% চার্জ ৳{formCharge.toLocaleString()} = <strong className="text-[#005fb8] text-[#005fb8]">মোট ৳{formTotal.toLocaleString()}</strong></p>
+                            <p className="text-sm text-gray-700">মূল ফি ৳{formAmount.toLocaleString()} + ২% চার্জ ৳{formCharge.toLocaleString()} = <strong className="text-[#005fb8]">মোট ৳{formTotal.toLocaleString()}</strong></p>
                         )}
+                        <div className="space-y-2 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-sm font-extrabold text-gray-900">Variant (ঐচ্ছিক) <span className="font-semibold text-gray-500">— যেমন: 3 Months, 6 Months। Student যেটা select করবে, সেই অনুযায়ী payment হবে।</span></p>
+                                <button onClick={() => setForm(prev => ({ ...prev, variants: [...(prev.variants || []), { label: '', amount: '' }] }))} className="px-3 py-1.5 rounded-full text-xs font-extrabold text-white epay-solid" style={{'--ep-from':'#005fb8','--ep-to':'#7c3aed'}}>+ Variant যোগ করুন</button>
+                            </div>
+                            {(form.variants || []).map((v, vi) => (
+                                <div key={vi} className="flex flex-wrap gap-2 items-center">
+                                    <input value={v.label} onChange={e => setForm(prev => ({ ...prev, variants: prev.variants.map((x, i) => i === vi ? { ...x, label: e.target.value } : x) }))} placeholder="Variant নাম (যেমন: 3 Months)" className="flex-1 min-w-[160px] px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 outline-none focus:border-[#005fb8]" />
+                                    <input type="number" min="1" value={v.amount} onChange={e => setForm(prev => ({ ...prev, variants: prev.variants.map((x, i) => i === vi ? { ...x, amount: e.target.value } : x) }))} placeholder="Amount" className="w-36 px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 outline-none focus:border-[#005fb8]" />
+                                    {Number(v.amount) > 0 && <span className="text-xs font-bold text-gray-600">মোট ৳{(Math.round(Number(v.amount)) + Math.round(Number(v.amount) * 0.02)).toLocaleString()} (২%সহ)</span>}
+                                    <button onClick={() => setForm(prev => ({ ...prev, variants: prev.variants.filter((_, i) => i !== vi) }))} className="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 border border-rose-300">বাদ দিন</button>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="space-y-1.5">
+                            <label className="block text-sm font-extrabold text-gray-900">Student Notification / Email Notice <span className="font-semibold text-gray-500">(Admin edit করতে পারবেন — {'{name}'}, {'{title}'}, {'{amount}'}, {'{total}'} ব্যবহার করা যাবে)</span></label>
+                            <textarea value={form.notice} onChange={e => setForm(prev => ({ ...prev, notice: e.target.value }))} rows={3} className="w-full px-4 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 outline-none focus:border-[#005fb8]" />
+                        </div>
                         <div className="space-y-2">
+                            {(batchOptions.length > 0 || groupOptions.length > 0) && (
+                                <div className="space-y-2 rounded-2xl border border-gray-200 bg-gray-50 p-3">
+                                    {batchOptions.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <span className="text-xs font-extrabold text-gray-700 mr-1">Batch-wise:</span>
+                                            {batchOptions.map(b => {
+                                                const ids = users.filter(u => u.batch === b).map(u => u.userId);
+                                                const active = ids.length > 0 && ids.every(id => form.userIds.includes(id));
+                                                return <button key={b} onClick={() => selectMany(ids)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${active ? 'text-white epay-solid border-transparent' : 'bg-white text-gray-800 border-gray-300'}`} style={active ? {'--ep-from':'#005fb8','--ep-to':'#7c3aed'} : {}}>{b} ({ids.length})</button>;
+                                            })}
+                                        </div>
+                                    )}
+                                    {groupOptions.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <span className="text-xs font-extrabold text-gray-700 mr-1">Group-wise:</span>
+                                            {groupOptions.map(g => {
+                                                const ids = users.filter(u => (u.groups || []).includes(g)).map(u => u.userId);
+                                                const active = ids.length > 0 && ids.every(id => form.userIds.includes(id));
+                                                return <button key={g} onClick={() => selectMany(ids)} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${active ? 'text-white epay-solid border-transparent' : 'bg-white text-gray-800 border-gray-300'}`} style={active ? {'--ep-from':'#0d9488','--ep-to':'#005fb8'} : {}}>{g} ({ids.length})</button>;
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                             <div className="flex flex-wrap items-center gap-2">
                                 <input value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Student খুঁজুন — নাম / ID / ফোন / email" className="flex-1 min-w-[200px] px-4 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 outline-none focus:border-[#005fb8]" />
                                 <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)} className="px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 text-sm font-semibold outline-none">
@@ -37017,13 +37116,13 @@ const SmartPhoneAction = ({ phone }) => {
                                         <input type="checkbox" checked={form.userIds.includes(u.userId)} onChange={() => toggleUser(u.userId)} className="w-4 h-4 accent-[#005fb8]" />
                                         <span className="flex-1 min-w-0">
                                             <span className="block font-bold text-sm text-gray-900 truncate">{u.name} {u.studentId ? <span className="text-gray-400 font-semibold">({u.studentId})</span> : null}</span>
-                                            <span className="block text-xs text-gray-600 truncate">{u.course} • {u.email || 'email নেই'} • {u.phone || ''}</span>
+                                            <span className="block text-xs text-gray-600 truncate">{u.course}{u.batch ? ' • Batch: ' + u.batch : ''}{(u.groups || []).length ? ' • Group: ' + u.groups.join(', ') : ''} • {u.email || 'email নেই'} • {u.phone || ''}</span>
                                         </span>
                                     </label>
                                 ))}
                             </div>
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-2 justify-end">
                             <button disabled={saving} onClick={saveCampaign} className="px-6 py-3 rounded-xl font-extrabold text-white  disabled:opacity-60 epay-solid" style={{'--ep-from':'#005fb8','--ep-to':'#7c3aed'}}>
                                 {saving ? 'Save হচ্ছে…' : form.campaignId ? 'Campaign Update করুন' : 'Campaign তৈরি করুন'}
                             </button>
@@ -37040,6 +37139,7 @@ const SmartPhoneAction = ({ phone }) => {
                                     <span className="font-extrabold text-[#005fb8] text-[#005fb8] whitespace-nowrap">৳{Number(c.total).toLocaleString()}</span>
                                 </div>
                                 <p className="text-xs text-gray-600">মূল ৳{Number(c.amount).toLocaleString()} + ২% ৳{Number(c.charge).toLocaleString()} • {c.createdAt}</p>
+                                {(c.variants || []).length > 0 && <p className="text-xs font-semibold text-gray-700">Variant: {c.variants.map(v => v.label + ' ৳' + Number(v.total).toLocaleString()).join(' • ')}</p>}
                                 <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
                                     <span className="px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-400/40">Selected {c.selectedCount}</span>
                                     <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-400/40">Pending {c.pendingCount}</span>
@@ -40049,7 +40149,7 @@ const [courseModules, setCourseModules] = useState([]);
                                 )}
 
                                 {['Admin', 'Student'].includes(auth?.role) && (
-                                    <NavItem route="epayment" current={currentRoute} icon="credit-card">ই-পেমেন্ট</NavItem>
+                                    <NavItem route="epayment" current={currentRoute} icon="credit-card">E-Payment</NavItem>
                                 )}
                                 {['Admin'].includes(auth?.role) && (
                                     <NavItem route="ranking" current={currentRoute} icon="trending-up">Rankings</NavItem>
