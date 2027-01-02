@@ -73,6 +73,8 @@ table{font-size:11px!important}th,td{padding:10px 14px!important;white-space:now
 @media (max-width:1400px){.xl\:flex-row{flex-direction:column!important}.xl\:w-\[320px\]{width:100%!important}}
 
 @media (max-width:768px){.glass-panel{backdrop-filter:blur(8px)!important}main{overflow-x:hidden}}
+div.epay-white.bg-white,.epay-white .bg-white{background:#ffffff!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+main:has(>div.epay-white),main:has(.epay-white){background:#ffffff!important;background-image:none!important}
 
 `;
 
