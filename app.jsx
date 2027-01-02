@@ -1751,6 +1751,7 @@ const FIT_FIREBASE = {
               const [timerSec, setTimerSec] = useState(600);
               const [copiedKey, setCopiedKey] = useState('');
               const [receipt, setReceipt] = useState(null);
+            const [loadOk, setLoadOk] = useState(false);
               const [trackModalOpen, setTrackModalOpen] = useState(false);
               const whereTipTimerRef = useRef(null);
 
@@ -36631,6 +36632,7 @@ const SmartPhoneAction = ({ phone }) => {
                         setTargets(data.targets || []);
                         setUsers(data.users || []);
                         setMyTargets(data.myTargets || []);
+                        setLoadOk(true);
                         if (data.paymentConfig && Object.keys(data.paymentConfig).length) setPayCfg(prev => ({ ...prev, ...data.paymentConfig }));
                     }
                 } catch (e) {}
@@ -36644,10 +36646,11 @@ const SmartPhoneAction = ({ phone }) => {
                 return () => { cancelled = true; clearInterval(iv); if (unsub) unsub(); };
             }, [load]);
             useEffect(() => {
-                if (!locked || myTargets.length > 0) return;
+                if (loadOk && !locked) return;
+                if (loadOk && myTargets.length > 0) return;
                 const t = setInterval(() => { if (!document.hidden) load(); }, 4000);
                 return () => clearInterval(t);
-            }, [locked, myTargets.length, load]);
+            }, [locked, myTargets.length, load, loadOk]);
 
             const formAmount = Math.round(Number(form.amount) || 0);
             const formCharge = Math.round(formAmount * 0.02);
@@ -36867,7 +36870,7 @@ const SmartPhoneAction = ({ phone }) => {
                 const pending = myTargets.filter(t => ['pending', 'submitted', 'rejected'].includes(t.status));
                 const done = myTargets.filter(t => t.status === 'approved');
                 return (
-                    <div className="epay-white w-full bg-white text-gray-900 rounded-none sm:rounded-3xl -mx-3 sm:mx-0 px-3 sm:px-6 py-5 space-y-4 min-h-[70vh]">
+                    <div className="epay-white w-full bg-white text-gray-900 rounded-none -mx-4 md:-mx-6 xl:-mx-8 px-4 md:px-6 xl:px-8 py-5 space-y-4 min-h-[70vh]">
                         {receiptModal}
                         <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-6 text-center space-y-2">
                             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/25 to-violet-500/25 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto border border-white/50">
@@ -36877,7 +36880,7 @@ const SmartPhoneAction = ({ phone }) => {
                             <p className="text-sm text-gray-700">আপনার বকেয়া/ফি পরিশোধ করুন। পেমেন্ট approve হলেই অ্যাপের সব সেকশন আবার ব্যবহার করতে পারবেন।</p>
                         </div>
                         {pending.length === 0 && (
-                            locked ? (
+                            (locked || !loadOk) ? (
                                 <div className="bg-white border border-gray-200 shadow-sm rounded-3xl p-6 text-center space-y-3">
                                     <p className="font-bold text-gray-700 dark:text-gray-200">আপনার ফি-এর তথ্য লোড হচ্ছে…</p>
                                     <button onClick={load} className="px-5 py-2.5 rounded-xl font-bold text-white  epay-solid" style={{'--ep-from':'#005fb8','--ep-to':'#7c3aed'}}>আবার চেষ্টা করুন</button>
@@ -36968,7 +36971,7 @@ const SmartPhoneAction = ({ phone }) => {
             }
 
             return (
-                <div className="epay-white w-full bg-white rounded-none sm:rounded-3xl -mx-3 sm:mx-0 px-3 sm:px-6 py-5 space-y-4 min-h-[70vh]">
+                <div className="epay-white w-full bg-white rounded-none -mx-4 md:-mx-6 xl:-mx-8 px-4 md:px-6 xl:px-8 py-5 space-y-4 min-h-[70vh]">
                     {receiptModal}
                     <div className="rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 shadow-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">
