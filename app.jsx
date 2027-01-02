@@ -36622,7 +36622,7 @@ const SmartPhoneAction = ({ phone }) => {
                     }
                 } catch (e) {}
                 setLoading(false);
-            }, []);
+            }, [auth?.userId, auth?.role]);
             useEffect(() => { load(); }, [load]);
             useEffect(() => {
                 let unsub = null, cancelled = false, timer = null;
@@ -36630,6 +36630,11 @@ const SmartPhoneAction = ({ phone }) => {
                 const iv = setInterval(() => { if (!document.hidden) load(); }, 30000);
                 return () => { cancelled = true; clearInterval(iv); if (unsub) unsub(); };
             }, [load]);
+            useEffect(() => {
+                if (!locked || myTargets.length > 0) return;
+                const t = setInterval(() => { if (!document.hidden) load(); }, 4000);
+                return () => clearInterval(t);
+            }, [locked, myTargets.length, load]);
 
             const formAmount = Math.round(Number(form.amount) || 0);
             const formCharge = Math.round(formAmount * 0.02);
@@ -36753,7 +36758,14 @@ const SmartPhoneAction = ({ phone }) => {
                             <p className="text-sm text-gray-600 dark:text-gray-300">আপনার বকেয়া/ফি পরিশোধ করুন। পেমেন্ট approve হলেই অ্যাপের সব সেকশন আবার ব্যবহার করতে পারবেন।</p>
                         </div>
                         {pending.length === 0 && (
-                            <div className="glass-panel rounded-3xl p-6 text-center text-emerald-700 dark:text-emerald-300 font-bold">আপনার কোনো বকেয়া ফি নেই। ধন্যবাদ!</div>
+                            locked ? (
+                                <div className="glass-panel rounded-3xl p-6 text-center space-y-3">
+                                    <p className="font-bold text-gray-700 dark:text-gray-200">আপনার ফি-এর তথ্য লোড হচ্ছে…</p>
+                                    <button onClick={load} className="px-5 py-2.5 rounded-xl font-bold text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">আবার চেষ্টা করুন</button>
+                                </div>
+                            ) : (
+                                <div className="glass-panel rounded-3xl p-6 text-center text-emerald-700 dark:text-emerald-300 font-bold">আপনার কোনো বকেয়া ফি নেই। ধন্যবাদ!</div>
+                            )
                         )}
                         {pending.map(t => {
                             const f = payForms[t.id] || { method: 'bKash', trxId: '', senderNumber: '' };
