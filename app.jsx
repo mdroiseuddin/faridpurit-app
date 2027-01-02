@@ -1751,7 +1751,6 @@ const FIT_FIREBASE = {
               const [timerSec, setTimerSec] = useState(600);
               const [copiedKey, setCopiedKey] = useState('');
               const [receipt, setReceipt] = useState(null);
-            const [loadOk, setLoadOk] = useState(false);
               const [trackModalOpen, setTrackModalOpen] = useState(false);
               const whereTipTimerRef = useRef(null);
 
@@ -36622,6 +36621,7 @@ const SmartPhoneAction = ({ phone }) => {
             const [bulkIds, setBulkIds] = useState([]);
             const [bulkBusy, setBulkBusy] = useState(false);
             const [receipt, setReceipt] = useState(null);
+            const [loadOk, setLoadOk] = useState(false);
 
             const load = useCallback(async () => {
                 try {
