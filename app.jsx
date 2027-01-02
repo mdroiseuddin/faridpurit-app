@@ -36613,6 +36613,9 @@ const SmartPhoneAction = ({ phone }) => {
             const [rejectTarget, setRejectTarget] = useState(null);
             const [rejectReason, setRejectReason] = useState('পেমেন্ট যাচাই করা যায়নি। সঠিক TrxID দিয়ে আবার জমা দিন।');
             const [deleteTarget, setDeleteTarget] = useState(null);
+            const [courseFilter, setCourseFilter] = useState('');
+            const [bulkIds, setBulkIds] = useState([]);
+            const [bulkBusy, setBulkBusy] = useState(false);
             const [receipt, setReceipt] = useState(null);
 
             const load = useCallback(async () => {
@@ -36649,7 +36652,9 @@ const SmartPhoneAction = ({ phone }) => {
                 ...prev,
                 userIds: prev.userIds.includes(userId) ? prev.userIds.filter(id => id !== userId) : [...prev.userIds, userId]
             }));
+            const courseOptions = [...new Set(users.map(u => String(u.course || '').split(',')[0].trim()).filter(Boolean))].sort();
             const filteredUsers = users.filter(u => {
+                if (courseFilter && !String(u.course || '').toLowerCase().includes(courseFilter.toLowerCase())) return false;
                 const q = userSearch.trim().toLowerCase();
                 if (!q) return true;
                 return [u.name, u.userId, u.studentId, u.email, u.phone, u.course].join(' ').toLowerCase().includes(q);
@@ -36708,6 +36713,70 @@ const SmartPhoneAction = ({ phone }) => {
                 } catch (e) { addToast('নেটওয়ার্ক এরর! আবার চেষ্টা করুন।', 'error'); }
                 setSubmittingId('');
             };
+            const downloadReceipt = (t) => {
+                try {
+                    const cv = document.createElement('canvas'); cv.width = 900; cv.height = 1180;
+                    const x = cv.getContext('2d');
+                    x.fillStyle = '#ffffff'; x.fillRect(0,0,900,1180);
+                    x.fillStyle = '#005fb8'; x.fillRect(0,0,900,150);
+                    x.fillStyle = '#ffffff'; x.font = 'bold 40px sans-serif'; x.textAlign = 'center';
+                    x.fillText('Faridpur IT Institute', 450, 68);
+                    x.font = '24px sans-serif'; x.fillText('Official E-Payment Receipt', 450, 112);
+                    x.textAlign = 'left'; x.fillStyle = '#111827';
+                    const rows = [
+                        ['Receipt ID', t.receiptId || '-'], ['Student', t.name || '-'],
+                        ['Student ID', t.studentId || t.userId || '-'], ['Campaign / Fee', t.campaignTitle || '-'],
+                        ['Course', t.course || '-'], ['Fee', 'Tk ' + Number(t.amount).toLocaleString()],
+                        ['bKash/Nagad Charge (2%)', 'Tk ' + Number(t.charge).toLocaleString()],
+                        ['Total Paid', 'Tk ' + Number(t.total).toLocaleString()],
+                        ['Method', t.method || '-'], ['TrxID', t.trxId || '-'],
+                        ['Sender Number', t.senderNumber || '-'], ['Status', String(t.status || '').toUpperCase()],
+                        ['Submitted', t.submittedAt || '-']
+                    ];
+                    let y = 230;
+                    rows.forEach(([k,v]) => {
+                        x.font = '24px sans-serif'; x.fillStyle = '#6b7280'; x.fillText(k, 70, y);
+                        x.font = 'bold 26px sans-serif'; x.fillStyle = '#111827'; x.textAlign = 'right';
+                        x.fillText(String(v).slice(0,42), 830, y); x.textAlign = 'left';
+                        x.strokeStyle = '#e5e7eb'; x.beginPath(); x.moveTo(70,y+18); x.lineTo(830,y+18); x.stroke();
+                        y += 62;
+                    });
+                    x.textAlign = 'center'; x.font = 'bold 25px sans-serif'; x.fillStyle = '#b91c1c';
+                    x.fillText('Send this receipt to official WhatsApp 01642890942', 450, y + 30);
+                    x.fillText('or email info@faridpurit.com for fast approval.', 450, y + 72);
+                    const a = document.createElement('a');
+                    a.download = 'FIT-EPayment-Receipt-' + (t.receiptId || t.trxId || 'receipt') + '.png';
+                    a.href = cv.toDataURL('image/png'); a.click();
+                    addToast('রশিদ download হয়েছে। WhatsApp বা email-এ পাঠিয়ে দিন।', 'success');
+                } catch (e) { addToast('রশিদ download করা যায়নি, screenshot নিন।', 'error'); }
+            };
+            const receiptShareText = (t) => encodeURIComponent('আসসালামু আলাইকুম, আমি ' + (t.name || '') + ' (' + (t.studentId || t.userId || '') + ')। ই-পেমেন্টে "' + (t.campaignTitle || '') + '" ফি ৳' + Number(t.total).toLocaleString() + ' পরিশোধ করেছি। Method: ' + (t.method || '') + ', TrxID: ' + (t.trxId || '') + ', Receipt: ' + (t.receiptId || '') + '। দ্রুত approval-এর জন্য রশিদটি পাঠালাম।');
+            const bulkReview = async (decision) => {
+                if (!bulkIds.length) return addToast('আগে student select করুন।', 'error');
+                let reason = '';
+                if (decision === 'rejected') {
+                    reason = rejectReason.trim();
+                    if (!reason) return addToast('Reject-এর কারণ লিখুন।', 'error');
+                }
+                setBulkBusy(true);
+                try {
+                    const res = await executeAPI({ action: 'epayment_bulk_review', targetIds: bulkIds, decision, reason, auth });
+                    const data = await res.json();
+                    if (data.success) { addToast(data.message, 'success'); setBulkIds([]); await load(); }
+                    else addToast(data.message || 'ব্যর্থ হয়েছে।', 'error');
+                } catch (e) { addToast('নেটওয়ার্ক এরর!', 'error'); }
+                setBulkBusy(false);
+            };
+            const bulkReviewOne = async (t) => {
+                setReviewingId(t.id);
+                try {
+                    const res = await executeAPI({ action: 'epayment_bulk_review', targetIds: [t.id], decision: 'pending', reason: '', auth });
+                    const data = await res.json();
+                    if (data.success) { addToast(data.message, 'success'); await load(); }
+                    else addToast(data.message || 'ব্যর্থ হয়েছে।', 'error');
+                } catch (e) { addToast('নেটওয়ার্ক এরর!', 'error'); }
+                setReviewingId('');
+            };
             const statusBadge = (s) => {
                 const map = {
                     pending: ['Pending', 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-400/40'],
@@ -36740,8 +36809,13 @@ const SmartPhoneAction = ({ phone }) => {
                             <div className="flex justify-between gap-3"><span className="text-gray-500 dark:text-gray-400">তারিখ</span><span>{receipt.submittedAt || '—'}</span></div>
                             <div className="flex justify-between gap-3 items-center"><span className="text-gray-500 dark:text-gray-400">অবস্থা</span>{statusBadge(receipt.status)}</div>
                         </div>
-                        <p className="text-[11px] text-center text-gray-500 dark:text-gray-400">এই রশিদের screenshot অফিসের WhatsApp 01642890942 বা info@faridpurit.com-এ জমা দিন।</p>
-                        <button onClick={() => setReceipt(null)} className="w-full py-2.5 rounded-xl font-bold text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">বন্ধ করুন</button>
+                        <div className="rounded-2xl bg-amber-500/10 border border-amber-400/50 p-3 text-center text-sm font-bold text-amber-800 dark:text-amber-200">দ্রুত approval পেতে এই রশিদটি download করে অফিসের official WhatsApp 01642890942 অথবা info@faridpurit.com email-এ send করুন।</div>
+                        <button onClick={() => downloadReceipt(receipt)} className="w-full py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600">রশিদ Download করুন (PNG)</button>
+                        <div className="grid grid-cols-2 gap-2">
+                            <a href={'https://wa.me/8801642890942?text=' + receiptShareText(receipt)} target="_blank" rel="noreferrer" className="py-2.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-[#25D366] to-[#128C7E]">WhatsApp-এ পাঠান</a>
+                            <a href={'mailto:info@faridpurit.com?subject=' + encodeURIComponent('ই-পেমেন্ট রশিদ - ' + (receipt.receiptId || '')) + '&body=' + receiptShareText(receipt)} className="py-2.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">Email-এ পাঠান</a>
+                        </div>
+                        <button onClick={() => setReceipt(null)} className="w-full py-2.5 rounded-xl font-bold border border-gray-200 dark:border-white/20 text-gray-800 dark:text-gray-100">বন্ধ করুন</button>
                     </div>
                 </div>
             );
@@ -36752,7 +36826,7 @@ const SmartPhoneAction = ({ phone }) => {
                 const pending = myTargets.filter(t => ['pending', 'submitted', 'rejected'].includes(t.status));
                 const done = myTargets.filter(t => t.status === 'approved');
                 return (
-                    <div className="w-full max-w-2xl mx-auto space-y-4">
+                    <div className="w-full bg-white rounded-none sm:rounded-3xl -mx-3 sm:mx-0 px-3 sm:px-6 py-5 space-y-4 min-h-[70vh]">
                         {receiptModal}
                         <div className="glass-panel rounded-3xl p-6 text-center space-y-2">
                             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/25 to-violet-500/25 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto border border-white/50">
@@ -36796,7 +36870,13 @@ const SmartPhoneAction = ({ phone }) => {
                                             <div className="rounded-2xl bg-blue-500/10 border border-blue-400/40 p-3 text-sm text-blue-800 dark:text-blue-200">
                                                 আপনার পেমেন্ট জমা হয়েছে ({t.method} • TrxID: {t.trxId})। Admin যাচাই করে approve করলেই অ্যাক্সেস চালু হবে।
                                             </div>
-                                            <button onClick={() => setReceipt(t)} className="w-full py-2.5 rounded-xl font-bold border border-white/60 dark:border-white/20 text-gray-800 dark:text-gray-100">রশিদ দেখুন</button>
+                                            <div className="rounded-2xl bg-amber-500/10 border border-amber-400/50 p-3 text-sm font-bold text-amber-800">দ্রুত approval পেতে রশিদ download করে official WhatsApp 01642890942 অথবা info@faridpurit.com email-এ send করুন।</div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                                <button onClick={() => downloadReceipt(t)} className="py-2.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600">রশিদ Download</button>
+                                                <a href={'https://wa.me/8801642890942?text=' + receiptShareText(t)} target="_blank" rel="noreferrer" className="py-2.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-[#25D366] to-[#128C7E]">WhatsApp-এ পাঠান</a>
+                                                <a href={'mailto:info@faridpurit.com?subject=' + encodeURIComponent('ই-পেমেন্ট রশিদ - ' + (t.receiptId || '')) + '&body=' + receiptShareText(t)} className="py-2.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">Email-এ পাঠান</a>
+                                            </div>
+                                            <button onClick={() => setReceipt(t)} className="w-full py-2.5 rounded-xl font-bold border border-gray-200 text-gray-800">রশিদ দেখুন</button>
                                         </div>
                                     ) : (
                                         <GlobalPaymentCheckout
@@ -36846,9 +36926,9 @@ const SmartPhoneAction = ({ phone }) => {
             }
 
             return (
-                <div className="w-full space-y-4">
+                <div className="w-full bg-white rounded-none sm:rounded-3xl -mx-3 sm:mx-0 px-3 sm:px-6 py-5 space-y-4 min-h-[70vh]">
                     {receiptModal}
-                    <div className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div className="rounded-3xl border border-gray-200 p-5 sm:p-6 space-y-4 shadow-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white flex items-center gap-2"><Icon name="credit-card" className="w-6 h-6 text-[#005fb8] dark:text-sky-300" /> ই-পেমেন্ট</h2>
                             <span className="text-xs text-gray-500 dark:text-gray-400">Campaign বানিয়ে student select করলেই তারা lock হয়ে যাবে, email-ও যাবে</span>
@@ -36862,9 +36942,14 @@ const SmartPhoneAction = ({ phone }) => {
                         )}
                         <div className="space-y-2">
                             <div className="flex flex-wrap items-center gap-2">
-                                <input value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Student খুঁজুন — নাম / ID / ফোন / email" className="flex-1 min-w-[200px] px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 dark:text-white outline-none" />
-                                <span className="text-sm font-bold text-gray-700 dark:text-gray-200">{form.userIds.length} জন selected</span>
-                                {form.userIds.length > 0 && <button onClick={() => setForm(prev => ({ ...prev, userIds: [] }))} className="text-sm font-bold text-rose-600 dark:text-rose-300">সব বাদ দিন</button>}
+                                <input value={userSearch} onChange={e => setUserSearch(e.target.value)} placeholder="Student খুঁজুন — নাম / ID / ফোন / email" className="flex-1 min-w-[200px] px-4 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 outline-none focus:border-[#005fb8]" />
+                                <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)} className="px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 text-sm font-semibold outline-none">
+                                    <option value="">সব Course</option>
+                                    {courseOptions.map(c => <option key={c} value={c}>{c}</option>)}
+                                </select>
+                                <button onClick={() => setForm(prev => ({ ...prev, userIds: [...new Set([...prev.userIds, ...filteredUsers.map(u => u.userId)])] }))} className="px-3 py-2.5 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed]">দেখানো সবাইকে Select ({filteredUsers.length})</button>
+                                <span className="text-sm font-bold text-gray-700">{form.userIds.length} জন selected</span>
+                                {form.userIds.length > 0 && <button onClick={() => setForm(prev => ({ ...prev, userIds: [] }))} className="text-sm font-bold text-rose-600">সব বাদ দিন</button>}
                             </div>
                             {form.userIds.length > 0 && (
                                 <div className="flex flex-wrap gap-1.5">
@@ -36926,10 +37011,24 @@ const SmartPhoneAction = ({ phone }) => {
                                 ))}
                             </div>
                         </div>
+                        {visibleTargets.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-gray-50 border border-gray-200 p-3">
+                                <label className="flex items-center gap-2 text-sm font-bold text-gray-800 cursor-pointer">
+                                    <input type="checkbox" className="w-4 h-4 accent-[#005fb8]" checked={visibleTargets.length > 0 && visibleTargets.every(t => bulkIds.includes(t.id))} onChange={e => setBulkIds(e.target.checked ? visibleTargets.map(t => t.id) : [])} />
+                                    সব Select ({visibleTargets.length})
+                                </label>
+                                <span className="text-sm font-bold text-[#005fb8]">{bulkIds.length} জন selected</span>
+                                <input value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder="Bulk reject-এর কারণ" className="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-gray-300 bg-white text-sm outline-none" />
+                                <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('approved')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600 disabled:opacity-50">Bulk Approve</button>
+                                <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('rejected')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-rose-500 to-red-600 disabled:opacity-50">Bulk Reject</button>
+                                <button disabled={bulkBusy || !bulkIds.length} onClick={() => bulkReview('pending')} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 disabled:opacity-50">Bulk Pending</button>
+                            </div>
+                        )}
                         {visibleTargets.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">এই অবস্থায় কোনো পেমেন্ট নেই।</p>}
                         <div className="space-y-2">
                             {visibleTargets.map(t => (
-                                <div key={t.id} className="rounded-2xl border border-white/50 dark:border-white/10 p-4 flex flex-col lg:flex-row lg:items-center gap-3">
+                                <div key={t.id} className="rounded-2xl border border-gray-200 bg-white p-4 flex flex-col lg:flex-row lg:items-center gap-3">
+                                    <input type="checkbox" className="w-5 h-5 accent-[#005fb8] shrink-0" checked={bulkIds.includes(t.id)} onChange={e => setBulkIds(prev => e.target.checked ? [...new Set([...prev, t.id])] : prev.filter(id => id !== t.id))} />
                                     <div className="flex-1 min-w-0 space-y-0.5">
                                         <p className="font-bold text-gray-900 dark:text-white truncate">{t.name} <span className="text-gray-400 font-semibold text-xs">({t.studentId || t.userId})</span></p>
                                         <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{t.campaignTitle} • মোট ৳{Number(t.total).toLocaleString()} (মূল ৳{Number(t.amount).toLocaleString()} + ২% ৳{Number(t.charge).toLocaleString()})</p>
@@ -36943,6 +37042,7 @@ const SmartPhoneAction = ({ phone }) => {
                                             <>
                                                 <button disabled={reviewingId === t.id} onClick={() => review(t, 'approved')} className="px-4 py-1.5 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600 disabled:opacity-60">Approve</button>
                                                 <button disabled={reviewingId === t.id} onClick={() => review(t, 'rejected')} className="px-4 py-1.5 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-rose-500 to-red-600 disabled:opacity-60">Reject</button>
+                                                <button disabled={reviewingId === t.id} onClick={() => bulkReviewOne(t)} className="px-4 py-1.5 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 disabled:opacity-60">Pending</button>
                                             </>
                                         )}
                                     </div>
