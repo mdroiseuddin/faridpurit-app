@@ -1682,6 +1682,7 @@ const FIT_FIREBASE = {
               allowPartial = false,
               partialPercent = 50,
               allowQuantity = false,
+              allowPromo = true,
               crossSellOptions = [],
               deliveryChargeProp = undefined,
               step1Title = 'অর্ডার কনফার্মেশন',
@@ -2123,6 +2124,7 @@ const FIT_FIREBASE = {
                                       )}
 
                                       {/* Collapsible Promo Code */}
+                                      {allowPromo && (
                                       <div className="pt-2 border-t border-gray-200/80 dark:border-white/10 space-y-2">
                                           <button type="button" onClick={togglePromoBox} className="text-[11px] font-bold text-[#005fb8] dark:text-[#60cdff] hover:underline">
                                               {showPromoBox ? 'কুপন বাতিল করুন ×' : 'প্রোমো / কুপন কোড আছে?'}
@@ -2134,6 +2136,7 @@ const FIT_FIREBASE = {
                                               </div>
                                           )}
                                       </div>
+                                      )}
 
                                       {/* Itemized Breakdown */}
                                       <div className="pt-3 border-t border-gray-200/80 dark:border-white/10 space-y-1.5 text-xs">
@@ -36795,21 +36798,29 @@ const SmartPhoneAction = ({ phone }) => {
                                             <button onClick={() => setReceipt(t)} className="w-full py-2.5 rounded-xl font-bold border border-white/60 dark:border-white/20 text-gray-800 dark:text-gray-100">রশিদ দেখুন</button>
                                         </div>
                                     ) : (
-                                        <div className="space-y-3">
-                                            <div className="grid grid-cols-2 gap-2">
-                                                {['bKash', 'Nagad'].map(m => (
-                                                    <button key={m} onClick={() => setF({ method: m })} className={`py-2.5 rounded-xl font-bold border transition-all ${f.method === m ? 'text-white bg-gradient-to-r from-[#005fb8] to-[#7c3aed] border-transparent' : 'border-white/60 dark:border-white/20 text-gray-700 dark:text-gray-200'}`}>
-                                                        {m}<span className="block text-xs font-semibold opacity-90">{m === 'bKash' ? bkashNum : nagadNum}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            <p className="text-xs text-gray-500 dark:text-gray-400">উপরের নম্বরে <strong>Send Money</strong> করে মোট ৳{Number(t.total).toLocaleString()} পাঠান, তারপর Transaction ID বসান।</p>
-                                            <input value={f.senderNumber} onChange={e => setF({ senderNumber: e.target.value })} placeholder="যে নম্বর থেকে পাঠিয়েছেন" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 dark:text-white outline-none" />
-                                            <input value={f.trxId} onChange={e => setF({ trxId: e.target.value.toUpperCase() })} placeholder="Transaction ID (TrxID)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 dark:text-white outline-none uppercase" />
-                                            <button disabled={submittingId === t.id} onClick={() => submitPayment(t)} className="w-full py-3 rounded-xl font-extrabold text-white bg-gradient-to-r from-[#005fb8] via-[#2563eb] to-[#7c3aed] disabled:opacity-60">
-                                                {submittingId === t.id ? 'জমা হচ্ছে…' : 'পেমেন্ট জমা দিন'}
-                                            </button>
-                                        </div>
+                                        <GlobalPaymentCheckout
+                                            key={t.id + '-' + t.status}
+                                            item={{ id: t.id, title: t.campaignTitle, totalAmount: Number(t.total), payableAmount: Number(t.total), badges: ['মূল ফি ৳' + Number(t.amount).toLocaleString(), '২% চার্জ ৳' + Number(t.charge).toLocaleString()] }}
+                                            paymentConfig={payCfg}
+                                            allowPartial={false}
+                                            allowPromo={false}
+                                            deliveryChargeProp={0}
+                                            step1Title="ফি কনফার্মেশন"
+                                            summaryHeading="ফি সামারি"
+                                            slipBadge="Official E-Payment Slip"
+                                            exitTitle="ফি পরিশোধ অসম্পূর্ণ!"
+                                            exitDesc="ফি পরিশোধ সম্পন্ন না করা পর্যন্ত অ্যাপের অন্য সেকশন ব্যবহার করা যাবে না।"
+                                            stayBtnText="না, ফি পরিশোধ করব"
+                                            inlineMode={true}
+                                            initialExtraFields={{ name: t.name || auth?.name || '', phone: t.phone || '', email: t.email || auth?.email || '', senderPhone: t.phone || '' }}
+                                            addToast={addToast}
+                                            onVerifySubmit={async (payload) => {
+                                                const res = await executeAPI({ action: 'epayment_submit', targetId: t.id, method: payload.paymentMethod, trxId: payload.trxId, senderNumber: payload.senderPhone || payload.phone, auth });
+                                                const data = await res.json();
+                                                if (data.success) { setTimeout(() => { load(); if (onLockRefresh) onLockRefresh(); }, 600); return { success: true, id: data.receiptId, message: data.message }; }
+                                                return { success: false, message: data.message || 'পেমেন্ট জমা ব্যর্থ হয়েছে।' };
+                                            }}
+                                        />
                                     )}
                                 </div>
                             );
@@ -37801,6 +37812,11 @@ const [courseModules, setCourseModules] = useState([]);
                 const iv = setInterval(() => { if (!document.hidden) refreshEPaymentLock(); }, 30000);
                 return () => { cancelled = true; clearInterval(iv); if (unsub) unsub(); };
             }, [refreshEPaymentLock]);
+            useEffect(() => {
+                if (auth?.role === 'Student' && epaymentPending.length > 0 && currentRoute !== 'epayment') {
+                    window.location.hash = 'epayment';
+                }
+            }, [auth?.role, epaymentPending.length, currentRoute]);
             const [loading, setLoading] = useState(false); // লেআউট কখনোই ফুল-স্ক্রিন লোডারে আটকাবে না
 
             // 🟢 GLOBAL SMART AUTOCOMPLETE ENGINE (SECURE & ISOLATED)
@@ -39577,15 +39593,6 @@ const [courseModules, setCourseModules] = useState([]);
              );
          }
 
-         if (auth?.role === 'Student' && epaymentPending.length > 0) {
-             return (
-                 <div className="min-h-[100dvh] w-full text-gray-900 dark:text-gray-100 p-3 sm:p-6 overflow-y-auto" style={{ fontFamily: "'Hind Siliguri', 'Segoe UI', sans-serif" }}>
-                     <ToastContainer toasts={toasts} removeToast={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
-                     <EPaymentView auth={auth} executeAPI={executeAPI} addToast={addToast} paymentConfig={paymentConfig} locked={true} onLockRefresh={refreshEPaymentLock} />
-                 </div>
-             );
-         }
-
          if (activeDueLock && activeDueLock.isLocked) {
              const waRaw = String(paymentConfig?.bkash || '01642890942').replace(/[^0-9]/g, '');
              const waIntl = waRaw.startsWith('01') ? '88' + waRaw : (waRaw || '8801642890942');
@@ -40268,7 +40275,7 @@ const [courseModules, setCourseModules] = useState([]);
                                                 )}
 
                                                 {currentRoute === 'epayment' && (
-                                                    <EPaymentView auth={auth} executeAPI={executeAPI} addToast={addToast} paymentConfig={paymentConfig} onLockRefresh={refreshEPaymentLock} />
+                                                    <EPaymentView auth={auth} executeAPI={executeAPI} addToast={addToast} paymentConfig={paymentConfig} locked={epaymentPending.length > 0} onLockRefresh={refreshEPaymentLock} />
                                                 )}
 
                                                 {currentRoute === 'abandoned' && (
