@@ -38888,11 +38888,11 @@ const [courseModules, setCourseModules] = useState([]);
             const canAccessRoute = useCallback((route) => {
                 const role = auth?.role || 'Student';
                 const permissions = {
-                    Admin: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'pre-admissions', 'courses', 'modules', 'assignments', 'resources', 'progress', 'id-card', 'students', 'seats', 'leaderboard', 'analytics', 'orders', 'abandoned', 'ranking', 'expenses', 'trash', 'affiliates', 'payouts', 'products', 'omni-search', 'notes', 'settings'],
+                    Admin: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'pre-admissions', 'courses', 'modules', 'assignments', 'resources', 'progress', 'id-card', 'students', 'seats', 'leaderboard', 'analytics', 'orders', 'abandoned', 'ranking', 'expenses', 'trash', 'affiliates', 'payouts', 'products', 'omni-search', 'notes', 'settings', 'epayment'],
                     Manager: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'pre-admissions', 'courses', 'modules', 'assignments', 'resources', 'progress', 'id-card', 'students', 'seats', 'leaderboard', 'orders', 'abandoned', 'products', 'omni-search', 'notes', 'settings'],
                     Trainer: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'enrollments', 'courses', 'modules', 'assignments', 'resources', 'progress', 'students', 'seats', 'leaderboard', 'notes', 'settings'],
                     Team: ['community', 'dashboard', 'daily-tasks', 'marketplace', 'projects', 'clients', 'enrollments', 'orders', 'notes', 'settings'],
-                    Student: ['community', 'dashboard', 'marketplace', 'projects', 'courses', 'modules', 'assignments', 'resources', 'id-card', 'seats', 'leaderboard', 'orders', 'notes', 'settings', 'clients', 'enrollments', 'products'],
+                    Student: ['community', 'dashboard', 'marketplace', 'projects', 'courses', 'modules', 'assignments', 'resources', 'id-card', 'seats', 'leaderboard', 'orders', 'notes', 'settings', 'clients', 'enrollments', 'products', 'epayment'],
                     Affiliator: ['community', 'dashboard', 'marketplace', 'orders', 'abandoned', 'affiliates', 'payouts', 'products', 'omni-search', 'notes', 'settings'],
                     Public: ['dashboard', 'city-hub', 'jobs', 'marketplace', 'courses', 'products', 'notes', 'settings']
                 };
