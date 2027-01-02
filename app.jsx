@@ -59,6 +59,9 @@ button{background-image:linear-gradient(115deg,rgba(255,255,255,.28),rgba(255,25
 .dark .epay-white{background:#ffffff!important;background-image:none!important;color:#111827!important}
 button.epay-solid,a.epay-solid{background-image:linear-gradient(90deg,var(--ep-from),var(--ep-to))!important;color:#ffffff!important}
 main:has(.epay-white){background:#ffffff!important;background-image:none!important}
+.epay-white{width:calc(100% + 1.5rem)!important;margin-left:-.75rem!important;margin-top:-1.25rem!important;margin-bottom:-1.25rem!important;min-height:calc(100vh - 4rem)}
+@media (min-width:640px){.epay-white{width:calc(100% + 3rem)!important;margin-left:-1.5rem!important}}
+@media (min-width:1024px){.epay-white{width:calc(100% + 4rem)!important;margin-left:-2rem!important}}
 .dark main:has(.epay-white){background:#ffffff!important;background-image:none!important}
 
 .glass-panel,aside,header,nav,.bg-white{background-image:linear-gradient(135deg,rgba(255,255,255,.92),rgba(219,234,254,.78),rgba(252,231,243,.78))!important;backdrop-filter:blur(28px) saturate(1.7)!important;-webkit-backdrop-filter:blur(28px) saturate(1.7)!important}
