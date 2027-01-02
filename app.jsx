@@ -65,6 +65,20 @@ button{background-image:linear-gradient(115deg,rgba(255,255,255,.28),rgba(255,25
 .epay-title{background:linear-gradient(90deg,#003d73,#005fb8 55%,#6d28d9);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 .epay-chip{background:#fff!important;color:#334155!important;border:1.5px solid #dbe4f0!important;transition:all .15s}
 .epay-chip:hover{border-color:#005fb8!important;color:#005fb8!important}
+.epay-white .rounded-3xl,.epay-white .rounded-2xl,.epay-white .epay-card{border-radius:13px!important}
+.epay-white .rounded-xl,.epay-white input,.epay-white select,.epay-white button{border-radius:12px!important}
+.epay-white .rounded-full{border-radius:999px!important}
+html.dark .epay-white{background:#0b1220!important;color:#e5edf7!important}
+html.dark main:has(.epay-white){background:#0b1220!important}
+html.dark .epay-card{background:linear-gradient(180deg,#111c2e,#0d1626)!important;border-color:#22344f!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+html.dark .epay-soft{background:linear-gradient(135deg,#132238,#1b1633)!important;border-color:#263a58!important}
+html.dark .epay-white input,html.dark .epay-white select,html.dark .epay-white textarea{background:#0f1a2c!important;color:#e5edf7!important;border-color:#2a3f5f!important}
+html.dark .epay-white input::placeholder{color:#64748b!important}
+html.dark .epay-chip{background:#0f1a2c!important;color:#cbd5e1!important;border-color:#2a3f5f!important}
+html.dark .epay-white .text-gray-900,html.dark .epay-white .text-gray-800,html.dark .epay-white .text-gray-700{color:#e5edf7!important}
+html.dark .epay-white .text-gray-600,html.dark .epay-white .text-gray-500{color:#94a3b8!important}
+html.dark .epay-white .bg-white{background:#111c2e!important}
+html.dark .epay-white .border-gray-200,html.dark .epay-white .border-gray-300{border-color:#22344f!important}
 
 .dark .epay-white{background:#ffffff!important;background-image:none!important;color:#111827!important}
 button.epay-solid,a.epay-solid{background-image:linear-gradient(90deg,var(--ep-from),var(--ep-to))!important;color:#ffffff!important}
@@ -36616,6 +36630,182 @@ const SmartPhoneAction = ({ phone }) => {
         // 💳 E-PAYMENT (ই-পেমেন্ট) — Admin campaigns + student lock
         // Added 2027-01-02. Existing payment numbers (paymentConfig) reused.
         // ==========================================
+        const PublicPayView = ({ campaignId, executeAPI, addToast }) => {
+            const [campaign, setCampaign] = useState(null);
+            const [payConfig, setPayConfig] = useState({});
+            const [loadError, setLoadError] = useState('');
+            const [variant, setVariant] = useState('');
+            const [info, setInfo] = useState({ name: '', phone: '', email: '' });
+            const [method, setMethod] = useState('bKash');
+            const [trxId, setTrxId] = useState('');
+            const [sender, setSender] = useState('');
+            const [submitting, setSubmitting] = useState(false);
+            const [doneTarget, setDoneTarget] = useState(null);
+            useEffect(() => {
+                (async () => {
+                    try {
+                        const res = await executeAPI({ action: 'epayment_public_get', campaignId });
+                        if (res && res.success) { setCampaign(res.campaign); setPayConfig(res.paymentConfig || {}); }
+                        else setLoadError((res && res.message) || 'এই payment link আর active নেই।');
+                    } catch (e) { setLoadError('Load করা যায়নি, আবার চেষ্টা করুন।'); }
+                })();
+            }, [campaignId]);
+            const chosen = campaign ? (campaign.variants || []).find(v => v.label === variant) : null;
+            const amount = chosen ? chosen.amount : campaign ? campaign.amount : 0;
+            const charge = chosen ? chosen.charge : campaign ? campaign.charge : 0;
+            const total = chosen ? chosen.total : campaign ? campaign.total : 0;
+            const methodNumber = method === 'bKash' ? (payConfig.bkashNumber || payConfig.bKashNumber || '') : method === 'Nagad' ? (payConfig.nagadNumber || '') : (payConfig.binanceId || '');
+            const submit = async () => {
+                if (campaign && (campaign.variants || []).length && !variant) return addToast('আগে একটি variant select করুন।', 'error');
+                if (!info.name.trim()) return addToast('আপনার নাম দিন।', 'error');
+                if (info.phone.replace(/[^0-9]/g, '').length < 10) return addToast('সঠিক মোবাইল নম্বর দিন।', 'error');
+                if (!trxId.trim()) return addToast('TrxID দিন।', 'error');
+                if (sender.replace(/[^0-9]/g, '').length < 10) return addToast('যে নম্বর থেকে পাঠিয়েছেন সেটি দিন।', 'error');
+                setSubmitting(true);
+                try {
+                    const res = await executeAPI({ action: 'epayment_public_submit', campaignId, variant, name: info.name.trim(), phone: info.phone.trim(), email: info.email.trim(), method, trxId: trxId.trim(), senderNumber: sender.trim() });
+                    if (res && res.success) { setDoneTarget(res.target); addToast(res.message, 'success'); }
+                    else addToast((res && res.message) || 'জমা হয়নি, আবার চেষ্টা করুন।', 'error');
+                } catch (e) { addToast('জমা হয়নি, আবার চেষ্টা করুন।', 'error'); }
+                setSubmitting(false);
+            };
+            const downloadReceipt = () => {
+                const t = doneTarget; if (!t) return;
+                try {
+                    const W = 1080, H = 1350;
+                    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+                    const x = cv.getContext('2d');
+                    x.fillStyle = '#f3f6fa'; x.fillRect(0, 0, W, H);
+                    const cardX = 56, cardY = 48, cardW = W - 112, cardH = H - 96;
+                    x.save(); x.shadowColor = 'rgba(15,23,42,0.14)'; x.shadowBlur = 36; x.shadowOffsetY = 14;
+                    x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(cardX, cardY, cardW, cardH, 20); x.fill(); x.restore();
+                    x.save(); x.beginPath(); x.roundRect(cardX, cardY, cardW, cardH, 20); x.clip();
+                    x.save(); x.translate(W/2, H/2); x.rotate(-Math.PI/7);
+                    x.font = '800 74px sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(0,95,184,0.055)';
+                    x.fillText('FARIDPUR IT INSTITUTE', 0, -90); x.fillText('OFFICIAL RECEIPT', 0, 70); x.restore();
+                    const hg = x.createLinearGradient(cardX, 0, cardX + cardW, 0);
+                    hg.addColorStop(0, '#003d73'); hg.addColorStop(0.6, '#005fb8'); hg.addColorStop(1, '#6d28d9');
+                    x.fillStyle = hg; x.fillRect(cardX, cardY, cardW, 196);
+                    x.fillStyle = '#e2136e'; x.fillRect(cardX, cardY + 196, cardW, 6);
+                    x.textAlign = 'center'; x.fillStyle = '#ffffff';
+                    x.font = '800 50px sans-serif'; x.fillText('Faridpur IT Institute', W/2, cardY + 76);
+                    x.font = '400 24px sans-serif'; x.fillStyle = 'rgba(255,255,255,0.88)';
+                    x.fillText('Inspire to learn, learn to inspire', W/2, cardY + 116);
+                    x.font = '800 27px sans-serif'; x.fillStyle = '#ffffff';
+                    x.fillText('E-PAYMENT RECEIPT', W/2, cardY + 164);
+                    x.font = '800 22px sans-serif';
+                    const pillW = x.measureText('SUBMITTED').width + 44;
+                    x.fillStyle = '#fef3c7'; x.beginPath(); x.roundRect(W/2 - pillW/2, cardY + 228, pillW, 44, 22); x.fill();
+                    x.fillStyle = '#92400e'; x.fillText('SUBMITTED', W/2, cardY + 258);
+                    x.font = '600 23px sans-serif'; x.fillStyle = '#64748b';
+                    x.fillText('Receipt ID: ' + (t.receiptId || '-'), W/2, cardY + 306);
+                    const rows = [
+                        ['Name', t.name || '-'], ['Phone', t.phone || '-'],
+                        ['Payment Title', t.campaignTitle || '-'],
+                        ...(t.variant ? [['Variant', t.variant]] : []),
+                        ['Fee Amount', 'Tk ' + Number(t.amount).toLocaleString()],
+                        ['Charge (2%)', 'Tk ' + Number(t.charge).toLocaleString()],
+                        ['Payment Method', t.method || '-'], ['TrxID', t.trxId || '-'],
+                        ['Sender Number', t.senderNumber || '-'], ['Submitted At', String(t.submittedAt || '-').slice(0, 16)]
+                    ];
+                    let y = cardY + 368;
+                    const left = cardX + 56, right = cardX + cardW - 56;
+                    rows.forEach(([k, v]) => {
+                        x.textAlign = 'left'; x.font = '500 25px sans-serif'; x.fillStyle = '#64748b'; x.fillText(k, left, y);
+                        x.textAlign = 'right'; x.font = '700 27px sans-serif'; x.fillStyle = '#0f172a';
+                        let val = String(v);
+                        while (x.measureText(val).width > 520 && val.length > 4) val = val.slice(0, -2);
+                        x.fillText(val, right, y);
+                        x.strokeStyle = '#edf2f7'; x.beginPath(); x.moveTo(left, y + 20); x.lineTo(right, y + 20); x.stroke();
+                        y += 58;
+                    });
+                    y += 8;
+                    x.fillStyle = '#eef4fb'; x.beginPath(); x.roundRect(left, y - 40, right - left, 76, 13); x.fill();
+                    x.textAlign = 'left'; x.font = '800 27px sans-serif'; x.fillStyle = '#003d73'; x.fillText('Total Paid', left + 24, y + 10);
+                    x.textAlign = 'right'; x.font = '800 36px sans-serif'; x.fillStyle = '#005fb8';
+                    x.fillText('Tk ' + Number(t.total).toLocaleString(), right - 24, y + 12);
+                    y += 84;
+                    x.textAlign = 'center'; x.font = '700 24px sans-serif'; x.fillStyle = '#92400e';
+                    x.fillText('For fast approval, send this receipt to', W/2, y);
+                    x.font = '800 28px sans-serif'; x.fillStyle = '#0f172a';
+                    x.fillText('WhatsApp: 01642890942  |  info@faridpurit.com', W/2, y + 42);
+                    x.fillStyle = '#0f172a'; x.fillRect(cardX, cardY + cardH - 92, cardW, 92);
+                    x.fillStyle = '#ffffff'; x.font = '600 22px sans-serif';
+                    x.fillText('Faridpur IT Institute  |  Official E-Payment Receipt', W/2, cardY + cardH - 52);
+                    x.font = '400 19px sans-serif'; x.fillStyle = 'rgba(255,255,255,0.75)';
+                    x.fillText('Computer-generated receipt. Verify TrxID before approval.', W/2, cardY + cardH - 20);
+                    x.restore();
+                    const a = document.createElement('a');
+                    a.download = 'FIT-EPayment-Receipt-' + (t.receiptId || 'receipt') + '.png';
+                    a.href = cv.toDataURL('image/png'); a.click();
+                } catch (e) { addToast('রশিদ download করা যায়নি, screenshot নিন।', 'error'); }
+            };
+            const inputCls = "w-full px-4 py-3 border-[1.5px] border-gray-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-800 text-gray-900 dark:text-gray-100 outline-none focus:border-[#005fb8]";
+            return (
+                <div className="min-h-screen w-full flex items-start sm:items-center justify-center p-3 sm:p-6" style={{background:'linear-gradient(160deg,#003d73 0%,#005fb8 45%,#6d28d9 100%)'}}>
+                    <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-[13px] shadow-2xl overflow-hidden my-4">
+                        <div className="px-5 sm:px-7 py-6 text-center text-white" style={{background:'linear-gradient(90deg,#003d73,#005fb8 55%,#6d28d9)'}}>
+                            <h1 className="text-xl sm:text-2xl font-extrabold">Faridpur IT Institute</h1>
+                            <p className="text-sm opacity-90 mt-1">Inspire to learn, learn to inspire</p>
+                            <p className="font-extrabold tracking-wide mt-3">E-PAYMENT</p>
+                        </div>
+                        <div className="p-5 sm:p-7 space-y-4">
+                            {loadError && <p className="text-center font-bold text-rose-600 py-8">{loadError}</p>}
+                            {!campaign && !loadError && <p className="text-center text-gray-500 dark:text-gray-400 py-8 font-semibold">Loading…</p>}
+                            {campaign && !doneTarget && (
+                                <>
+                                    <div className="text-center space-y-1">
+                                        <h2 className="text-lg font-extrabold text-gray-900 dark:text-gray-100">{campaign.title}</h2>
+                                        <p className="text-sm text-gray-600 dark:text-gray-400">মূল ৳{Number(amount).toLocaleString()} + ২% চার্জ ৳{Number(charge).toLocaleString()}</p>
+                                        <p className="text-2xl font-extrabold text-[#005fb8]">মোট ৳{Number(total).toLocaleString()}</p>
+                                    </div>
+                                    {(campaign.variants || []).length > 0 && (
+                                        <div className="flex flex-wrap gap-2 justify-center">
+                                            {campaign.variants.map(v => (
+                                                <button key={v.label} onClick={() => setVariant(v.label)} className={`px-4 py-2.5 rounded-xl text-sm font-extrabold border ${variant === v.label ? 'text-white border-transparent' : 'bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-slate-600'}`} style={variant === v.label ? {background:'linear-gradient(90deg,#005fb8,#7c3aed)'} : {}}>{v.label} — ৳{Number(v.total).toLocaleString()}</button>
+                                            ))}
+                                        </div>
+                                    )}
+                                    <input value={info.name} onChange={e => setInfo({ ...info, name: e.target.value })} placeholder="আপনার নাম" className={inputCls} />
+                                    <input value={info.phone} onChange={e => setInfo({ ...info, phone: e.target.value })} placeholder="মোবাইল নম্বর" inputMode="tel" className={inputCls} />
+                                    <input value={info.email} onChange={e => setInfo({ ...info, email: e.target.value })} placeholder="Email (ঐচ্ছিক)" inputMode="email" className={inputCls} />
+                                    <div className="flex gap-2">
+                                        {['bKash', 'Nagad'].map(m => (
+                                            <button key={m} onClick={() => setMethod(m)} className={`flex-1 py-3 rounded-xl font-extrabold border ${method === m ? 'text-white border-transparent' : 'bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-100 border-gray-300 dark:border-slate-600'}`} style={method === m ? {background: m === 'bKash' ? 'linear-gradient(90deg,#e2136e,#c2185b)' : 'linear-gradient(90deg,#f97316,#ea580c)'} : {}}>{m}</button>
+                                        ))}
+                                    </div>
+                                    {methodNumber && (
+                                        <div className="rounded-xl bg-blue-50 dark:bg-slate-800 border border-blue-200 dark:border-slate-600 p-4 text-center space-y-1">
+                                            <p className="text-sm text-gray-700 dark:text-gray-300">{method} নম্বরে <strong>৳{Number(total).toLocaleString()}</strong> পাঠান</p>
+                                            <p className="text-xl font-extrabold text-gray-900 dark:text-gray-100 tracking-wide">{methodNumber}</p>
+                                            <button onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(String(methodNumber)); addToast('নম্বর copy হয়েছে।', 'success'); }} className="text-sm font-bold text-[#005fb8]">নম্বর Copy করুন</button>
+                                        </div>
+                                    )}
+                                    <input value={sender} onChange={e => setSender(e.target.value)} placeholder="যে নম্বর থেকে পাঠিয়েছেন" inputMode="tel" className={inputCls} />
+                                    <input value={trxId} onChange={e => setTrxId(e.target.value.toUpperCase())} placeholder="TrxID" className={inputCls} />
+                                    <div className="flex justify-end">
+                                        <button disabled={submitting} onClick={submit} className="px-8 py-3.5 rounded-xl font-extrabold text-white disabled:opacity-60" style={{background:'linear-gradient(90deg,#005fb8,#7c3aed)'}}>{submitting ? 'জমা হচ্ছে…' : 'Payment জমা দিন'}</button>
+                                    </div>
+                                    <p className="text-xs text-center text-gray-500 dark:text-gray-400">সাহায্য: WhatsApp 01642890942 • info@faridpurit.com</p>
+                                </>
+                            )}
+                            {doneTarget && (
+                                <div className="text-center space-y-4 py-2">
+                                    <p className="text-4xl">✅</p>
+                                    <h2 className="text-lg font-extrabold text-gray-900 dark:text-gray-100">পেমেন্ট জমা হয়েছে</h2>
+                                    <p className="text-sm text-gray-600 dark:text-gray-400">Receipt ID: <strong>{doneTarget.receiptId}</strong><br/>Admin যাচাই করে approve করবেন। দ্রুত approval-এর জন্য রশিদটি WhatsApp বা email-এ পাঠিয়ে দিন।</p>
+                                    <div className="flex flex-wrap gap-2 justify-center">
+                                        <button onClick={downloadReceipt} className="px-5 py-3 rounded-xl font-extrabold text-white" style={{background:'linear-gradient(90deg,#005fb8,#7c3aed)'}}>রশিদ Download</button>
+                                        <a href={'https://wa.me/8801642890942?text=' + encodeURIComponent('আসসালামু আলাইকুম, আমি ' + doneTarget.name + '। ' + doneTarget.campaignTitle + ' পেমেন্ট করেছি। Receipt ID: ' + doneTarget.receiptId + ', TrxID: ' + doneTarget.trxId + ', মোট ৳' + Number(doneTarget.total).toLocaleString() + '। রশিদ পাঠাচ্ছি, দ্রুত approval দিন।')} target="_blank" rel="noreferrer" className="px-5 py-3 rounded-xl font-extrabold text-white" style={{background:'linear-gradient(90deg,#16a34a,#0d9488)'}}>WhatsApp-এ পাঠান</a>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
         const EPaymentView = ({ auth, executeAPI, addToast, paymentConfig, locked = false, onLockRefresh }) => {
             const isAdmin = auth?.role === 'Admin';
             const [loading, setLoading] = useState(true);
@@ -36624,7 +36814,7 @@ const SmartPhoneAction = ({ phone }) => {
             const [users, setUsers] = useState([]);
             const [myTargets, setMyTargets] = useState([]);
             const [payCfg, setPayCfg] = useState(paymentConfig || {});
-            const [form, setForm] = useState({ campaignId: '', title: '', amount: '', userIds: [], variants: [], notice: 'আপনার {title} পরিশোধ করা বাকি রয়েছে। অনুগ্রহ করে অ্যাপে ঢুকে ফি পরিশোধ করুন। ফি পরিশোধ না করা পর্যন্ত অ্যাপের অন্যান্য সেকশন ব্যবহার করা যাবে না।' });
+            const [form, setForm] = useState({ campaignId: '', title: '', amount: '', userIds: [], variants: [], visibility: 'student', notice: 'আপনার {title} পরিশোধ করা বাকি রয়েছে। অনুগ্রহ করে অ্যাপে ঢুকে ফি পরিশোধ করুন। ফি পরিশোধ না করা পর্যন্ত অ্যাপের অন্যান্য সেকশন ব্যবহার করা যাবে না।' });
             const [variantSel, setVariantSel] = useState({});
             const [userSearch, setUserSearch] = useState('');
             const [saving, setSaving] = useState(false);
@@ -36693,20 +36883,21 @@ const SmartPhoneAction = ({ phone }) => {
             const startEdit = (c) => {
                 setForm({
                     campaignId: c.id, title: c.title, amount: String(c.amount),
-                    variants: (c.variants || []).map(v => ({ label: v.label, amount: String(v.amount) })),
+                    variants: (c.variants || []).map(v => ({ label: v.label, amount: String(v.amount) })), visibility: c.visibility || 'student',
                     notice: c.notice || 'আপনার {title} পরিশোধ করা বাকি রয়েছে। অনুগ্রহ করে অ্যাপে ঢুকে ফি পরিশোধ করুন। ফি পরিশোধ না করা পর্যন্ত অ্যাপের অন্যান্য সেকশন ব্যবহার করা যাবে না।',
                     userIds: targets.filter(t => t.campaignId === c.id && t.status !== 'released').map(t => t.userId)
                 });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             };
-            const resetForm = () => setForm({ campaignId: '', title: '', amount: '', userIds: [], variants: [], notice: 'আপনার {title} পরিশোধ করা বাকি রয়েছে। অনুগ্রহ করে অ্যাপে ঢুকে ফি পরিশোধ করুন। ফি পরিশোধ না করা পর্যন্ত অ্যাপের অন্যান্য সেকশন ব্যবহার করা যাবে না।' });
+            const resetForm = () => setForm({ campaignId: '', title: '', amount: '', userIds: [], variants: [], visibility: 'student', notice: 'আপনার {title} পরিশোধ করা বাকি রয়েছে। অনুগ্রহ করে অ্যাপে ঢুকে ফি পরিশোধ করুন। ফি পরিশোধ না করা পর্যন্ত অ্যাপের অন্যান্য সেকশন ব্যবহার করা যাবে না।' });
             const saveCampaign = async () => {
                 if (!form.title.trim()) return addToast('পেমেন্টের টাইটেল দিন।', 'error');
+                if (form.visibility !== 'public' && form.userIds.length === 0) return addToast('কমপক্ষে একজন student select করুন।', 'error');
                 const cleanVariants = (form.variants || []).map(v => ({ label: String(v.label || '').trim(), amount: Math.round(Number(v.amount) || 0) })).filter(v => v.label && v.amount > 0);
                 if (formAmount <= 0 && !cleanVariants.length) return addToast('সঠিক টাকার পরিমাণ দিন।', 'error');
                 setSaving(true);
                 try {
-                    const res = await executeAPI({ action: 'epayment_save_campaign', campaignId: form.campaignId || '', title: form.title.trim(), amount: cleanVariants.length ? cleanVariants[0].amount : formAmount, variants: cleanVariants, notice: '', userIds: form.userIds, auth });
+                    const res = await executeAPI({ action: 'epayment_save_campaign', campaignId: form.campaignId || '', title: form.title.trim(), amount: cleanVariants.length ? cleanVariants[0].amount : formAmount, variants: cleanVariants, visibility: form.visibility || 'student', notice: '', userIds: form.userIds, auth });
                     const data = await res.json();
                     if (data.success) { addToast(data.message || 'Campaign save হয়েছে।', 'success'); resetForm(); await load(); }
                     else addToast(data.message || 'Save ব্যর্থ হয়েছে।', 'error');
@@ -37055,13 +37246,20 @@ const SmartPhoneAction = ({ phone }) => {
                             <input value={form.title} onChange={e => setForm(prev => ({ ...prev, title: e.target.value }))} placeholder="Payment Title (e.g. Exam Registration Fee)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 outline-none" />
                             <input type="number" min="1" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="Amount (e.g. 700)" className="w-full px-4 py-2.5 rounded-xl border border-white/60 dark:border-white/15 bg-white/60 dark:bg-white/5 text-gray-900 outline-none" />
                         </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-extrabold text-gray-900 mr-1">Visibility:</span>
+                            {[['student', 'Student'], ['public', 'Public Link']].map(([val, label]) => (
+                                <button key={val} onClick={() => setForm(prev => ({ ...prev, visibility: val }))} className={`px-4 py-2 text-sm font-extrabold border ${(form.visibility || 'student') === val ? 'text-white epay-solid border-transparent' : 'epay-chip'}`} style={(form.visibility || 'student') === val ? {'--ep-from':'#005fb8','--ep-to':'#7c3aed'} : {}}>{label}</button>
+                            ))}
+                            {form.visibility === 'public' && <span className="text-xs font-semibold text-gray-600">Save করলে share করার payment link তৈরি হবে — বাইরের client/student link খুলেই payment করতে পারবে।</span>}
+                        </div>
                         {formAmount > 0 && (
                             <p className="text-sm text-gray-700">মূল ফি ৳{formAmount.toLocaleString()} + ২% চার্জ ৳{formCharge.toLocaleString()} = <strong className="text-[#005fb8]">মোট ৳{formTotal.toLocaleString()}</strong></p>
                         )}
                         <div className="space-y-2 epay-soft rounded-2xl p-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm font-extrabold text-gray-900">Variant (ঐচ্ছিক) <span className="font-semibold text-gray-500">— যেমন: 3 Months, 6 Months। Student যেটা select করবে, সেই অনুযায়ী payment হবে।</span></p>
-                                <button onClick={() => setForm(prev => ({ ...prev, variants: [...(prev.variants || []), { label: '', amount: '' }] }))} className="px-3 py-1.5 rounded-full text-xs font-extrabold text-white epay-solid" style={{'--ep-from':'#005fb8','--ep-to':'#7c3aed'}}>+ Variant যোগ করুন</button>
+                                <p className="text-sm font-extrabold text-gray-900">Variant</p>
+                                <button onClick={() => setForm(prev => ({ ...prev, variants: [...(prev.variants || []), { label: '', amount: '' }] }))} className="px-3 py-1.5 rounded-full text-xs font-extrabold text-white epay-solid" style={{'--ep-from':'#005fb8','--ep-to':'#7c3aed'}}>+ Variant</button>
                             </div>
                             {(form.variants || []).map((v, vi) => (
                                 <div key={vi} className="flex flex-wrap gap-2 items-center">
@@ -37072,6 +37270,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 </div>
                             ))}
                         </div>
+                        {form.visibility !== 'public' && (
                         <div className="space-y-2">
                             {(batchOptions.length > 0 || groupOptions.length > 0) && (
                                 <div className="space-y-2 epay-soft rounded-2xl p-3">
@@ -37127,6 +37326,7 @@ const SmartPhoneAction = ({ phone }) => {
                                 ))}
                             </div>
                         </div>
+                        )}
                         <div className="flex flex-wrap gap-2 justify-end">
                             <button disabled={saving} onClick={saveCampaign} className="px-6 py-3 rounded-xl font-extrabold text-white  disabled:opacity-60 epay-solid" style={{'--ep-from':'#005fb8','--ep-to':'#7c3aed'}}>
                                 {saving ? 'Save হচ্ছে…' : form.campaignId ? 'Campaign Update করুন' : 'Campaign তৈরি করুন'}
@@ -37150,9 +37350,16 @@ const SmartPhoneAction = ({ phone }) => {
                                     <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-400/40">Pending {c.pendingCount}</span>
                                     <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-400/40">যাচাই {c.submittedCount}</span>
                                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40">Approved {c.approvedCount}</span>
+                                    <span className="px-2 py-0.5 rounded-full bg-gray-500/10 text-gray-700 border border-gray-300">{c.visibility === 'public' ? 'Public Link' : 'Student'}</span>
                                 </div>
+                                {c.visibility === 'public' && (
+                                    <div className="flex gap-2">
+                                        <input readOnly value={window.location.origin + '/?pay=' + c.id} onFocus={e => e.target.select()} className="flex-1 min-w-0 px-3 py-2 text-xs border border-gray-300 bg-white text-gray-700" />
+                                        <button onClick={() => { const link = window.location.origin + '/?pay=' + c.id; if (navigator.clipboard) navigator.clipboard.writeText(link); addToast('Payment link copy হয়েছে।', 'success'); }} className="px-4 py-2 font-extrabold text-white epay-solid" style={{'--ep-from':'#0d9488','--ep-to':'#005fb8'}}>Copy Link</button>
+                                    </div>
+                                )}
                                 <div className="flex gap-2 pt-1">
-                                    <button onClick={() => startEdit(c)} className="flex-1 py-2 rounded-xl font-bold border border-white/60 dark:border-white/20 text-gray-800 dark:text-gray-100">Edit</button>
+                                    <button onClick={() => startEdit(c)} className="flex-1 py-2 rounded-xl font-bold border border-gray-300 text-gray-800">Edit</button>
                                     <button onClick={() => deleteCampaign(c)} className="flex-1 py-2 rounded-xl font-bold text-rose-600 dark:text-rose-300 border border-rose-400/50">Delete</button>
                                 </div>
                             </div>
@@ -39833,7 +40040,17 @@ const [courseModules, setCourseModules] = useState([]);
              );
          }
 
-         if (showPublicMarketplace) {
+         const publicPayId = (() => { try { return new URLSearchParams(window.location.search).get('pay') || ''; } catch (e) { return ''; } })();
+        if (publicPayId) {
+            return (
+                <>
+                    <ToastContainer toasts={toasts} removeToast={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
+                    <PublicPayView campaignId={publicPayId} executeAPI={executeAPI} addToast={addToast} />
+                </>
+            );
+        }
+
+        if (showPublicMarketplace) {
              return (
                  <>
                      <ToastContainer toasts={toasts} removeToast={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
