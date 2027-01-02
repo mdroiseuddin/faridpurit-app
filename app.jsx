@@ -36610,6 +36610,9 @@ const SmartPhoneAction = ({ phone }) => {
             const [payForms, setPayForms] = useState({});
             const [submittingId, setSubmittingId] = useState('');
             const [reviewingId, setReviewingId] = useState('');
+            const [rejectTarget, setRejectTarget] = useState(null);
+            const [rejectReason, setRejectReason] = useState('পেমেন্ট যাচাই করা যায়নি। সঠিক TrxID দিয়ে আবার জমা দিন।');
+            const [deleteTarget, setDeleteTarget] = useState(null);
             const [receipt, setReceipt] = useState(null);
 
             const load = useCallback(async () => {
@@ -36672,7 +36675,8 @@ const SmartPhoneAction = ({ phone }) => {
                 setSaving(false);
             };
             const deleteCampaign = async (c) => {
-                if (!window.confirm(`"${c.title}" campaign delete করবেন? Pending student-রা সবাই release পেয়ে যাবে।`)) return;
+                if (!deleteTarget || deleteTarget.id !== c.id) { setDeleteTarget(c); return; }
+                setDeleteTarget(null);
                 try {
                     const res = await executeAPI({ action: 'epayment_delete_campaign', campaignId: c.id, auth });
                     const data = await res.json();
@@ -36680,12 +36684,9 @@ const SmartPhoneAction = ({ phone }) => {
                     else addToast(data.message || 'Delete ব্যর্থ হয়েছে।', 'error');
                 } catch (e) { addToast('নেটওয়ার্ক এরর!', 'error'); }
             };
-            const review = async (t, decision) => {
-                let reason = '';
-                if (decision === 'rejected') {
-                    reason = window.prompt('Reject করার কারণ লিখুন (student দেখতে পাবে):', 'পেমেন্ট যাচাই করা যায়নি। সঠিক TrxID দিয়ে আবার জমা দিন।') || '';
-                    if (!reason) return;
-                }
+            const review = async (t, decision, reasonArg) => {
+                let reason = reasonArg || '';
+                if (decision === 'rejected' && !reason) { setRejectTarget(t); return; }
                 setReviewingId(t.id);
                 try {
                     const res = await executeAPI({ action: 'epayment_review', targetId: t.id, decision, reason, auth });
@@ -36949,6 +36950,32 @@ const SmartPhoneAction = ({ phone }) => {
                             ))}
                         </div>
                     </div>
+                    {rejectTarget && (
+                        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setRejectTarget(null)}>
+                            <div className="glass-panel rounded-3xl p-5 w-full max-w-md space-y-3" onClick={e => e.stopPropagation()}>
+                                <h4 className="font-extrabold text-gray-900 dark:text-white">Payment Reject করুন</h4>
+                                <p className="text-sm text-gray-600 dark:text-gray-300">{rejectTarget.name} — {rejectTarget.campaignTitle} (৳{Number(rejectTarget.total).toLocaleString()})</p>
+                                <label className="block text-xs font-bold text-gray-600 dark:text-gray-300">Reject করার কারণ (student দেখতে পাবে)</label>
+                                <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)} rows={3} className="w-full input-style px-3 py-2.5 text-sm" />
+                                <div className="flex gap-2 justify-end">
+                                    <button onClick={() => setRejectTarget(null)} className="px-4 py-2 rounded-xl text-sm font-bold bg-white/60 dark:bg-white/10 border border-gray-200 dark:border-white/10">বাতিল</button>
+                                    <button disabled={!rejectReason.trim() || reviewingId === rejectTarget.id} onClick={async () => { const t = rejectTarget; setRejectTarget(null); await review(t, 'rejected', rejectReason.trim()); }} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-rose-500 to-red-600 disabled:opacity-60">Reject করুন</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    {deleteTarget && (
+                        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setDeleteTarget(null)}>
+                            <div className="glass-panel rounded-3xl p-5 w-full max-w-md space-y-3" onClick={e => e.stopPropagation()}>
+                                <h4 className="font-extrabold text-gray-900 dark:text-white">Campaign Delete করবেন?</h4>
+                                <p className="text-sm text-gray-600 dark:text-gray-300">"{deleteTarget.title}" delete করলে pending student-রা সবাই release পেয়ে যাবে।</p>
+                                <div className="flex gap-2 justify-end">
+                                    <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-xl text-sm font-bold bg-white/60 dark:bg-white/10 border border-gray-200 dark:border-white/10">বাতিল</button>
+                                    <button onClick={() => deleteCampaign(deleteTarget)} className="px-4 py-2 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-rose-500 to-red-600">Delete করুন</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             );
         };
